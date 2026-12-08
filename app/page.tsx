@@ -1,7 +1,7 @@
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { logout } from "@/app/actions";
+import { LogoutButton } from "@/app/logout-button";
 import { PasteBoard } from "@/app/paste-board";
 import { createClient } from "@/lib/supabase/server";
 
@@ -27,11 +27,7 @@ async function PasteScreen() {
     <>
       <header className="flex items-center justify-between">
         <h1 className="text-xl font-bold">주문 붙여넣기</h1>
-        <form action={logout}>
-          <button type="submit" className="rounded border border-gray-400 px-3 py-1">
-            로그아웃
-          </button>
-        </form>
+        <LogoutButton />
       </header>
       <PasteBoard />
     </>
