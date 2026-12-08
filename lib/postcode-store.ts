@@ -2,9 +2,9 @@
 
 export type Lookup =
   | { status: "loading" }
-  | { status: "found"; postcode: string }
+  | { status: "found"; postcode: string; apartment: boolean }
   | { status: "none" }
-  | { status: "multiple" }
+  | { status: "multiple"; apartment: boolean }
   | { status: "error" };
 
 type Lookups = Record<string, Lookup>;

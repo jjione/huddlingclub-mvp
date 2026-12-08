@@ -89,6 +89,30 @@ function tidy(text: string) {
     .trim();
 }
 
+// 전화번호는 숫자를 바꾸지 않고 "010-1234-5678" 모양으로만 맞춰요.
+export function formatPhone(phone: string) {
+  const digits = phone.replace(/\D/g, "");
+  const head = digits.startsWith("02") ? 2 : digits.startsWith("050") ? 4 : 3;
+  // 자릿수를 알 수 없는 것은 손대지 않아요.
+  if (digits.length < head + 7 || digits.length > head + 8) return phone;
+  return `${digits.slice(0, head)}-${digits.slice(head, -4)}-${digits.slice(-4)}`;
+}
+
+// "2 키로", "2KG", "2킬로"를 "2kg"로 맞춰요. 수량 등 나머지 글은 그대로예요.
+export function formatWeight(weight: string) {
+  return weight.replace(/(\d)\s*(?:kg|㎏|키로|킬로)/gi, "$1kg");
+}
+
+// 도로명 주소의 건물번호 뒤(상세 주소)에 "호"가 있는지 봐요.
+// "101-1203"처럼 적은 것도 호가 있는 것으로 봐요.
+export function hasUnit(address: string) {
+  const detail = address.replace(
+    /^.*?(?:로|길)\s*(?:지하\s*)?\d+(?:\s*-\s*\d+)?(?!\s*(?:\d|-|번?길))/,
+    "",
+  );
+  return /\d\s*호(?![가-힣])|\d\s*-\s*\d/.test(detail);
+}
+
 // 글 한 묶음을 주문 한 건으로 읽고, 애매하면 그 이유를 함께 돌려줘요 (D5).
 export function analyze(block: string): Analysis {
   const phones: string[] = [];
@@ -209,10 +233,10 @@ export function analyze(block: string): Analysis {
   return {
     order: {
       name: one(names),
-      phone: one(phones),
+      phone: formatPhone(one(phones)),
       postcode: one(postcodes),
       address: one(addresses),
-      weight: one(weights),
+      weight: formatWeight(one(weights)),
       sender: one(senders),
     },
     problems,
@@ -243,12 +267,15 @@ export function toOrderText(block: string) {
 export type Entry = {
   text: string;
   // 농장주가 "이대로 넣기"를 눌렀을 때.
-  // duplicate와 past는 그때 목록 안 중복, 지난 기록의 중복인 줄 알고 눌렀는지예요.
-  accepted?: { duplicate: boolean; past?: boolean };
+  // duplicate, past, unit은 그때 목록 안 중복, 지난 기록의 중복,
+  // "호" 누락인 줄 알고 눌렀는지예요.
+  accepted?: { duplicate: boolean; past?: boolean; unit?: boolean };
   // 방금 보낸 주문과 같았으면 그 주문의 orderKey
   sentKey?: string;
   // 지난 기록에 같은 주문이 있으면 보낸 날짜 (D11)
   sentOn?: string;
+  // 공동주택인데 주소에 "호"가 없는지
+  noUnit?: boolean;
 };
 
 export type Judged = {
@@ -259,6 +286,7 @@ export type Judged = {
   duplicate: boolean;
   // 지난 기록에 같은 주문이 있는지
   past: boolean;
+  noUnit: boolean;
   // 전달 문자에 들어간 순번. 빠진 주문은 null이에요.
   number: number | null;
 };
@@ -266,7 +294,8 @@ export type Judged = {
 // 전화·주소·무게가 모두 있을 때만 같은 주문인지 비교할 수 있어요.
 export function orderKey({ phone, address, weight }: Order) {
   if (!phone || !address || !weight) return null;
-  return [phone.replace(/\D/g, ""), address, weight]
+  // 예전에 "2키로"로 저장한 기록도 "2kg"와 같게 봐요.
+  return [phone.replace(/\D/g, ""), address, formatWeight(weight)]
     .map((value) => value.replace(/\s/g, "").toLowerCase())
     .join("|");
 }
@@ -276,7 +305,7 @@ export function orderKey({ phone, address, weight }: Order) {
 export function judgeOrders(entries: Entry[]): Judged[] {
   const seen = new Map<string, number>();
   let count = 0;
-  return entries.map(({ text, accepted, sentKey, sentOn }) => {
+  return entries.map(({ text, accepted, sentKey, sentOn, noUnit = false }) => {
     const { order, problems } = analyze(text);
     const asIs = problems.length > 0;
     const key = orderKey(order);
@@ -290,17 +319,21 @@ export function judgeOrders(entries: Entry[]): Judged[] {
       problems.push(`전달 문자 ${first}번과 같은 주문이에요`);
     }
 
+    if (noUnit) problems.push("공동주택인데 주소에 “호”가 없어요");
+
     // 중복인 줄 모르고 넣었던 주문이 나중에 중복이 되면 다시 확인받아요.
     const included = accepted
-      ? (!duplicate || accepted.duplicate) && (!past || Boolean(accepted.past))
+      ? (!duplicate || accepted.duplicate) &&
+        (!past || Boolean(accepted.past)) &&
+        (!noUnit || Boolean(accepted.unit))
       : problems.length === 0;
     if (!included) {
-      return { order, problems, asIs, duplicate, past, number: null };
+      return { order, problems, asIs, duplicate, past, noUnit, number: null };
     }
 
     count += 1;
     if (key && first === undefined) seen.set(key, count);
-    return { order, problems, asIs, duplicate, past, number: count };
+    return { order, problems, asIs, duplicate, past, noUnit, number: count };
   });
 }
 

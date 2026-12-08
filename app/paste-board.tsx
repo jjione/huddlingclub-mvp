@@ -15,6 +15,7 @@ import {
   analyze,
   formatHeader,
   formatOrder,
+  hasUnit,
   judgeOrders,
   orderKey,
   orderLines,
@@ -146,18 +147,24 @@ export function PasteBoard() {
 
   const { history } = check;
   const judged = judgeOrders(
-    (draft?.items ?? []).map((item) => ({
-      text: item.current,
-      accepted: item.accepted,
-      sentKey: item.sentKey,
-      sentOn: history
-        ? findSent(
-            history,
-            item.original,
-            orderKey(analyze(item.current).order),
-          )
-        : undefined,
-    })),
+    (draft?.items ?? []).map((item) => {
+      const { order } = analyze(item.current);
+      const lookup = lookups[order.address];
+      return {
+        text: item.current,
+        accepted: item.accepted,
+        sentKey: item.sentKey,
+        sentOn: history
+          ? findSent(history, item.original, orderKey(order))
+          : undefined,
+        // 우편번호를 찾을 때 함께 알게 된 공동주택 여부를 써요.
+        noUnit:
+          !order.postcode &&
+          (lookup?.status === "found" || lookup?.status === "multiple") &&
+          lookup.apartment &&
+          !hasUnit(order.address),
+      };
+    }),
   );
   // 전달 문자에 들어간 주문만 찾아요. 주소는 줄바꿈이 없어서 이렇게 묶어요.
   const addresses = judged.map(postcodeNeeded).filter(Boolean).join("\n");
@@ -629,6 +636,7 @@ function OrderCard({
                     accepted: {
                       duplicate: result.duplicate,
                       past: result.past,
+                      unit: result.noUnit,
                     },
                   }))
                 }

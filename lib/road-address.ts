@@ -21,12 +21,14 @@ export type JusoItem = {
   siNm: string;
   sggNm: string;
   emdNm: string;
+  // 공동주택이면 "1"
+  bdKdcd?: string;
 };
 
 export type PostcodeResult =
-  | { status: "found"; postcode: string }
+  | { status: "found"; postcode: string; apartment: boolean }
   | { status: "none" }
-  | { status: "multiple" };
+  | { status: "multiple"; apartment: boolean };
 
 const PROVINCE =
   /^(?:서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|제주|충북|충남|전북|전남|경북|경남|충청[남북]|전라[남북]|경상[남북])(?:특별시|광역시|특별자치시|특별자치도|시|도)?$/;
@@ -88,23 +90,23 @@ export function pickPostcode(
   total: number,
   items: JusoItem[],
 ): PostcodeResult {
-  // 결과를 다 보지 못했으면 하나라고 말할 수 없어요.
-  if (total > items.length) return { status: "multiple" };
-
-  const postcodes = new Set(
-    items
-      .filter(
-        (item) =>
-          item.rn.replace(/\s/g, "") === wanted.road &&
-          Number(item.buldMnnm) === wanted.main &&
-          Number(item.buldSlno) === wanted.sub &&
-          (item.udrtYn === "1") === wanted.underground &&
-          sameRegion(wanted.regions, item),
-      )
-      .map((item) => item.zipNo),
+  const matched = items.filter(
+    (item) =>
+      item.rn.replace(/\s/g, "") === wanted.road &&
+      Number(item.buldMnnm) === wanted.main &&
+      Number(item.buldSlno) === wanted.sub &&
+      (item.udrtYn === "1") === wanted.underground &&
+      sameRegion(wanted.regions, item),
   );
+  // 같은 주소가 모두 공동주택일 때만 공동주택으로 봐요.
+  const apartment =
+    matched.length > 0 && matched.every((item) => item.bdKdcd === "1");
 
+  // 결과를 다 보지 못했으면 하나라고 말할 수 없어요.
+  if (total > items.length) return { status: "multiple", apartment };
+
+  const postcodes = new Set(matched.map((item) => item.zipNo));
   if (postcodes.size === 0) return { status: "none" };
-  if (postcodes.size > 1) return { status: "multiple" };
-  return { status: "found", postcode: [...postcodes][0] };
+  if (postcodes.size > 1) return { status: "multiple", apartment };
+  return { status: "found", postcode: [...postcodes][0], apartment };
 }
