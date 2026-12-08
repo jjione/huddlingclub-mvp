@@ -7,10 +7,51 @@ import {
   getSaveFailed,
   subscribe,
   updateDraft,
+  type Item,
 } from "@/lib/draft-store";
-import { formatHeader, formatOrder, parseOrders } from "@/lib/parse-orders";
+import {
+  formatHeader,
+  formatOrder,
+  judgeOrders,
+  splitBlocks,
+  toOrderText,
+  type Judged,
+} from "@/lib/parse-orders";
 
 const BUTTON = "rounded border border-gray-400 px-3 py-1";
+const PRIMARY =
+  "rounded bg-foreground p-2 text-background disabled:opacity-50";
+
+function updateItem(id: string, change: (item: Item) => Item) {
+  updateDraft((previous) => ({
+    ...previous,
+    items: previous.items.map((item) =>
+      item.id === id ? change(item) : item,
+    ),
+  }));
+}
+
+function removeItem(id: string) {
+  updateDraft((previous) => ({
+    ...previous,
+    items: previous.items.filter((item) => item.id !== id),
+  }));
+}
+
+// 고친 글을 다시 읽어요. 빈 줄로 나눠 적으면 주문도 나뉘어요.
+function saveEdit(id: string) {
+  updateDraft((previous) => ({
+    ...previous,
+    items: previous.items.flatMap((item) => {
+      if (item.id !== id) return [item];
+      return splitBlocks(item.editing ?? "").map((block, index) => ({
+        id: index === 0 ? item.id : crypto.randomUUID(),
+        original: item.original,
+        current: toOrderText(block),
+      }));
+    }),
+  }));
+}
 
 // 붙여넣은 글은 이 휴대폰 안에만 있어요. 서버나 DB로 보내지 않아요.
 export function PasteBoard() {
@@ -21,40 +62,23 @@ export function PasteBoard() {
 
   if (!draft) return <p>불러오는 중…</p>;
 
-  const { text, orders, unparsed } = draft;
-  const hasList = orders.length > 0 || unparsed.length > 0;
+  const { text, items } = draft;
+  const judged = judgeOrders(items.map((item) => item.current));
+  const rows = items.map((item, index) => ({ item, result: judged[index] }));
+  const ready = rows.filter(({ result }) => result.number !== null);
+  const doubtful = rows.filter(({ result }) => result.number === null);
 
   function add() {
-    const parsed = parseOrders(text);
+    const added = splitBlocks(text).map((block) => ({
+      id: crypto.randomUUID(),
+      original: block,
+      current: toOrderText(block),
+    }));
     updateDraft((previous) => ({
       text: "",
-      orders: [
-        ...previous.orders,
-        ...parsed.orders.map((order) => ({ id: crypto.randomUUID(), order })),
-      ],
-      unparsed: [
-        ...previous.unparsed,
-        ...parsed.unparsed.map((block) => ({
-          id: crypto.randomUUID(),
-          text: block,
-        })),
-      ],
+      items: [...previous.items, ...added],
     }));
     setConfirming(false);
-  }
-
-  function removeOrder(id: string) {
-    updateDraft((previous) => ({
-      ...previous,
-      orders: previous.orders.filter((item) => item.id !== id),
-    }));
-  }
-
-  function removeUnparsed(id: string) {
-    updateDraft((previous) => ({
-      ...previous,
-      unparsed: previous.unparsed.filter((item) => item.id !== id),
-    }));
   }
 
   function clearAll() {
@@ -64,6 +88,16 @@ export function PasteBoard() {
 
   return (
     <div className="flex flex-col gap-4">
+      {doubtful.length > 0 && (
+        <a
+          href="#doubtful"
+          role="status"
+          className="rounded border border-red-600 p-2 font-bold text-red-600"
+        >
+          애매한 주문 {doubtful.length}건 (전달 문자에 안 들어갔어요)
+        </a>
+      )}
+
       <textarea
         value={text}
         onChange={(event) => {
@@ -81,7 +115,7 @@ export function PasteBoard() {
         type="button"
         onClick={add}
         disabled={!text.trim()}
-        className="rounded bg-foreground p-2 text-background disabled:opacity-50"
+        className={PRIMARY}
       >
         추가하기
       </button>
@@ -92,57 +126,41 @@ export function PasteBoard() {
         </p>
       )}
 
-      {hasList && (
+      {doubtful.length > 0 && (
+        <section
+          id="doubtful"
+          aria-label="애매한 주문"
+          className="flex flex-col gap-3"
+        >
+          <h2 className="font-bold">확인할 주문 {doubtful.length}건</h2>
+          {doubtful.map(({ item, result }, index) => (
+            <OrderCard
+              key={item.id}
+              item={item}
+              result={result}
+              label={`애매한 주문 ${index + 1}번`}
+            />
+          ))}
+        </section>
+      )}
+
+      {ready.length > 0 && (
         <section aria-label="전달 문자" className="flex flex-col gap-3">
           <h2 className="font-bold">
-            {formatHeader(orders.length, new Date())}
+            {formatHeader(ready.length, new Date())}
           </h2>
-          {orders.map(({ id, order }, index) => (
-            <div
-              key={id}
-              className="flex items-start justify-between gap-2 rounded border border-gray-400 p-2"
-            >
-              <p className="whitespace-pre-wrap">
-                {formatOrder(order, index + 1)}
-              </p>
-              <button
-                type="button"
-                onClick={() => removeOrder(id)}
-                aria-label={`${index + 1}번 주문 빼기`}
-                className={`${BUTTON} shrink-0`}
-              >
-                빼기
-              </button>
-            </div>
-          ))}
-        </section>
-      )}
-
-      {unparsed.length > 0 && (
-        <section aria-label="정리하지 못한 글" className="flex flex-col gap-3">
-          <h2 className="font-bold">
-            정리하지 못한 글 {unparsed.length}개 (위에 안 들어갔어요)
-          </h2>
-          {unparsed.map((item, index) => (
-            <div
+          {ready.map(({ item, result }) => (
+            <OrderCard
               key={item.id}
-              className="flex items-start justify-between gap-2 rounded border border-dashed border-gray-400 p-2"
-            >
-              <p className="whitespace-pre-wrap">{item.text}</p>
-              <button
-                type="button"
-                onClick={() => removeUnparsed(item.id)}
-                aria-label={`정리하지 못한 글 ${index + 1}번 빼기`}
-                className={`${BUTTON} shrink-0`}
-              >
-                빼기
-              </button>
-            </div>
+              item={item}
+              result={result}
+              label={`${result.number}번 주문`}
+            />
           ))}
         </section>
       )}
 
-      {(hasList || text) &&
+      {(items.length > 0 || text) &&
         (confirming ? (
           <div className="flex items-center gap-2">
             <p className="flex-1">정말 모두 지울까요?</p>
@@ -166,6 +184,118 @@ export function PasteBoard() {
             모두 비우기
           </button>
         ))}
+    </div>
+  );
+}
+
+// 주문 한 건 = 글 묶음 하나. 누르면 원문이 보여요.
+function OrderCard({
+  item,
+  result,
+  label,
+}: {
+  item: Item;
+  result: Judged;
+  label: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const doubtful = result.number === null;
+  const shown = doubtful
+    ? item.current
+    : formatOrder(result.order, result.number!);
+
+  return (
+    <div
+      className={`flex flex-col gap-2 rounded border p-2 ${
+        doubtful ? "border-dashed border-red-600" : "border-gray-400"
+      }`}
+    >
+      {doubtful && (
+        <p className="text-red-600">{result.problems.join(" · ")}</p>
+      )}
+
+      {item.editing === undefined ? (
+        <button
+          type="button"
+          onClick={() => setOpen(!open)}
+          aria-expanded={open}
+          className="whitespace-pre-wrap text-left"
+        >
+          {shown}
+        </button>
+      ) : (
+        <textarea
+          value={item.editing}
+          onChange={(event) => {
+            const value = event.target.value;
+            updateItem(item.id, (old) => ({ ...old, editing: value }));
+          }}
+          aria-label={`${label} 고치는 글`}
+          rows={Math.max(5, item.editing.split("\n").length + 1)}
+          spellCheck={false}
+          autoComplete="off"
+          className="rounded border border-gray-400 p-2"
+        />
+      )}
+
+      {open && (
+        <div className="rounded bg-gray-500/10 p-2">
+          <p className="text-sm font-bold">원문</p>
+          <p className="whitespace-pre-wrap text-sm">
+            {item.original || "원문이 남아 있지 않아요."}
+          </p>
+        </div>
+      )}
+
+      <div className="flex justify-end gap-2">
+        {item.editing !== undefined ? (
+          <>
+            <button
+              type="button"
+              onClick={() =>
+                updateItem(item.id, (old) => ({ ...old, editing: undefined }))
+              }
+              className={BUTTON}
+            >
+              취소
+            </button>
+            <button
+              type="button"
+              onClick={() => saveEdit(item.id)}
+              disabled={!item.editing.trim()}
+              className={`${BUTTON} disabled:opacity-50`}
+            >
+              고치기 완료
+            </button>
+          </>
+        ) : (
+          <>
+            {doubtful && (
+              <button
+                type="button"
+                onClick={() =>
+                  updateItem(item.id, (old) => ({
+                    ...old,
+                    editing: old.current,
+                  }))
+                }
+                aria-label={`${label} 고치기`}
+                className={BUTTON}
+              >
+                고치기
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => removeItem(item.id)}
+              aria-label={`${label} 빼기`}
+              className={BUTTON}
+            >
+              빼기
+            </button>
+          </>
+        )}
+      </div>
     </div>
   );
 }

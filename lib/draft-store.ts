@@ -1,30 +1,55 @@
 // 작업 중인 내용을 이 휴대폰의 브라우저에만 임시로 저장해요 (D3).
 // 서버나 DB로 보내지 않고, "모두 비우기"나 로그아웃 때 지워요.
 
-import type { Order } from "@/lib/parse-orders";
+import { orderLines, type Order } from "@/lib/parse-orders";
+
+export type Item = {
+  id: string;
+  // 붙여넣은 그대로의 글
+  original: string;
+  // 지금 화면에 있는 주문 글. 애매한지는 이 글을 읽어서 판정해요.
+  current: string;
+  // 고치는 중이면 그 글, 아니면 없음
+  editing?: string;
+};
 
 export type Draft = {
   text: string;
-  orders: { id: string; order: Order }[];
-  unparsed: { id: string; text: string }[];
+  items: Item[];
 };
 
 const KEY = "order-draft-v1";
-const EMPTY: Draft = { text: "", orders: [], unparsed: [] };
+const EMPTY: Draft = { text: "", items: [] };
 
 let current: Draft | null = null;
 let saveFailed = false;
 const listeners = new Set<() => void>();
 
+// S3에서 저장한 예전 모양도 버리지 않고 옮겨요.
+type OldDraft = {
+  orders: { id: string; order: Order }[];
+  unparsed: { id: string; text: string }[];
+};
+
+function fromOld({ orders, unparsed }: OldDraft): Item[] {
+  return [
+    ...orders.map(({ id, order }) => ({
+      id,
+      original: "",
+      current: orderLines(order).join("\n"),
+    })),
+    ...unparsed.map(({ id, text }) => ({ id, original: text, current: text })),
+  ];
+}
+
 function read(): Draft {
   try {
     const saved = JSON.parse(window.localStorage.getItem(KEY) ?? "null");
-    if (
-      typeof saved?.text === "string" &&
-      Array.isArray(saved.orders) &&
-      Array.isArray(saved.unparsed)
-    ) {
-      return saved;
+    if (typeof saved?.text === "string") {
+      if (Array.isArray(saved.items)) return saved;
+      if (Array.isArray(saved.orders) && Array.isArray(saved.unparsed)) {
+        return { text: saved.text, items: fromOld(saved) };
+      }
     }
   } catch {
     // 저장된 것을 읽을 수 없으면 빈 화면에서 시작해요.
@@ -47,8 +72,7 @@ function notify() {
 
 export function updateDraft(change: (draft: Draft) => Draft) {
   current = change(getDraft());
-  const isEmpty =
-    !current.text && !current.orders.length && !current.unparsed.length;
+  const isEmpty = !current.text && !current.items.length;
   try {
     if (isEmpty) window.localStorage.removeItem(KEY);
     else window.localStorage.setItem(KEY, JSON.stringify(current));

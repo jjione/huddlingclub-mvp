@@ -11,15 +11,21 @@ export type Order = {
   sender: string;
 };
 
-export type ParseResult = {
-  orders: Order[];
-  // 정리하지 못한 글 묶음 (원문 그대로)
-  unparsed: string[];
+export type Analysis = {
+  // 글에 없거나 하나로 고를 수 없는 칸은 빈 글자예요.
+  order: Order;
+  // 비어 있으면 정상, 하나라도 있으면 애매한 주문이에요.
+  problems: string[];
+  // true면 정리해서 보여 줄 때 빠지는 내용이 있어서, 글을 그대로 둬야 해요.
+  keepText: boolean;
 };
 
 // 휴대폰(010은 11자리), 안심번호(050x), 지역번호
 const PHONE =
   /(?<![\d-])(?:010[-. ]?\d{4}[-. ]?\d{4}|01[16789][-. ]?\d{3,4}[-. ]?\d{4}|050\d[-. ]?\d{3,4}[-. ]?\d{4}|(?:02|0[3-9]\d)[-. ]?\d{3,4}[-. ]?\d{4})(?![\d-])/g;
+
+// 위 모양에 안 맞지만 전화번호처럼 보이는 것 (자릿수가 틀린 번호)
+const BAD_PHONE = /(?<![\d-])0\d{1,2}[-. ]?\d{3,5}[-. ]?\d{3,5}(?![\d-])/g;
 
 // "2kg", "2키로", "1.5킬로", "2kg 2박스"처럼 적힌 그대로 가져와요.
 const WEIGHT =
@@ -36,6 +42,10 @@ const POLITE =
 
 const REGION =
   /(?:^|\s)(?:서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충북|충남|전북|전남|경북|경남|제주|[가-힣]{1,6}(?:특별시|광역시|특별자치시|특별자치도|도|시|군|구))(?=\s|$)/;
+
+// 주소의 맨 앞에 오는 시·도
+const PROVINCE =
+  /^(?:서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|제주|충북|충남|전북|전남|경북|경남|충청[남북]|전라[남북]|경상[남북])(?:특별시|광역시|특별자치시|특별자치도|시|도)?(?=\s|$)/;
 
 // 도로명(…로 12) 또는 지번(…동 12)
 const STREET = /[가-힣\d](?:로|길)\s*\d|[가-힣](?:동|리|읍|면|가)\s*(?:산\s*)?\d/;
@@ -56,6 +66,22 @@ function isName(text: string) {
   );
 }
 
+// "… 1동 101호 홍길동"처럼 주소 뒤에 이름이 붙은 경우.
+// 건물 이름을 사람 이름으로 착각하지 않게, 번지·동·호 바로 뒤의 세 글자 이름만 인정해요.
+function splitTrailingName(part: string) {
+  const found = part.match(
+    /^(.*\d(?:\s*(?:번지|동|호|층))?)\s+([가-힣]{3})(?:\s*님)?$/,
+  );
+  if (!found) return null;
+  const [, address, name] = found;
+  // "동"으로 끝나는 이름(홍길동)은 흔해서, 자주 쓰는 건물 이름만 걸러요.
+  const place = /(?:점|실|함|호|층|관|앞|옆|뒤)$|^(?:상가|연구|관리|행정|주민)동$/;
+  if (!isName(name) || place.test(name)) {
+    return null;
+  }
+  return { address, name };
+}
+
 function tidy(text: string) {
   return text
     .replace(/\s+/g, " ")
@@ -63,14 +89,17 @@ function tidy(text: string) {
     .trim();
 }
 
-// 한 묶음이 주문 한 건으로 확실히 읽히면 돌려주고, 아니면 null이에요.
-function parseBlock(block: string): Order | null {
+// 글 한 묶음을 주문 한 건으로 읽고, 애매하면 그 이유를 함께 돌려줘요 (D5).
+export function analyze(block: string): Analysis {
   const phones: string[] = [];
+  const badPhones: string[] = [];
   const weights: string[] = [];
   const postcodes: string[] = [];
   const senders: string[] = [];
   const names: string[] = [];
   const addresses: string[] = [];
+  // 무엇인지 모르는 글
+  const unknown: string[] = [];
 
   for (const rawLine of block.split("\n")) {
     const line = rawLine.trim();
@@ -84,6 +113,10 @@ function parseBlock(block: string): Order | null {
     let rest = line.replace(LABEL, " ");
     rest = rest.replace(PHONE, (found) => {
       phones.push(found.trim());
+      return " / ";
+    });
+    rest = rest.replace(BAD_PHONE, (found) => {
+      badPhones.push(found.trim());
       return " / ";
     });
     rest = rest.replace(WEIGHT, (found) => {
@@ -101,69 +134,157 @@ function parseBlock(block: string): Order | null {
 
       if (STREET.test(part)) {
         // "홍길동 서울시 …"처럼 이름이 주소 앞에 붙어 있으면 나눠요.
-        const region = part.match(REGION);
-        const before = region ? tidy(part.slice(0, region.index)) : "";
+        // "김민구"처럼 이름이 시·구로 끝날 수 있어서, 바로 뒤에 시·도가 오는지 먼저 봐요.
+        const [first, ...others] = part.split(" ");
+        const afterFirst = others.join(" ").replace(/^님\s*/, "");
+        const firstName = first.replace(/님$/, "");
+        const startsWithName =
+          isName(firstName) && PROVINCE.test(afterFirst);
+
+        const region = startsWithName ? null : part.match(REGION);
+        const before = startsWithName
+          ? firstName
+          : region
+            ? tidy(part.slice(0, region.index))
+            : "";
         if (before) {
           const name = before.replace(/\s*님$/, "");
-          if (!isName(name)) return null;
-          names.push(name);
+          if (isName(name)) names.push(name);
+          else unknown.push(before);
         }
-        addresses.push(before ? tidy(part.slice(region!.index)) : part);
+        let address = startsWithName
+          ? afterFirst
+          : before
+            ? tidy(part.slice(region!.index))
+            : part;
+        const trailing = splitTrailingName(address);
+        if (trailing) {
+          names.push(trailing.name);
+          address = trailing.address;
+        }
+        addresses.push(address);
       } else if (DETAIL.test(part) && addresses.length === 1) {
         addresses[0] = `${addresses[0]}, ${part}`;
       } else {
         const name = part.replace(/\s*님$/, "");
-        // 무엇인지 모르는 글이 있으면 버리지 않고 묶음 전체를 남겨요.
-        if (!isName(name)) return null;
-        names.push(name);
+        if (isName(name)) names.push(name);
+        else unknown.push(part);
       }
     }
   }
 
-  const exactlyOne = [phones, weights, names, addresses].every(
-    (found) => found.length === 1,
-  );
-  if (!exactlyOne || postcodes.length > 1 || senders.length > 1) return null;
+  const problems: string[] = [];
+  const required = [
+    { found: names, none: "이름이 없어요", many: "이름이" },
+    { found: phones, none: "전화번호가 없어요", many: "전화번호가" },
+    { found: addresses, none: "주소가 없어요", many: "주소가" },
+    { found: weights, none: "무게가 없어요", many: "무게가" },
+  ];
+  for (const { found, none, many } of required) {
+    // 자릿수가 틀린 번호가 있으면 "없어요" 대신 아래에서 따로 알려요.
+    if (found === phones && badPhones.length > 0) continue;
+    if (found.length === 0) problems.push(none);
+    if (found.length > 1) problems.push(`${many} ${found.length}개예요`);
+  }
+  if (badPhones.length > 0) {
+    problems.push(`전화번호 자릿수가 달라요: ${badPhones.join(", ")}`);
+  }
+  if (postcodes.length > 1) problems.push("우편번호가 2개 이상이에요");
+  if (senders.length > 1) problems.push("보내는 사람이 2명 이상이에요");
+  if (unknown.length > 0) {
+    problems.push(`알 수 없는 글이 있어요: “${unknown.join("”, “")}”`);
+  }
+  if (phones.length > 1 && (names.length > 1 || addresses.length > 1)) {
+    problems.push("여러 사람이면 주문 사이를 한 줄 띄워 주세요");
+  }
+
+  const one = (found: string[]) => (found.length === 1 ? found[0] : "");
+  const keepText =
+    badPhones.length > 0 ||
+    unknown.length > 0 ||
+    [names, phones, addresses, weights, postcodes, senders].some(
+      (found) => found.length > 1,
+    );
 
   return {
-    name: names[0],
-    phone: phones[0],
-    postcode: postcodes[0] ?? "",
-    address: addresses[0],
-    weight: weights[0],
-    sender: senders[0] ?? "",
+    order: {
+      name: one(names),
+      phone: one(phones),
+      postcode: one(postcodes),
+      address: one(addresses),
+      weight: one(weights),
+      sender: one(senders),
+    },
+    problems,
+    keepText,
   };
 }
 
 // 빈 줄로 나눈 묶음 하나를 주문 한 건으로 봐요.
-export function parseOrders(text: string): ParseResult {
-  const blocks = text
+export function splitBlocks(text: string) {
+  return text
     .replace(/\r\n?/g, "\n")
     .split(/\n\s*\n/)
     .map((block) => block.trim())
     .filter(Boolean);
+}
 
-  const result: ParseResult = { orders: [], unparsed: [] };
-  for (const block of blocks) {
-    const order = parseBlock(block);
-    if (order) result.orders.push(order);
-    else result.unparsed.push(block);
-  }
-  return result;
+// 화면에 둘 글: 빠지는 내용 없이 정리할 수 있으면 정리하고, 아니면 그대로 둬요.
+export function toOrderText(block: string) {
+  const { order, keepText } = analyze(block);
+  if (keepText) return block;
+  const text = orderLines(order).join("\n");
+  // 정리한 글을 다시 읽어도 똑같을 때만 바꿔요.
+  const again = analyze(text);
+  const same = JSON.stringify(again.order) === JSON.stringify(order);
+  return text && same && !again.keepText ? text : block;
+}
+
+export type Judged = {
+  order: Order;
+  problems: string[];
+  // 전달 문자에 들어간 순번. 애매하면 null이에요.
+  number: number | null;
+};
+
+// 목록 전체를 판정해요. 같은 주문(전화·주소·무게)은 뒤의 것을 빼고 알려요 (D11).
+export function judgeOrders(texts: string[]): Judged[] {
+  const seen = new Map<string, number>();
+  let count = 0;
+  return texts.map((text) => {
+    const { order, problems } = analyze(text);
+    if (problems.length > 0) return { order, problems, number: null };
+
+    const key = [order.phone.replace(/\D/g, ""), order.address, order.weight]
+      .map((value) => value.replace(/\s/g, "").toLowerCase())
+      .join("|");
+    const first = seen.get(key);
+    if (first !== undefined) {
+      return {
+        order,
+        problems: [`전달 문자 ${first}번과 같은 주문이에요`],
+        number: null,
+      };
+    }
+    count += 1;
+    seen.set(key, count);
+    return { order, problems, number: count };
+  });
 }
 
 // D6 형식: 번호 아래에 이름, 전화번호, (우편번호) 주소, 무게를 한 줄씩
-export function formatOrder(order: Order, number: number) {
+export function orderLines(order: Order) {
   return [
-    `${number}.`,
     order.name,
     order.phone,
     order.postcode ? `(${order.postcode}) ${order.address}` : order.address,
     order.weight,
     order.sender ? `보내는 사람: ${order.sender}` : "",
-  ]
-    .filter(Boolean)
-    .join("\n");
+  ].filter(Boolean);
+}
+
+export function formatOrder(order: Order, number: number) {
+  return [`${number}.`, ...orderLines(order)].join("\n");
 }
 
 export function formatHeader(count: number, now: Date) {
