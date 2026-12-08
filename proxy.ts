@@ -37,7 +37,7 @@ export async function proxy(request: NextRequest) {
   if (request.method !== "GET") return response;
 
   const target =
-    !loggedIn && pathname === "/"
+    !loggedIn && (pathname === "/" || pathname === "/history")
       ? "/login"
       : loggedIn && pathname === "/login"
         ? "/"
@@ -51,5 +51,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/login"],
+  matcher: ["/", "/login", "/history"],
 };

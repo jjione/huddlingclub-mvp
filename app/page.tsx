@@ -1,4 +1,5 @@
 import { io } from "next/cache";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { LogoutButton } from "@/app/logout-button";
@@ -27,7 +28,12 @@ async function PasteScreen() {
     <>
       <header className="flex items-center justify-between">
         <h1 className="text-xl font-bold">주문 붙여넣기</h1>
-        <LogoutButton />
+        <div className="flex items-center gap-3">
+          <Link href="/history" className="underline">
+            보낸 기록
+          </Link>
+          <LogoutButton />
+        </div>
       </header>
       <PasteBoard />
     </>
