@@ -2,6 +2,7 @@
 // 서버나 DB로 보내지 않고, "모두 비우기"나 로그아웃 때 지워요.
 
 import { orderLines, type Order } from "@/lib/parse-orders";
+import { clearLookups } from "@/lib/postcode-store";
 
 export type Item = {
   id: string;
@@ -87,6 +88,8 @@ export function updateDraft(change: (draft: Draft) => Draft) {
 
 export function clearDraft() {
   updateDraft(() => EMPTY);
+  // 기억해 둔 주소와 우편번호도 함께 지워요.
+  clearLookups();
 }
 
 export function subscribe(listener: () => void) {

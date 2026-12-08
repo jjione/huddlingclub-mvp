@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import {
   clearDraft,
   getDraft,
@@ -18,6 +18,13 @@ import {
   toOrderText,
   type Judged,
 } from "@/lib/parse-orders";
+import {
+  getLookups,
+  lookUp,
+  NO_LOOKUPS,
+  subscribeLookups,
+  type Lookup,
+} from "@/lib/postcode-store";
 
 const BUTTON = "rounded border border-gray-400 px-3 py-1";
 const PRIMARY =
@@ -54,7 +61,13 @@ function saveEdit(id: string) {
   }));
 }
 
-// 붙여넣은 글은 이 휴대폰 안에만 있어요. 서버나 DB로 보내지 않아요.
+// 우편번호를 찾아야 하는 주소. 적혀 있으면 찾지 않아요 (D8).
+function postcodeNeeded({ number, order }: Judged) {
+  return number !== null && !order.postcode ? order.address : "";
+}
+
+// 붙여넣은 글은 이 휴대폰 안에만 있어요.
+// 밖으로 나가는 것은 우편번호를 찾을 때의 주소뿐이에요.
 export function PasteBoard() {
   // 서버에서는 휴대폰에 저장한 내용을 알 수 없어서 null이에요.
   const draft = useSyncExternalStore(subscribe, getDraft, () => null);
@@ -62,17 +75,40 @@ export function PasteBoard() {
   const [confirming, setConfirming] = useState(false);
   // 보내기를 눌렀을 때의 목록. 목록이 바뀌면 안내를 지워요.
   const [pressedFor, setPressedFor] = useState<Item[] | null>(null);
+  const lookups = useSyncExternalStore(
+    subscribeLookups,
+    getLookups,
+    () => NO_LOOKUPS,
+  );
+
+  const judged = judgeOrders(
+    (draft?.items ?? []).map((item) => ({
+      text: item.current,
+      accepted: item.accepted,
+    })),
+  );
+  // 전달 문자에 들어간 주문만 찾아요. 주소는 줄바꿈이 없어서 이렇게 묶어요.
+  const addresses = judged.map(postcodeNeeded).filter(Boolean).join("\n");
+
+  useEffect(() => {
+    for (const address of addresses.split("\n").filter(Boolean)) {
+      lookUp(address);
+    }
+  }, [addresses]);
 
   if (!draft) return <p>불러오는 중…</p>;
 
   const { text, items } = draft;
-  const judged = judgeOrders(
-    items.map((item) => ({ text: item.current, accepted: item.accepted })),
-  );
   const rows = items.map((item, index) => ({ item, result: judged[index] }));
   const ready = rows.filter(({ result }) => result.number !== null);
   const doubtful = rows.filter(({ result }) => result.number === null);
   const editing = items.some((item) => item.editing !== undefined);
+  const searching = addresses
+    .split("\n")
+    .some(
+      (address) =>
+        address && (lookups[address]?.status ?? "loading") === "loading",
+    );
   const excluded = doubtful.length > 0 ? ` (${doubtful.length}건 제외)` : "";
 
   function add() {
@@ -162,6 +198,7 @@ export function PasteBoard() {
               item={item}
               result={result}
               label={`${result.number}번 주문`}
+              lookup={lookups[postcodeNeeded(result)]}
             />
           ))}
         </section>
@@ -179,10 +216,11 @@ export function PasteBoard() {
               고치는 중인 주문이 있어요. 고치기를 마쳐 주세요.
             </p>
           )}
+          {searching && <p>우편번호를 찾는 중이에요.</p>}
           <button
             type="button"
             onClick={() => setPressedFor(items)}
-            disabled={ready.length === 0 || editing}
+            disabled={ready.length === 0 || editing || searching}
             className={PRIMARY}
           >
             {`${ready.length}건 보내기${excluded}`}
@@ -223,25 +261,40 @@ export function PasteBoard() {
   );
 }
 
+// "이대로 넣은" 글은 주소 앞에만 우편번호를 붙이고, 못 찾으면 한 줄 더해요.
+function withPostcode(text: string, address: string, postcode: string) {
+  if (!postcode) return text;
+  return text.includes(address)
+    ? text.replace(address, () => `(${postcode}) ${address}`)
+    : `${text}\n우편번호 ${postcode}`;
+}
+
 // 주문 한 건 = 글 묶음 하나. 누르면 원문이 보여요.
 function OrderCard({
   item,
   result,
   label,
+  lookup,
 }: {
   item: Item;
   result: Judged;
   label: string;
+  lookup?: Lookup;
 }) {
   const [open, setOpen] = useState(false);
   const doubtful = result.number === null;
   // 정상은 정해진 형식으로, "이대로 넣은" 글은 손대지 않고 번호만 붙여요.
+  // 찾은 우편번호는 화면에만 붙여요. 주소를 고치면 다시 찾아요.
+  const postcode = lookup?.status === "found" ? lookup.postcode : "";
   const shown =
     result.number === null
       ? item.current
       : result.asIs
-        ? `${result.number}.\n${item.current}`
-        : formatOrder(result.order, result.number);
+        ? `${result.number}.\n${withPostcode(item.current, result.order.address, postcode)}`
+        : formatOrder(
+            { ...result.order, postcode: result.order.postcode || postcode },
+            result.number,
+          );
 
   return (
     <div
@@ -278,6 +331,33 @@ function OrderCard({
           autoComplete="off"
           className="rounded border border-gray-400 p-2"
         />
+      )}
+
+      {lookup?.status === "loading" && (
+        <p className="text-sm text-gray-500">우편번호 찾는 중…</p>
+      )}
+      {(lookup?.status === "none" || lookup?.status === "multiple") && (
+        <p role="status" className="text-sm text-amber-700">
+          {lookup.status === "none"
+            ? "우편번호를 못 찾았어요."
+            : "우편번호가 여러 개라 비워 뒀어요."}{" "}
+          그대로 보낼 수 있어요.
+        </p>
+      )}
+      {lookup?.status === "error" && (
+        <div className="flex items-center justify-between gap-2">
+          <p role="alert" className="text-sm text-amber-700">
+            우편번호 검색에 실패했어요. 없이도 보낼 수 있어요.
+          </p>
+          <button
+            type="button"
+            onClick={() => lookUp(result.order.address, true)}
+            aria-label={`${label} 우편번호 다시 찾기`}
+            className={`${BUTTON} shrink-0 text-sm`}
+          >
+            다시 찾기
+          </button>
+        </div>
       )}
 
       {open && (
