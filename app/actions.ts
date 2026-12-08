@@ -1,7 +1,9 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { orderKey } from "@/lib/parse-orders";
 import type { SentOrder } from "@/lib/send";
+import { KEY_DAYS, ORIGINAL_DAYS, type SentHistory } from "@/lib/sent-history";
 import { createClient } from "@/lib/supabase/server";
 
 export type LoginState = { error: string; email: string };
@@ -82,4 +84,77 @@ export async function saveSentOrders(
     p_orders: orders,
   });
   return { ok: !error };
+}
+
+// 한 번에 받을 수 있는 줄 수 (Supabase 기본값)
+const ROWS = 1000;
+
+// 나눠서 끝까지 읽어요. 하나라도 실패하면 null이에요.
+async function readAll<T>(
+  page: (
+    from: number,
+    to: number,
+  ) => PromiseLike<{ data: T[] | null; error: unknown }>,
+) {
+  const rows: T[] = [];
+  for (let from = 0; ; from += ROWS) {
+    const { data, error } = await page(from, from + ROWS - 1);
+    if (error || !data) return null;
+    rows.push(...data);
+    if (data.length < ROWS) return rows;
+  }
+}
+
+// 중복을 확인할 지난 기록 (D11). 자기 기록만 돌아와요.
+// 붙여넣은 글은 서버로 받지 않고, 비교는 화면에서 해요.
+export async function getSentHistory(): Promise<SentHistory | null> {
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getClaims();
+  if (!auth?.claims) return null;
+
+  const since = (days: number) =>
+    new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+
+  const [orders, originals] = await Promise.all([
+    readAll<{
+      phone: string | null;
+      address: string | null;
+      weight: string | null;
+      sent_at: string;
+    }>((from, to) =>
+      supabase
+        .from("sent_orders")
+        .select("phone, address, weight, sent_at")
+        .gte("sent_at", since(KEY_DAYS))
+        .order("id")
+        .range(from, to),
+    ),
+    readAll<{ original_text: string; created_at: string }>((from, to) =>
+      supabase
+        .from("order_originals")
+        .select("original_text, created_at")
+        .gte("created_at", since(ORIGINAL_DAYS))
+        .order("order_id")
+        .range(from, to),
+    ),
+  ]);
+  if (!orders || !originals) return null;
+
+  return {
+    keys: orders.flatMap((row) => {
+      const key = orderKey({
+        name: "",
+        postcode: "",
+        sender: "",
+        phone: row.phone ?? "",
+        address: row.address ?? "",
+        weight: row.weight ?? "",
+      });
+      return key ? [{ key, sentAt: row.sent_at }] : [];
+    }),
+    originals: originals.map((row) => ({
+      text: row.original_text,
+      sentAt: row.created_at,
+    })),
+  };
 }

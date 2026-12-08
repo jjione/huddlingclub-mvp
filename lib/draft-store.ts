@@ -12,7 +12,7 @@ export type Item = {
   // 지금 화면에 있는 주문 글. 애매한지는 이 글을 읽어서 판정해요.
   current: string;
   // "이대로 넣기"를 눌렀으면 있음. 글을 고치면 사라져요.
-  accepted?: { duplicate: boolean };
+  accepted?: { duplicate: boolean; past?: boolean };
   // 고치는 중이면 그 글, 아니면 없음
   editing?: string;
   // 방금 보낸 주문과 같았던 주문. 다시 고르지 않으면 넣지 않아요.

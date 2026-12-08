@@ -242,10 +242,13 @@ export function toOrderText(block: string) {
 
 export type Entry = {
   text: string;
-  // 농장주가 "이대로 넣기"를 눌렀을 때. duplicate는 그때 중복인 줄 알고 눌렀는지예요.
-  accepted?: { duplicate: boolean };
+  // 농장주가 "이대로 넣기"를 눌렀을 때.
+  // duplicate와 past는 그때 목록 안 중복, 지난 기록의 중복인 줄 알고 눌렀는지예요.
+  accepted?: { duplicate: boolean; past?: boolean };
   // 방금 보낸 주문과 같았으면 그 주문의 orderKey
   sentKey?: string;
+  // 지난 기록에 같은 주문이 있으면 보낸 날짜 (D11)
+  sentOn?: string;
 };
 
 export type Judged = {
@@ -254,6 +257,8 @@ export type Judged = {
   // 글에 문제가 있어 정리하지 않고 그대로 보여 줘야 하는지
   asIs: boolean;
   duplicate: boolean;
+  // 지난 기록에 같은 주문이 있는지
+  past: boolean;
   // 전달 문자에 들어간 순번. 빠진 주문은 null이에요.
   number: number | null;
 };
@@ -271,29 +276,31 @@ export function orderKey({ phone, address, weight }: Order) {
 export function judgeOrders(entries: Entry[]): Judged[] {
   const seen = new Map<string, number>();
   let count = 0;
-  return entries.map(({ text, accepted, sentKey }) => {
+  return entries.map(({ text, accepted, sentKey, sentOn }) => {
     const { order, problems } = analyze(text);
     const asIs = problems.length > 0;
     const key = orderKey(order);
     const first = key ? seen.get(key) : undefined;
     const alreadySent = Boolean(key) && key === sentKey;
     const duplicate = alreadySent || first !== undefined;
-    if (alreadySent) problems.push("방금 보낸 주문과 같아요");
+    const past = sentOn !== undefined;
+    if (past) problems.push(`기존에 동일한 주문이 있었어요. ${sentOn}`);
+    else if (alreadySent) problems.push("기존에 동일한 주문이 있었어요.");
     if (first !== undefined) {
       problems.push(`전달 문자 ${first}번과 같은 주문이에요`);
     }
 
     // 중복인 줄 모르고 넣었던 주문이 나중에 중복이 되면 다시 확인받아요.
     const included = accepted
-      ? !duplicate || accepted.duplicate
+      ? (!duplicate || accepted.duplicate) && (!past || Boolean(accepted.past))
       : problems.length === 0;
     if (!included) {
-      return { order, problems, asIs, duplicate, number: null };
+      return { order, problems, asIs, duplicate, past, number: null };
     }
 
     count += 1;
     if (key && first === undefined) seen.set(key, count);
-    return { order, problems, asIs, duplicate, number: count };
+    return { order, problems, asIs, duplicate, past, number: count };
   });
 }
 

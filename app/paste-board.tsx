@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { saveSentOrders } from "@/app/actions";
+import { getSentHistory, saveSentOrders } from "@/app/actions";
 import {
   clearDraft,
   getDraft,
@@ -30,6 +30,7 @@ import {
   type Lookup,
 } from "@/lib/postcode-store";
 import { deliver } from "@/lib/send";
+import { findSent, type SentHistory } from "@/lib/sent-history";
 
 const BUTTON = "rounded border border-gray-400 px-3 py-1";
 const PRIMARY =
@@ -103,11 +104,59 @@ export function PasteBoard() {
     () => NO_LOOKUPS,
   );
 
+  // 지난 기록과의 비교. 목록이 바뀌거나 화면에 돌아오면 다시 불러와요.
+  const [round, setRound] = useState(0);
+  const [check, setCheck] = useState<{
+    key: string;
+    failed: boolean;
+    history: SentHistory | null;
+  }>({ key: "", failed: false, history: null });
+  const ids = (draft?.items ?? []).map((item) => item.id).join();
+  const checkKey = ids && `${round}:${ids}`;
+
+  useEffect(() => {
+    if (!checkKey) return;
+    let stale = false;
+    getSentHistory()
+      .catch(() => null)
+      .then((history) => {
+        if (stale) return;
+        // 실패해도 앞서 불러온 기록은 남겨서, 빠진 주문이 다시 들어가지 않게 해요.
+        setCheck((previous) => ({
+          key: checkKey,
+          failed: !history,
+          history: history ?? previous.history,
+        }));
+      });
+    return () => {
+      stale = true;
+    };
+  }, [checkKey]);
+
+  useEffect(() => {
+    function onVisible() {
+      if (document.visibilityState === "visible") setRound((old) => old + 1);
+    }
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, []);
+
+  const checking = checkKey !== "" && check.key !== checkKey;
+  const checkFailed = !checking && check.failed;
+
+  const { history } = check;
   const judged = judgeOrders(
     (draft?.items ?? []).map((item) => ({
       text: item.current,
       accepted: item.accepted,
       sentKey: item.sentKey,
+      sentOn: history
+        ? findSent(
+            history,
+            item.original,
+            orderKey(analyze(item.current).order),
+          )
+        : undefined,
     })),
   );
   // 전달 문자에 들어간 주문만 찾아요. 주소는 줄바꿈이 없어서 이렇게 묶어요.
@@ -161,6 +210,7 @@ export function PasteBoard() {
     }
     if (!saved) return;
     finishSending(batch);
+    setRound((old) => old + 1);
     setNotice(`${batch.orders.length}건을 기록에 저장했어요.`);
   }
 
@@ -315,6 +365,21 @@ export function PasteBoard() {
             </p>
           )}
           {searching && <p>우편번호를 찾는 중이에요.</p>}
+          {checking && <p>지난 기록과 비교하는 중이에요.</p>}
+          {checkFailed && (
+            <div className="flex items-center justify-between gap-2">
+              <p role="alert" className="text-red-600">
+                중복 확인을 못 했어요. 확인될 때까지 보낼 수 없어요.
+              </p>
+              <button
+                type="button"
+                onClick={() => setRound((old) => old + 1)}
+                className={`${BUTTON} shrink-0`}
+              >
+                다시 확인
+              </button>
+            </div>
+          )}
           {nameless > 0 && (
             <p className="text-amber-700">
               이름을 못 읽은 주문이 {nameless}건 있어요. 30일 뒤에는 기록에서
@@ -328,6 +393,8 @@ export function PasteBoard() {
               ready.length === 0 ||
               editing ||
               searching ||
+              checking ||
+              checkFailed ||
               sending ||
               Boolean(pending)
             }
@@ -559,7 +626,10 @@ function OrderCard({
                 onClick={() =>
                   updateItem(item.id, (old) => ({
                     ...old,
-                    accepted: { duplicate: result.duplicate },
+                    accepted: {
+                      duplicate: result.duplicate,
+                      past: result.past,
+                    },
                   }))
                 }
                 aria-label={`${label} 이대로 넣기`}
