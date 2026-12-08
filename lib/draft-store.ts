@@ -3,6 +3,7 @@
 
 import { orderLines, type Order } from "@/lib/parse-orders";
 import { clearLookups } from "@/lib/postcode-store";
+import type { SentOrder } from "@/lib/send";
 
 export type Item = {
   id: string;
@@ -14,11 +15,22 @@ export type Item = {
   accepted?: { duplicate: boolean };
   // 고치는 중이면 그 글, 아니면 없음
   editing?: string;
+  // 방금 보낸 주문과 같았던 주문. 다시 고르지 않으면 넣지 않아요.
+  sentKey?: string;
+};
+
+// 전달했지만 아직 기록에 저장하지 못한 묶음
+export type Pending = {
+  batchId: string;
+  sentAt: string;
+  copied: boolean;
+  orders: SentOrder[];
 };
 
 export type Draft = {
   text: string;
   items: Item[];
+  pending?: Pending;
 };
 
 const KEY = "order-draft-v1";
@@ -75,7 +87,7 @@ function notify() {
 
 export function updateDraft(change: (draft: Draft) => Draft) {
   current = change(getDraft());
-  const isEmpty = !current.text && !current.items.length;
+  const isEmpty = !current.text && !current.items.length && !current.pending;
   try {
     if (isEmpty) window.localStorage.removeItem(KEY);
     else window.localStorage.setItem(KEY, JSON.stringify(current));

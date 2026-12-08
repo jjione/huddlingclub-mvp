@@ -244,6 +244,8 @@ export type Entry = {
   text: string;
   // 농장주가 "이대로 넣기"를 눌렀을 때. duplicate는 그때 중복인 줄 알고 눌렀는지예요.
   accepted?: { duplicate: boolean };
+  // 방금 보낸 주문과 같았으면 그 주문의 orderKey
+  sentKey?: string;
 };
 
 export type Judged = {
@@ -257,7 +259,7 @@ export type Judged = {
 };
 
 // 전화·주소·무게가 모두 있을 때만 같은 주문인지 비교할 수 있어요.
-function orderKey({ phone, address, weight }: Order) {
+export function orderKey({ phone, address, weight }: Order) {
   if (!phone || !address || !weight) return null;
   return [phone.replace(/\D/g, ""), address, weight]
     .map((value) => value.replace(/\s/g, "").toLowerCase())
@@ -269,13 +271,17 @@ function orderKey({ phone, address, weight }: Order) {
 export function judgeOrders(entries: Entry[]): Judged[] {
   const seen = new Map<string, number>();
   let count = 0;
-  return entries.map(({ text, accepted }) => {
+  return entries.map(({ text, accepted, sentKey }) => {
     const { order, problems } = analyze(text);
     const asIs = problems.length > 0;
     const key = orderKey(order);
     const first = key ? seen.get(key) : undefined;
-    const duplicate = first !== undefined;
-    if (duplicate) problems.push(`전달 문자 ${first}번과 같은 주문이에요`);
+    const alreadySent = Boolean(key) && key === sentKey;
+    const duplicate = alreadySent || first !== undefined;
+    if (alreadySent) problems.push("방금 보낸 주문과 같아요");
+    if (first !== undefined) {
+      problems.push(`전달 문자 ${first}번과 같은 주문이에요`);
+    }
 
     // 중복인 줄 모르고 넣었던 주문이 나중에 중복이 되면 다시 확인받아요.
     const included = accepted
@@ -286,7 +292,7 @@ export function judgeOrders(entries: Entry[]): Judged[] {
     }
 
     count += 1;
-    if (key && !duplicate) seen.set(key, count);
+    if (key && first === undefined) seen.set(key, count);
     return { order, problems, asIs, duplicate, number: count };
   });
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { saveSentOrders } from "@/app/actions";
 import {
   clearDraft,
   getDraft,
@@ -8,11 +9,14 @@ import {
   subscribe,
   updateDraft,
   type Item,
+  type Pending,
 } from "@/lib/draft-store";
 import {
+  analyze,
   formatHeader,
   formatOrder,
   judgeOrders,
+  orderKey,
   orderLines,
   splitBlocks,
   toOrderText,
@@ -25,6 +29,7 @@ import {
   subscribeLookups,
   type Lookup,
 } from "@/lib/postcode-store";
+import { deliver } from "@/lib/send";
 
 const BUTTON = "rounded border border-gray-400 px-3 py-1";
 const PRIMARY =
@@ -56,6 +61,7 @@ function saveEdit(id: string) {
         id: index === 0 ? item.id : crypto.randomUUID(),
         original: item.original,
         current: toOrderText(block),
+        sentKey: item.sentKey,
       }));
     }),
   }));
@@ -66,15 +72,31 @@ function postcodeNeeded({ number, order }: Judged) {
   return number !== null && !order.postcode ? order.address : "";
 }
 
+// 저장에 성공하면 보낸 주문을 화면과 휴대폰에서 지워요.
+// 남은 주문 중 보낸 것과 같은 것은 표시해서 저절로 들어가지 않게 해요.
+function finishSending(pending: Pending) {
+  const sentIds = new Set(pending.orders.map((order) => order.id));
+  const sentKeys = new Set(pending.orders.map(orderKey));
+  updateDraft((previous) => ({
+    text: previous.text,
+    items: previous.items
+      .filter((item) => !sentIds.has(item.id))
+      .map((item) => {
+        const key = orderKey(analyze(item.current).order);
+        return key && sentKeys.has(key) ? { ...item, sentKey: key } : item;
+      }),
+  }));
+}
+
 // 붙여넣은 글은 이 휴대폰 안에만 있어요.
-// 밖으로 나가는 것은 우편번호를 찾을 때의 주소뿐이에요.
+// 밖으로 나가는 것은 우편번호를 찾을 때의 주소와, 보내기를 눌렀을 때뿐이에요.
 export function PasteBoard() {
   // 서버에서는 휴대폰에 저장한 내용을 알 수 없어서 null이에요.
   const draft = useSyncExternalStore(subscribe, getDraft, () => null);
   const saveFailed = useSyncExternalStore(subscribe, getSaveFailed, () => false);
   const [confirming, setConfirming] = useState(false);
-  // 보내기를 눌렀을 때의 목록. 목록이 바뀌면 안내를 지워요.
-  const [pressedFor, setPressedFor] = useState<Item[] | null>(null);
+  const [sending, setSending] = useState(false);
+  const [notice, setNotice] = useState("");
   const lookups = useSyncExternalStore(
     subscribeLookups,
     getLookups,
@@ -85,6 +107,7 @@ export function PasteBoard() {
     (draft?.items ?? []).map((item) => ({
       text: item.current,
       accepted: item.accepted,
+      sentKey: item.sentKey,
     })),
   );
   // 전달 문자에 들어간 주문만 찾아요. 주소는 줄바꿈이 없어서 이렇게 묶어요.
@@ -98,7 +121,7 @@ export function PasteBoard() {
 
   if (!draft) return <p>불러오는 중…</p>;
 
-  const { text, items } = draft;
+  const { text, items, pending } = draft;
   const rows = items.map((item, index) => ({ item, result: judged[index] }));
   const ready = rows.filter(({ result }) => result.number !== null);
   const doubtful = rows.filter(({ result }) => result.number === null);
@@ -110,6 +133,7 @@ export function PasteBoard() {
         address && (lookups[address]?.status ?? "loading") === "loading",
     );
   const excluded = doubtful.length > 0 ? ` (${doubtful.length}건 제외)` : "";
+  const nameless = ready.filter(({ result }) => !result.order.name).length;
 
   function add() {
     const added = splitBlocks(text).map((block) => ({
@@ -118,10 +142,77 @@ export function PasteBoard() {
       current: toOrderText(block),
     }));
     updateDraft((previous) => ({
+      ...previous,
       text: "",
       items: [...previous.items, ...added],
     }));
     setConfirming(false);
+    setNotice("");
+  }
+
+  async function save(batch: Pending) {
+    let saved = false;
+    try {
+      saved = (
+        await saveSentOrders(batch.batchId, batch.sentAt, batch.orders)
+      ).ok;
+    } catch {
+      // 인터넷이 끊긴 경우 등. 아래에 "다시 저장"이 남아요.
+    }
+    if (!saved) return;
+    finishSending(batch);
+    setNotice(
+      batch.copied
+        ? `${batch.orders.length}건을 복사하고 기록에 저장했어요. 문자 앱에 붙여넣어 보내 주세요.`
+        : `${batch.orders.length}건을 보내고 기록에 저장했어요.`,
+    );
+  }
+
+  async function send() {
+    const now = new Date();
+    // 누른 순간의 화면을 그대로 보내고 저장해요.
+    const chosen = ready.map(({ item, result }) => {
+      const lookup = lookups[postcodeNeeded(result)];
+      const found = lookup?.status === "found" ? lookup.postcode : "";
+      return {
+        text: orderText(item, result, found),
+        record: {
+          ...result.order,
+          postcode: result.order.postcode || found,
+          id: item.id,
+          original: item.original,
+        },
+      };
+    });
+    const message = [
+      formatHeader(chosen.length, now),
+      ...chosen.map((order) => order.text),
+    ].join("\n\n");
+
+    setSending(true);
+    setNotice("");
+    const delivery = await deliver(message);
+    if (delivery === "canceled") {
+      setNotice("보내기를 취소했어요. 아무것도 저장하지 않았어요.");
+    } else if (delivery === "failed") {
+      setNotice("공유와 복사가 모두 안 됐어요. 아무것도 저장하지 않았어요.");
+    } else {
+      const batch: Pending = {
+        batchId: crypto.randomUUID(),
+        sentAt: now.toISOString(),
+        copied: delivery === "copied",
+        orders: chosen.map((order) => order.record),
+      };
+      updateDraft((previous) => ({ ...previous, pending: batch }));
+      await save(batch);
+    }
+    setSending(false);
+  }
+
+  async function saveAgain(batch: Pending) {
+    setSending(true);
+    await save(batch);
+    setSending(false);
   }
 
   function clearAll() {
@@ -217,26 +308,58 @@ export function PasteBoard() {
             </p>
           )}
           {searching && <p>우편번호를 찾는 중이에요.</p>}
-          <button
-            type="button"
-            onClick={() => setPressedFor(items)}
-            disabled={ready.length === 0 || editing || searching}
-            className={PRIMARY}
-          >
-            {`${ready.length}건 보내기${excluded}`}
-          </button>
-          {pressedFor === items && (
-            <p role="status">
-              보내기는 아직 준비 중이에요. 아무것도 전달하지 않았어요.
+          {nameless > 0 && (
+            <p className="text-amber-700">
+              이름을 못 읽은 주문이 {nameless}건 있어요. 30일 뒤에는 기록에서
+              누구에게 보냈는지 알기 어려워요.
             </p>
           )}
+          <button
+            type="button"
+            onClick={send}
+            disabled={
+              ready.length === 0 ||
+              editing ||
+              searching ||
+              sending ||
+              Boolean(pending)
+            }
+            className={PRIMARY}
+          >
+            {sending ? "보내는 중…" : `${ready.length}건 보내기${excluded}`}
+          </button>
         </div>
       )}
+
+      {pending && !sending && (
+        <div
+          role="alert"
+          className="flex flex-col gap-2 rounded border border-red-600 p-2"
+        >
+          <p className="text-red-600">
+            {pending.orders.length}건을{" "}
+            {pending.copied ? "복사했지만" : "전달했지만"} 기록에 저장하지
+            못했어요. 다시 보내지 말고 저장만 다시 해 주세요.
+          </p>
+          <button
+            type="button"
+            onClick={() => saveAgain(pending)}
+            className={`${BUTTON} self-start`}
+          >
+            다시 저장
+          </button>
+        </div>
+      )}
+
+      {notice && <p role="status">{notice}</p>}
 
       {(items.length > 0 || text) &&
         (confirming ? (
           <div className="flex items-center gap-2">
-            <p className="flex-1">정말 모두 지울까요?</p>
+            <p className="flex-1">
+              정말 모두 지울까요?
+              {pending && " 저장하지 못한 보낸 기록도 사라져요."}
+            </p>
             <button type="button" onClick={clearAll} className={BUTTON}>
               지우기
             </button>
@@ -269,6 +392,18 @@ function withPostcode(text: string, address: string, postcode: string) {
     : `${text}\n우편번호 ${postcode}`;
 }
 
+// 전달 문자에 들어갈 한 건의 글.
+// 정상은 정해진 형식으로, "이대로 넣은" 글은 손대지 않고 번호만 붙여요.
+function orderText(item: Item, result: Judged, postcode: string) {
+  if (result.number === null) return item.current;
+  return result.asIs
+    ? `${result.number}.\n${withPostcode(item.current, result.order.address, postcode)}`
+    : formatOrder(
+        { ...result.order, postcode: result.order.postcode || postcode },
+        result.number,
+      );
+}
+
 // 주문 한 건 = 글 묶음 하나. 누르면 원문이 보여요.
 function OrderCard({
   item,
@@ -283,18 +418,9 @@ function OrderCard({
 }) {
   const [open, setOpen] = useState(false);
   const doubtful = result.number === null;
-  // 정상은 정해진 형식으로, "이대로 넣은" 글은 손대지 않고 번호만 붙여요.
   // 찾은 우편번호는 화면에만 붙여요. 주소를 고치면 다시 찾아요.
   const postcode = lookup?.status === "found" ? lookup.postcode : "";
-  const shown =
-    result.number === null
-      ? item.current
-      : result.asIs
-        ? `${result.number}.\n${withPostcode(item.current, result.order.address, postcode)}`
-        : formatOrder(
-            { ...result.order, postcode: result.order.postcode || postcode },
-            result.number,
-          );
+  const shown = orderText(item, result, postcode);
 
   return (
     <div
