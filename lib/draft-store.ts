@@ -19,8 +19,10 @@ export type Item = {
   sentKey?: string;
 };
 
-// 전달했지만 아직 기록에 저장하지 못한 묶음
+// 공유하거나 복사했지만 아직 기록에 저장하지 않은 묶음
 export type Pending = {
+  // 농장주가 "보냈어요"를 눌렀는지. 누르기 전에는 저장하지 않아요 (D10).
+  confirmed?: boolean;
   batchId: string;
   sentAt: string;
   copied: boolean;

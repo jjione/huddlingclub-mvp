@@ -161,11 +161,7 @@ export function PasteBoard() {
     }
     if (!saved) return;
     finishSending(batch);
-    setNotice(
-      batch.copied
-        ? `${batch.orders.length}건을 복사하고 기록에 저장했어요. 문자 앱에 붙여넣어 보내 주세요.`
-        : `${batch.orders.length}건을 보내고 기록에 저장했어요.`,
-    );
+    setNotice(`${batch.orders.length}건을 기록에 저장했어요.`);
   }
 
   async function send() {
@@ -197,22 +193,33 @@ export function PasteBoard() {
     } else if (delivery === "failed") {
       setNotice("공유와 복사가 모두 안 됐어요. 아무것도 저장하지 않았어요.");
     } else {
-      const batch: Pending = {
-        batchId: crypto.randomUUID(),
-        sentAt: now.toISOString(),
-        copied: delivery === "copied",
-        orders: chosen.map((order) => order.record),
-      };
-      updateDraft((previous) => ({ ...previous, pending: batch }));
-      await save(batch);
+      // 공유창을 닫아도 "성공"이라고 알려 주는 휴대폰이 있어서,
+      // 보냈는지 답하기 전에는 저장하지도 지우지도 않아요.
+      updateDraft((previous) => ({
+        ...previous,
+        pending: {
+          batchId: crypto.randomUUID(),
+          sentAt: now.toISOString(),
+          copied: delivery === "copied",
+          orders: chosen.map((order) => order.record),
+        },
+      }));
     }
     setSending(false);
   }
 
-  async function saveAgain(batch: Pending) {
+  // "보냈어요"와 "다시 저장"
+  async function confirmSent(batch: Pending) {
+    const confirmed = { ...batch, confirmed: true };
+    updateDraft((previous) => ({ ...previous, pending: confirmed }));
     setSending(true);
-    await save(batch);
+    await save(confirmed);
     setSending(false);
+  }
+
+  function notSent() {
+    updateDraft((previous) => ({ ...previous, pending: undefined }));
+    setNotice("저장하지 않았어요. 주문은 그대로 있어요.");
   }
 
   function clearAll() {
@@ -331,19 +338,47 @@ export function PasteBoard() {
         </div>
       )}
 
-      {pending && !sending && (
+      {pending && !pending.confirmed && (
+        <div
+          role="alertdialog"
+          aria-label="보냈는지 확인"
+          className="flex flex-col gap-2 rounded border-2 border-foreground p-3"
+        >
+          <p className="text-lg font-bold">
+            {pending.orders.length}건을 보냈나요?
+          </p>
+          <p>
+            {pending.copied
+              ? "복사했어요. 문자 앱에 붙여넣어 보낸 뒤 눌러 주세요."
+              : "문자를 실제로 보냈을 때만 보냈어요를 눌러 주세요."}
+          </p>
+          <div className="flex gap-2">
+            <button type="button" onClick={notSent} className={`${BUTTON} flex-1`}>
+              안 보냈어요
+            </button>
+            <button
+              type="button"
+              onClick={() => confirmSent(pending)}
+              className={`${PRIMARY} flex-1`}
+            >
+              보냈어요
+            </button>
+          </div>
+        </div>
+      )}
+
+      {pending?.confirmed && !sending && (
         <div
           role="alert"
           className="flex flex-col gap-2 rounded border border-red-600 p-2"
         >
           <p className="text-red-600">
-            {pending.orders.length}건을{" "}
-            {pending.copied ? "복사했지만" : "전달했지만"} 기록에 저장하지
-            못했어요. 다시 보내지 말고 저장만 다시 해 주세요.
+            보낸 {pending.orders.length}건을 기록에 저장하지 못했어요. 다시
+            보내지 말고 저장만 다시 해 주세요.
           </p>
           <button
             type="button"
-            onClick={() => saveAgain(pending)}
+            onClick={() => confirmSent(pending)}
             className={`${BUTTON} self-start`}
           >
             다시 저장
@@ -358,7 +393,7 @@ export function PasteBoard() {
           <div className="flex items-center gap-2">
             <p className="flex-1">
               정말 모두 지울까요?
-              {pending && " 저장하지 못한 보낸 기록도 사라져요."}
+              {pending && " 아직 저장하지 않은 보낸 기록도 사라져요."}
             </p>
             <button type="button" onClick={clearAll} className={BUTTON}>
               지우기
