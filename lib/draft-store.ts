@@ -9,6 +9,8 @@ export type Item = {
   original: string;
   // 지금 화면에 있는 주문 글. 애매한지는 이 글을 읽어서 판정해요.
   current: string;
+  // "이대로 넣기"를 눌렀으면 있음. 글을 고치면 사라져요.
+  accepted?: { duplicate: boolean };
   // 고치는 중이면 그 글, 아니면 없음
   editing?: string;
 };

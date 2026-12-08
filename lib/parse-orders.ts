@@ -240,35 +240,54 @@ export function toOrderText(block: string) {
   return text && same && !again.keepText ? text : block;
 }
 
+export type Entry = {
+  text: string;
+  // 농장주가 "이대로 넣기"를 눌렀을 때. duplicate는 그때 중복인 줄 알고 눌렀는지예요.
+  accepted?: { duplicate: boolean };
+};
+
 export type Judged = {
   order: Order;
   problems: string[];
-  // 전달 문자에 들어간 순번. 애매하면 null이에요.
+  // 글에 문제가 있어 정리하지 않고 그대로 보여 줘야 하는지
+  asIs: boolean;
+  duplicate: boolean;
+  // 전달 문자에 들어간 순번. 빠진 주문은 null이에요.
   number: number | null;
 };
 
+// 전화·주소·무게가 모두 있을 때만 같은 주문인지 비교할 수 있어요.
+function orderKey({ phone, address, weight }: Order) {
+  if (!phone || !address || !weight) return null;
+  return [phone.replace(/\D/g, ""), address, weight]
+    .map((value) => value.replace(/\s/g, "").toLowerCase())
+    .join("|");
+}
+
 // 목록 전체를 판정해요. 같은 주문(전화·주소·무게)은 뒤의 것을 빼고 알려요 (D11).
-export function judgeOrders(texts: string[]): Judged[] {
+// 애매한 주문은 "이대로 넣기"를 눌러야 들어가요 (D7).
+export function judgeOrders(entries: Entry[]): Judged[] {
   const seen = new Map<string, number>();
   let count = 0;
-  return texts.map((text) => {
+  return entries.map(({ text, accepted }) => {
     const { order, problems } = analyze(text);
-    if (problems.length > 0) return { order, problems, number: null };
+    const asIs = problems.length > 0;
+    const key = orderKey(order);
+    const first = key ? seen.get(key) : undefined;
+    const duplicate = first !== undefined;
+    if (duplicate) problems.push(`전달 문자 ${first}번과 같은 주문이에요`);
 
-    const key = [order.phone.replace(/\D/g, ""), order.address, order.weight]
-      .map((value) => value.replace(/\s/g, "").toLowerCase())
-      .join("|");
-    const first = seen.get(key);
-    if (first !== undefined) {
-      return {
-        order,
-        problems: [`전달 문자 ${first}번과 같은 주문이에요`],
-        number: null,
-      };
+    // 중복인 줄 모르고 넣었던 주문이 나중에 중복이 되면 다시 확인받아요.
+    const included = accepted
+      ? !duplicate || accepted.duplicate
+      : problems.length === 0;
+    if (!included) {
+      return { order, problems, asIs, duplicate, number: null };
     }
+
     count += 1;
-    seen.set(key, count);
-    return { order, problems, number: count };
+    if (key && !duplicate) seen.set(key, count);
+    return { order, problems, asIs, duplicate, number: count };
   });
 }
 

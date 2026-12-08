@@ -13,6 +13,7 @@ import {
   formatHeader,
   formatOrder,
   judgeOrders,
+  orderLines,
   splitBlocks,
   toOrderText,
   type Judged,
@@ -59,14 +60,20 @@ export function PasteBoard() {
   const draft = useSyncExternalStore(subscribe, getDraft, () => null);
   const saveFailed = useSyncExternalStore(subscribe, getSaveFailed, () => false);
   const [confirming, setConfirming] = useState(false);
+  // 보내기를 눌렀을 때의 목록. 목록이 바뀌면 안내를 지워요.
+  const [pressedFor, setPressedFor] = useState<Item[] | null>(null);
 
   if (!draft) return <p>불러오는 중…</p>;
 
   const { text, items } = draft;
-  const judged = judgeOrders(items.map((item) => item.current));
+  const judged = judgeOrders(
+    items.map((item) => ({ text: item.current, accepted: item.accepted })),
+  );
   const rows = items.map((item, index) => ({ item, result: judged[index] }));
   const ready = rows.filter(({ result }) => result.number !== null);
   const doubtful = rows.filter(({ result }) => result.number === null);
+  const editing = items.some((item) => item.editing !== undefined);
+  const excluded = doubtful.length > 0 ? ` (${doubtful.length}건 제외)` : "";
 
   function add() {
     const added = splitBlocks(text).map((block) => ({
@@ -160,6 +167,34 @@ export function PasteBoard() {
         </section>
       )}
 
+      {items.length > 0 && (
+        <div className="flex flex-col gap-2">
+          {text.trim() && (
+            <p className="text-red-600">
+              글상자에 아직 추가하지 않은 글이 있어요.
+            </p>
+          )}
+          {editing && (
+            <p className="text-red-600">
+              고치는 중인 주문이 있어요. 고치기를 마쳐 주세요.
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={() => setPressedFor(items)}
+            disabled={ready.length === 0 || editing}
+            className={PRIMARY}
+          >
+            {`${ready.length}건 보내기${excluded}`}
+          </button>
+          {pressedFor === items && (
+            <p role="status">
+              보내기는 아직 준비 중이에요. 아무것도 전달하지 않았어요.
+            </p>
+          )}
+        </div>
+      )}
+
       {(items.length > 0 || text) &&
         (confirming ? (
           <div className="flex items-center gap-2">
@@ -200,9 +235,13 @@ function OrderCard({
 }) {
   const [open, setOpen] = useState(false);
   const doubtful = result.number === null;
-  const shown = doubtful
-    ? item.current
-    : formatOrder(result.order, result.number!);
+  // 정상은 정해진 형식으로, "이대로 넣은" 글은 손대지 않고 번호만 붙여요.
+  const shown =
+    result.number === null
+      ? item.current
+      : result.asIs
+        ? `${result.number}.\n${item.current}`
+        : formatOrder(result.order, result.number);
 
   return (
     <div
@@ -210,8 +249,11 @@ function OrderCard({
         doubtful ? "border-dashed border-red-600" : "border-gray-400"
       }`}
     >
-      {doubtful && (
-        <p className="text-red-600">{result.problems.join(" · ")}</p>
+      {result.problems.length > 0 && (
+        <p className={doubtful ? "text-red-600" : "text-sm text-gray-500"}>
+          {!doubtful && "이대로 넣었어요: "}
+          {result.problems.join(" · ")}
+        </p>
       )}
 
       {item.editing === undefined ? (
@@ -247,7 +289,7 @@ function OrderCard({
         </div>
       )}
 
-      <div className="flex justify-end gap-2">
+      <div className="flex flex-wrap justify-end gap-2">
         {item.editing !== undefined ? (
           <>
             <button
@@ -276,15 +318,47 @@ function OrderCard({
                 onClick={() =>
                   updateItem(item.id, (old) => ({
                     ...old,
-                    editing: old.current,
+                    accepted: { duplicate: result.duplicate },
                   }))
                 }
-                aria-label={`${label} 고치기`}
+                aria-label={`${label} 이대로 넣기`}
                 className={BUTTON}
               >
-                고치기
+                이대로 넣기
               </button>
             )}
+            {!doubtful && result.problems.length > 0 && (
+              <button
+                type="button"
+                onClick={() =>
+                  updateItem(item.id, (old) => ({
+                    ...old,
+                    accepted: undefined,
+                  }))
+                }
+                aria-label={`${label} 넣기 취소`}
+                className={BUTTON}
+              >
+                넣기 취소
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() =>
+                updateItem(item.id, (old) => ({
+                  ...old,
+                  // 화면에 보이는 글을 그대로 고치게 해요.
+                  editing:
+                    result.number !== null && !result.asIs
+                      ? orderLines(result.order).join("\n")
+                      : old.current,
+                }))
+              }
+              aria-label={`${label} 고치기`}
+              className={BUTTON}
+            >
+              고치기
+            </button>
             <button
               type="button"
               onClick={() => removeItem(item.id)}
