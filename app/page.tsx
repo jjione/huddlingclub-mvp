@@ -1,6 +1,8 @@
+import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { logout } from "@/app/actions";
+import { PasteBoard } from "@/app/paste-board";
 import { createClient } from "@/lib/supabase/server";
 
 export default function Home() {
@@ -15,6 +17,8 @@ export default function Home() {
 
 // proxy.ts와 별개로 화면에서도 로그인을 한 번 더 확인해요.
 async function PasteScreen() {
+  // 로그인 확인은 현재 시각을 쓰므로, 요청이 들어온 뒤에 실행해요.
+  await io();
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   if (!data?.claims) redirect("/login");
@@ -29,7 +33,7 @@ async function PasteScreen() {
           </button>
         </form>
       </header>
-      <p>아직 비어 있어요.</p>
+      <PasteBoard />
     </>
   );
 }
