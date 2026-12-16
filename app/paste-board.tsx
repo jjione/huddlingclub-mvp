@@ -9,6 +9,8 @@ import {
 import { getSentHistory, saveSentOrders } from "@/app/actions";
 import { CopyBar, OrderCheckbox, useSelection } from "@/app/copy-bar";
 import { PastOrders } from "@/app/past-orders";
+import { ReloadIcon } from "@/app/reload-icon";
+import { SendConfirm } from "@/app/send-confirm";
 import { SessionHint } from "@/app/session-hint";
 import { Toast } from "@/app/toast";
 import {
@@ -124,6 +126,11 @@ export function PasteBoard() {
   );
 
   // 지난 기록과의 비교. 목록이 바뀌거나 화면에 돌아오면 다시 불러와요.
+  // 보낸 기록을 저장하지 못한 까닭
+  const [failure, setFailure] = useState<{
+    login: boolean;
+    again: boolean;
+  } | null>(null);
   const [round, setRound] = useState(0);
   const [check, setCheck] = useState<{
     key: string;
@@ -202,6 +209,20 @@ export function PasteBoard() {
     }
   }, [addresses]);
 
+  // 저장하지 못한 보낸 기록이 있으면 화면이 열릴 때 다시 저장해요.
+  // 여러 번 저장해도 같은 기록은 한 번만 남아요.
+  const loaded = Boolean(draft);
+  useEffect(() => {
+    if (!loaded) return;
+    const timer = setTimeout(() => {
+      const batch = getDraft().pending;
+      if (batch?.confirmed) confirmSent(batch);
+    }, 0);
+    return () => clearTimeout(timer);
+    // 처음 열릴 때 한 번만 해요.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded]);
+
   if (!draft) return <p className="text-center text-small text-sub">확인 중 · · ·🫐</p>;
 
   const { text, items, pending } = draft;
@@ -252,16 +273,19 @@ export function PasteBoard() {
     }, 100);
   }
 
-  async function save(batch: Pending) {
-    let saved = false;
+  // again: "다시 저장"을 눌러서 한 번 더 하는 경우
+  async function save(batch: Pending, again: boolean) {
+    let result: { ok: boolean; login?: boolean } = { ok: false };
     try {
-      saved = (
-        await saveSentOrders(batch.batchId, batch.sentAt, batch.orders)
-      ).ok;
+      result = await saveSentOrders(batch.batchId, batch.sentAt, batch.orders);
     } catch {
-      // 인터넷이 끊긴 경우 등. 아래에 "다시 저장"이 남아요.
+      // 인터넷이 끊긴 경우 등
     }
-    if (!saved) return;
+    if (!result.ok) {
+      setFailure({ login: Boolean(result.login), again });
+      return;
+    }
+    setFailure(null);
     finishSending(batch);
     setRound((old) => old + 1);
     setNotice(`${batch.orders.length}건을 기록에 저장했어요.`);
@@ -323,12 +347,12 @@ export function PasteBoard() {
     setSending(false);
   }
 
-  // "보냈어요"와 "다시 저장"
-  async function confirmSent(batch: Pending) {
+  // "보냈어요"를 눌렀거나, 저장을 다시 할 때
+  async function confirmSent(batch: Pending, again = false) {
     const confirmed = { ...batch, confirmed: true };
     updateDraft((previous) => ({ ...previous, pending: confirmed }));
     setSending(true);
-    await save(confirmed);
+    await save(confirmed, again);
     setSending(false);
   }
 
@@ -539,48 +563,43 @@ export function PasteBoard() {
       )}
 
       {pending && !pending.confirmed && (
-        <div
-          role="alertdialog"
-          aria-label="보냈는지 확인"
-          className="flex flex-col gap-2 rounded-xl border border-foreground p-4"
-        >
-          <p className="break-keep font-bold">
-            {pending.copied && "복사했어요. "}기사님께 문자를 보내셨나요?
-          </p>
-          
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={notSent}
-              // 회색 바탕으로 "보냈어요"보다 덜 눈에 띄게 해요. 눌리는 버튼이에요.
-              className="min-h-12 flex-1 cursor-pointer rounded-lg bg-disabled px-4 font-bold text-sub"
-            >
-              안 보냈어요
-            </button>
-            <button
-              type="button"
-              onClick={() => confirmSent(pending)}
-              className={`${PRIMARY} flex-1`}
-            >
-              보냈어요
-            </button>
-          </div>
-        </div>
+        <SendConfirm
+          names={pending.orders.map((order) => order.name)}
+          copied={pending.copied}
+          onSent={() => confirmSent(pending)}
+          onNotSent={notSent}
+        />
       )}
 
-      {pending?.confirmed && !sending && (
+      {pending?.confirmed && failure && (
         <div role="alert" className={ERROR_BOX}>
+          {/* 할 일 하나만 알려 줘요. */}
           <p className="text-error">
-            기록을 저장하지 못했어요. 문자는 다시 보내지 않아도 돼요.
+            {failure.login
+              ? "다시 로그인해 주세요."
+              : failure.again
+                ? "아직 저장이 안 돼요."
+                : "인터넷을 확인해 주세요."}
           </p>
-          <button
-            type="button"
-            onClick={() => confirmSent(pending)}
-            className={`${TEXT_BUTTON} self-start`}
-          >
-            다시 저장
-          </button>
-          <SessionHint href="/" />
+          {failure.login ? (
+            // 로그인하고 돌아오면 저장을 다시 해요.
+            <a
+              href="/login"
+              className="flex min-h-11 items-center self-start font-semibold"
+            >
+              로그인
+            </a>
+          ) : (
+            <button
+              type="button"
+              disabled={sending}
+              onClick={() => confirmSent(pending, true)}
+              className={`${TEXT_BUTTON} flex items-center gap-2 self-start`}
+            >
+              <ReloadIcon />
+              {sending ? "저장 중…" : "다시 저장"}
+            </button>
+          )}
         </div>
       )}
 

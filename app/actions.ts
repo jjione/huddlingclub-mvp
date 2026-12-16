@@ -69,10 +69,11 @@ export async function saveSentOrders(
   batchId: string,
   sentAt: string,
   orders: SentOrder[],
-): Promise<{ ok: boolean }> {
+  // login: 로그인이 풀려서 저장하지 못한 경우
+): Promise<{ ok: boolean; login?: boolean }> {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
-  if (!data?.claims) return { ok: false };
+  if (!data?.claims) return { ok: false, login: true };
 
   const valid =
     UUID.test(batchId) &&
