@@ -37,7 +37,7 @@ export async function proxy(request: NextRequest) {
   if (request.method !== "GET") return response;
 
   const target =
-    !loggedIn && (pathname === "/" || pathname === "/history")
+    !loggedIn && ["/", "/history"].includes(pathname)
       ? "/login"
       : loggedIn && pathname === "/login"
         ? "/"

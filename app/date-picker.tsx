@@ -1,0 +1,48 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+
+// 날짜를 누르면 휴대폰의 달력이 열려요. 지난해도 고를 수 있어요.
+export function DatePicker({
+  base,
+  day,
+  today,
+  label,
+}: {
+  base: string;
+  day: string;
+  today: string;
+  label: string;
+}) {
+  const router = useRouter();
+
+  return (
+    <div className="relative flex items-center gap-2">
+      <h2 className="text-lg font-bold">{label}</h2>
+      <span aria-hidden="true">📅</span>
+      {/* 글자 위에 투명한 날짜 칸을 덮어요. */}
+      <input
+        key={day}
+        type="date"
+        defaultValue={day}
+        max={today}
+        aria-label="달력에서 날짜 고르기"
+        className="absolute inset-0 cursor-pointer opacity-0"
+        onClick={(event) => {
+          try {
+            event.currentTarget.showPicker();
+          } catch {
+            // 지원하지 않는 브라우저는 기본 동작으로 열려요.
+          }
+        }}
+        onChange={(event) => {
+          const value = event.target.value;
+          // 연도를 입력하는 중의 값은 건너뛰어요.
+          if (value >= "2000-01-01" && value <= today && value !== day) {
+            router.push(`${base}?date=${value}`);
+          }
+        }}
+      />
+    </div>
+  );
+}

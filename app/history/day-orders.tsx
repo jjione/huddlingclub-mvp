@@ -2,18 +2,24 @@
 
 import { CopyBar, OrderCheckbox, useSelection } from "@/app/copy-bar";
 import { formatOrder, orderLines, type Order } from "@/lib/parse-orders";
+import { kgLabel } from "@/lib/totals";
 
 // 하루치 보낸 주문. 체크해서 같은 주문을 다시 복사할 수 있어요.
 export function HistoryList({
   orders,
+  total,
 }: {
   orders: { id: string; order: Order }[];
+  total: { grams: number; unknown: number };
 }) {
   const selection = useSelection(orders.map(({ id }) => id));
 
   return (
     <section className="flex flex-col gap-2">
-      <p>총 {orders.length}건</p>
+      <h3 className="font-bold">
+        택배 {orders.length}건 · {kgLabel(total.grams)}
+        {total.unknown > 0 && ` (무게 미확인 ${total.unknown}건)`}
+      </h3>
       <CopyBar
         total={orders.length}
         count={selection.selected.length}

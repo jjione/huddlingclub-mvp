@@ -1,10 +1,14 @@
 import { io } from "next/cache";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { DayNav } from "@/app/day-nav";
 import { HistoryList } from "@/app/history/day-orders";
+import { ScreenLinks } from "@/app/screen-links";
+import { monthOf, readDay, shiftDay, todayInKorea } from "@/lib/days";
 import { formatPhone, formatWeight } from "@/lib/parse-orders";
+import { readAll } from "@/lib/read-all";
 import { createClient } from "@/lib/supabase/server";
+import { kgLabel, sumWeights } from "@/lib/totals";
 
 type Row = {
   id: string;
@@ -25,55 +29,14 @@ export default function HistoryPage({
 }) {
   return (
     <main className="mx-auto flex w-full max-w-xl flex-col gap-4 p-4">
-      <header className="flex items-center justify-between">
-        <h1 className="text-xl font-bold">보낸 기록</h1>
-        <Link href="/" className="underline">
-          주문 붙여넣기
-        </Link>
-      </header>
+      <ScreenLinks current="/history" />
+      <h1 className="text-xl font-bold">보낸 기록</h1>
       <Suspense fallback={<p>불러오는 중…</p>}>
         <History searchParams={searchParams} />
       </Suspense>
     </main>
   );
 }
-
-// 날짜는 한국 시간으로 나눠요. "2026-12-09" 모양이에요.
-const koreanDay = new Intl.DateTimeFormat("en-CA", {
-  timeZone: "Asia/Seoul",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-});
-
-// 날짜 글자만 계산할 때는 시간대의 영향이 없게 UTC로 다뤄요.
-function shiftDay(day: string, amount: number) {
-  const date = new Date(`${day}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + amount);
-  return date.toISOString().slice(0, 10);
-}
-
-// 주소창의 값이 실제 날짜이고 오늘보다 뒤가 아닐 때만 써요.
-function readDay(value: string | string[] | undefined, today: string) {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    return today;
-  }
-  const real = !Number.isNaN(Date.parse(value)) && shiftDay(value, 0) === value;
-  return real && value < today ? value : today;
-}
-
-// 올해가 아니면 연도도 보여 줘요.
-function dayLabel(day: string, today: string) {
-  return new Intl.DateTimeFormat("ko-KR", {
-    timeZone: "UTC",
-    year: day.slice(0, 4) === today.slice(0, 4) ? undefined : "numeric",
-    month: "long",
-    day: "numeric",
-    weekday: "short",
-  }).format(new Date(`${day}T00:00:00Z`));
-}
-
-const ARROW = "rounded border border-gray-400 px-5 py-2 text-lg";
 
 async function History({ searchParams }: { searchParams: SearchParams }) {
   // 로그인 확인과 오늘 날짜는 현재 시각을 쓰므로, 요청이 들어온 뒤에 실행해요.
@@ -83,41 +46,41 @@ async function History({ searchParams }: { searchParams: SearchParams }) {
   if (!auth?.claims) redirect("/login");
 
   // 주소창에는 날짜만 담아요. 고객 정보는 넣지 않아요.
-  const today = koreanDay.format(new Date());
+  const today = todayInKorea();
   const day = readDay((await searchParams).date, today);
 
   return (
     <>
-      <nav aria-label="날짜 이동" className="flex items-center justify-between">
-        <Link
-          href={`/history?date=${shiftDay(day, -1)}`}
-          aria-label="전날"
-          className={ARROW}
-        >
-          &lt;
-        </Link>
-        <h2 className="text-lg font-bold">{dayLabel(day, today)}</h2>
-        {day < today ? (
-          <Link
-            href={`/history?date=${shiftDay(day, 1)}`}
-            aria-label="다음 날"
-            className={ARROW}
-          >
-            &gt;
-          </Link>
-        ) : (
-          <span aria-hidden="true" className={`${ARROW} opacity-30`}>
-            &gt;
-          </span>
-        )}
-      </nav>
-      {day < today && (
-        <Link href="/history" className="self-center underline">
-          오늘 보기
-        </Link>
-      )}
+      <DayNav base="/history" day={day} today={today} />
+      <MonthTotals day={day} />
       <DayOrders day={day} />
     </>
+  );
+}
+
+// 보고 있는 날짜가 속한 달의 택배 합계
+async function MonthTotals({ day }: { day: string }) {
+  const supabase = await createClient();
+  const { first, until, label } = monthOf(day);
+  const orders = await readAll<{ weight: string | null }>((from, to) =>
+    supabase
+      .from("sent_orders")
+      .select("weight")
+      .gte("sent_at", `${first}T00:00:00+09:00`)
+      .lt("sent_at", `${until}T00:00:00+09:00`)
+      .order("id")
+      .range(from, to),
+  );
+  const parcel = orders && sumWeights(orders.map((row) => row.weight));
+
+  return (
+    <p className="rounded bg-gray-500/10 p-3 font-bold">
+      {label} 택배{" "}
+      {parcel
+        ? `${parcel.count}건 · ${kgLabel(parcel.grams)}`
+        : "합계를 불러오지 못했어요"}
+      {parcel && parcel.unknown > 0 && ` (무게 미확인 ${parcel.unknown}건)`}
+    </p>
   );
 }
 
@@ -148,13 +111,14 @@ async function DayOrders({ day }: { day: string }) {
 
   const rows = data as Row[];
   if (!rows.length) {
-    return <p className="text-center">이 날은 보낸 기록이 없어요.</p>;
+    return <p className="text-center">이 날은 보낸 택배가 없어요.</p>;
   }
 
   // 날짜를 옮기면 체크한 것이 남지 않게 key에 날짜를 둬요.
   return (
     <HistoryList
       key={day}
+      total={sumWeights(rows.map((row) => row.weight))}
       orders={rows.map((row) => ({
         id: row.id,
         order: {
