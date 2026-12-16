@@ -16,17 +16,13 @@ export type SentHistory = {
 // 다시 담을 수 있는 지난 주문 (D16). 같은 사람·주소는 가장 최근 것 하나예요.
 export type PastOrder = { id: string; order: Order; sentAt: string };
 
-const monthDay = new Intl.DateTimeFormat("en-US", {
+const monthDay = new Intl.DateTimeFormat("ko-KR", {
   timeZone: "Asia/Seoul",
-  month: "numeric",
+  month: "long",
   day: "numeric",
 });
-const weekday = new Intl.DateTimeFormat("ko-KR", {
-  timeZone: "Asia/Seoul",
-  weekday: "short",
-});
 
-// 같은 주문을 보낸 적이 있으면 가장 최근에 보낸 날짜("12/9(수)")를 돌려줘요.
+// 같은 주문을 보낸 적이 있으면 가장 최근에 보낸 날짜("12월 9일")를 돌려줘요.
 export function findSent(
   history: SentHistory,
   original: string,
@@ -41,5 +37,5 @@ export function findSent(
   ].map((sent) => Date.parse(sent.sentAt));
   if (!times.length) return undefined;
   const latest = Math.max(...times);
-  return `${monthDay.format(latest)}(${weekday.format(latest)})`;
+  return monthDay.format(latest);
 }

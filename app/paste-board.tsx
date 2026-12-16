@@ -202,7 +202,7 @@ export function PasteBoard() {
     }
   }, [addresses]);
 
-  if (!draft) return <p className="text-center">불러오는 중…</p>;
+  if (!draft) return <p className="text-center text-small text-sub">확인 중 · · ·🫐</p>;
 
   const { text, items, pending } = draft;
   const rows = items.map((item, index) => ({ item, result: judged[index] }));
@@ -216,7 +216,6 @@ export function PasteBoard() {
         address && (lookups[address]?.status ?? "loading") === "loading",
     );
   const excluded = doubtful.length > 0 ? ` (${doubtful.length}건 제외)` : "";
-  const nameless = ready.filter(({ result }) => !result.order.name).length;
 
   function add() {
     const added = splitBlocks(text).map((block) => ({
@@ -305,9 +304,9 @@ export function PasteBoard() {
     setError("");
     const delivery = await deliver(message);
     if (delivery === "canceled") {
-      setNotice("보내기를 취소했어요. 아무것도 저장하지 않았어요.");
+      
     } else if (delivery === "failed") {
-      setError("공유와 복사가 모두 안 됐어요. 아무것도 저장하지 않았어요.");
+      setError("보내지 못했어요. 잠시 후 다시 시도해 주세요.");
     } else {
       // 공유창을 닫아도 "성공"이라고 알려 주는 휴대폰이 있어서,
       // 보냈는지 답하기 전에는 저장하지도 지우지도 않아요.
@@ -335,7 +334,7 @@ export function PasteBoard() {
 
   function notSent() {
     updateDraft((previous) => ({ ...previous, pending: undefined }));
-    setNotice("저장하지 않았어요. 주문은 그대로 있어요.");
+    
   }
 
   function clearAll() {
@@ -356,22 +355,22 @@ export function PasteBoard() {
   const clearConfirm = confirming && (
     <div className="flex items-center gap-2">
       <p className="flex-1">
-        정말 모두 삭제할까요?
-        {pending && " 아직 저장하지 않은 보낸 기록도 사라져요."}
+        모두 삭제할까요?
+        {pending && " 저장 안 된 기록도 없어져요."}
       </p>
+      <button
+        type="button"
+        onClick={() => setConfirming(false)}
+        className={`${TEXT_BUTTON} font-normal`}
+      >
+        취소
+      </button>
       <button
         type="button"
         onClick={clearAll}
         className={`${TEXT_BUTTON} text-error`}
       >
         삭제
-      </button>
-      <button
-        type="button"
-        onClick={() => setConfirming(false)}
-        className={TEXT_BUTTON}
-      >
-        취소
       </button>
     </div>
   );
@@ -384,7 +383,7 @@ export function PasteBoard() {
           role="status"
           className="rounded-lg bg-error-bg p-3 font-bold text-error"
         >
-          애매한 주문 {doubtful.length}건 (전달 문자에 안 들어갔어요)
+          확인이 필요한 주문이 {doubtful.length}건 있어요.
         </a>
       )}
 
@@ -395,7 +394,7 @@ export function PasteBoard() {
           updateDraft((previous) => ({ ...previous, text: value }));
         }}
         aria-label="받은 주문 문자"
-        placeholder="받은 주문 문자를 붙여넣고 추가하기를 누르세요. 여러 건이면 주문 사이를 한 줄 띄워 주세요."
+        placeholder="주문 문자를 붙여넣어 주세요. 여러 건이면 한 줄씩 띄워주세요."
         rows={5}
         spellCheck={false}
         autoComplete="off"
@@ -417,7 +416,7 @@ export function PasteBoard() {
       {saveFailed && (
         <div role="alert" className={ERROR_BOX}>
           <p className="text-error">
-            임시 저장을 못 했어요. 화면을 닫으면 내용이 사라질 수 있어요.
+            저장이 안 돼요. 화면을 닫지 마세요.
           </p>
         </div>
       )}
@@ -435,11 +434,10 @@ export function PasteBoard() {
           aria-label="애매한 주문"
           className="flex flex-col gap-3"
         >
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-strong font-bold">확인할 주문 {doubtful.length}건</h2>
-            {/* 전달 문자가 없으면 "전체 선택" 줄이 없어서 여기에 둬요. */}
-            {ready.length === 0 && clearButton}
-          </div>
+          {/* 전달 문자가 없으면 "전체 선택" 줄이 없어서 여기에 둬요. */}
+          {ready.length === 0 && (
+            <div className="flex justify-end">{clearButton}</div>
+          )}
           {ready.length === 0 && clearConfirm}
           {doubtful.map(({ item, result }, index) => (
             <OrderCard
@@ -467,10 +465,7 @@ export function PasteBoard() {
             extra={clearButton}
           />
           {clearConfirm}
-          <p className="text-small text-sub">
-            체크는 복사에만 써요. 복사는 기록에 남지 않고, 보내기는 전체를
-            보내요.
-          </p>
+          
           {ready.map(({ item, result }) => (
             <OrderCard
               key={item.id}
@@ -494,20 +489,19 @@ export function PasteBoard() {
         <div className="flex flex-col gap-2">
           {text.trim() && (
             <p className="text-error">
-              글상자에 아직 추가하지 않은 글이 있어요.
+              입력한 내용을 추가해 주세요.
             </p>
           )}
           {editing && (
             <p className="text-error">
-              수정 중인 주문이 있어요. 수정을 마쳐 주세요.
+              수정을 먼저 끝내 주세요.
             </p>
           )}
-          {searching && <p>우편번호를 찾는 중이에요.</p>}
-          {checking && <p>지난 기록과 비교하는 중이에요.</p>}
+          
           {checkFailed && (
             <div className={ERROR_BOX}>
               <p role="alert" className="text-error">
-                중복 확인을 못 했어요. 확인될 때까지 보낼 수 없어요.
+                지난 기록을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.
               </p>
               <button
                 type="button"
@@ -516,15 +510,10 @@ export function PasteBoard() {
               >
                 다시 확인
               </button>
-              <SessionHint href="/" note="붙여넣은 주문은 남아 있어요." />
+              <SessionHint href="/" />
             </div>
           )}
-          {nameless > 0 && (
-            <p className="text-error">
-              이름을 못 읽은 주문이 {nameless}건 있어요. 30일 뒤에는 기록에서
-              누구에게 보냈는지 알기 어려워요.
-            </p>
-          )}
+          
           <button
             type="button"
             onClick={send}
@@ -540,7 +529,11 @@ export function PasteBoard() {
             // 글상자에 글이 남아 있으면 "추가하기"가 핵심 버튼이에요.
             className={text.trim() ? TEXT_BUTTON : PRIMARY}
           >
-            {sending ? "보내는 중…" : `${ready.length}건 보내기${excluded}`}
+            {sending
+              ? "보내는 중…"
+              : searching || checking
+                ? "확인 중 · · ·🫐"
+                : `${ready.length}건 보내기${excluded}`}
           </button>
         </div>
       )}
@@ -552,16 +545,10 @@ export function PasteBoard() {
           className="flex flex-col gap-2 rounded-xl border-2 border-foreground p-4"
         >
           <p className="text-strong font-bold">
-            {pending.orders.length}건을 보냈나요?
+            문자를 보내셨나요?
           </p>
-          <p>
-            {pending.copied
-              ? "복사했어요. 문자 앱에 붙여넣어 보낸 뒤 눌러 주세요."
-              : "문자를 실제로 보냈을 때만 보냈어요를 눌러 주세요."}
-          </p>
-          <p className="text-small text-sub">
-            답하기 전에 로그아웃하면 이 기록이 사라져요.
-          </p>
+          {pending.copied && <p>복사했어요.</p>}
+          
           <div className="flex gap-2">
             <button
               type="button"
@@ -584,8 +571,7 @@ export function PasteBoard() {
       {pending?.confirmed && !sending && (
         <div role="alert" className={ERROR_BOX}>
           <p className="text-error">
-            보낸 {pending.orders.length}건을 기록에 저장하지 못했어요. 다시
-            보내지 말고 저장만 다시 해 주세요.
+            기록을 저장하지 못했어요. 문자는 다시 보내지 않아도 돼요.
           </p>
           <button
             type="button"
@@ -594,10 +580,7 @@ export function PasteBoard() {
           >
             다시 저장
           </button>
-          <p className="text-small font-semibold">
-            저장하기 전에 로그아웃하면 이 기록이 사라져요.
-          </p>
-          <SessionHint href="/" note="이 기록은 남아 있어요." />
+          <SessionHint href="/" />
         </div>
       )}
 
@@ -670,7 +653,7 @@ function OrderCard({
       {/* 확인할 주문은 이유와 "확인 필요"를 한 줄에 둬요. */}
       {doubtful ? (
         <div className="flex items-start justify-between gap-2">
-          <p className="text-small text-error">{result.problems.join(" · ")}</p>
+          <p className="text-small text-error">{result.problems.join(" ")}</p>
           <span className="shrink-0 rounded-md bg-error-bg px-2 py-0.5 text-badge font-semibold text-error">
             확인 필요
           </span>
@@ -678,7 +661,10 @@ function OrderCard({
       ) : (
         result.problems.length > 0 && (
           <p className="text-small text-sub">
-            이대로 넣었어요: {result.problems.join(" · ")}
+            {/* 넣은 뒤에는 "입력해 주세요"라는 말을 다시 하지 않아요. */}
+            {["이대로 넣었어요.", ...result.problems.filter(
+              (problem) => !problem.endsWith("입력해 주세요."),
+            )].join(" ")}
           </p>
         )
       )}
@@ -711,21 +697,16 @@ function OrderCard({
         />
       )}
 
-      {lookup?.status === "loading" && (
-        <p className="text-small text-sub">우편번호 찾는 중…</p>
-      )}
+      
       {(lookup?.status === "none" || lookup?.status === "multiple") && (
         <p role="status" className="text-small text-sub">
-          {lookup.status === "none"
-            ? "우편번호를 못 찾았어요."
-            : "우편번호가 여러 개라 비워 뒀어요."}{" "}
-          그대로 보낼 수 있어요.
+          우편번호를 찾지 못했어요.
         </p>
       )}
       {lookup?.status === "error" && (
         <div className="flex items-center justify-between gap-2 rounded-lg border border-line-strong p-3">
           <p role="alert" className="text-small text-error">
-            우편번호 검색에 실패했어요. 없이도 보낼 수 있어요.
+            우편번호를 찾지 못했어요.
           </p>
           <button
             type="button"

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { LargeText } from "@/app/large-toggle";
 import { OfflineNotice } from "@/app/offline-notice";
 import "./globals.css";
 
@@ -18,6 +19,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         />
         {children}
         <OfflineNotice />
+        <LargeText />
       </body>
     </html>
   );

@@ -35,13 +35,25 @@ function subscribe(listener: () => void) {
   };
 }
 
-export function LargeToggle() {
+function useLarge() {
   const large = useSyncExternalStore(subscribe, read, () => false);
 
   useEffect(() => {
     // 서버에서 그린 첫 화면(false)으로 덮어쓰지 않게 저장된 값을 써요.
     document.documentElement.toggleAttribute("data-large", read());
   }, [large]);
+
+  return large;
+}
+
+// 토글이 없는 화면(로그인 등)에서도 고른 글자 크기를 써요.
+export function LargeText() {
+  useLarge();
+  return null;
+}
+
+export function LargeToggle() {
+  const large = useLarge();
 
   return (
     <button

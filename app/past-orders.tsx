@@ -13,7 +13,7 @@ const SHOWN = 20;
 const sentDay = new Intl.DateTimeFormat("ko-KR", {
   timeZone: "Asia/Seoul",
   year: "numeric",
-  month: "numeric",
+  month: "long",
   day: "numeric",
 });
 
@@ -80,7 +80,7 @@ export function PastOrders({
           }}
           onChange={(event) => setQuery(event.target.value)}
           aria-label="지난 주문 검색"
-          placeholder="지난 주문: 이름, 주소, 연락처 검색"
+          placeholder="이름, 주소, 연락처 검색"
           autoComplete="off"
           className="min-w-0 flex-1 bg-transparent py-3 outline-none placeholder:text-sub"
         />
@@ -112,10 +112,10 @@ export function PastOrders({
                 <ReloadIcon />
                 다시 불러오기
               </button>
-              <SessionHint href="/" note="붙여넣은 주문은 남아 있어요." />
+              <SessionHint href="/" />
             </div>
           ) : !list ? (
-            <p className="text-center text-small">불러오는 중…</p>
+            <p className="text-center text-small text-sub">확인 중 · · ·🫐</p>
           ) : found.length === 0 ? (
             <p role="status" className="text-small">
               찾는 주문이 없어요.
@@ -140,7 +140,13 @@ export function PastOrders({
                       className={`${CARD} flex w-full cursor-pointer flex-col text-left hover:border-foreground active:bg-surface`}
                     >
                       <span className="whitespace-pre-wrap break-words">
-                        {orderLines(order).join("\n")}
+                        {/* 다른 카드처럼 이름을 크고 굵게 보여 줘요. */}
+                        {order.name && (
+                          <span className="block text-strong font-bold">
+                            {order.name}
+                          </span>
+                        )}
+                        {orderLines({ ...order, name: "" }).join("\n")}
                       </span>
                       <span className="text-small text-sub">
                         마지막 보낸 날 {sentDay.format(new Date(sentAt))}

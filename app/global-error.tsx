@@ -8,6 +8,11 @@ export default function GlobalError({ retry }: { retry: () => void }) {
   return (
     <html lang="ko">
       <body>
+        <link
+          rel="stylesheet"
+          precedence="default"
+          href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.css"
+        />
         <ErrorPage retry={retry} />
       </body>
     </html>

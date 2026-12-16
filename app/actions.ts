@@ -28,7 +28,7 @@ export async function login(
     const message =
       error.code === "invalid_credentials"
         ? "이메일이나 비밀번호가 틀렸어요."
-        : "로그인하지 못했어요. 잠시 뒤에 다시 해 주세요.";
+        : "로그인하지 못했어요. 잠시 후 다시 시도해 주세요.";
     return { error: message, email };
   }
 

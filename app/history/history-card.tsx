@@ -46,8 +46,8 @@ export function HistoryCard({
   const [asking, setAsking] = useState(false);
   const [failed, setFailed] = useState("");
   const [pending, startTransition] = useTransition();
-  // 펼쳤을 때는 이름 줄을 빼고 보여 줘요 (이름은 윗줄에 있어요).
-  const details = orderLines(order).slice(order.name ? 1 : 0);
+  // 펼쳤을 때는 이름과 무게 줄을 빼고 보여 줘요 (둘 다 윗줄에 있어요).
+  const details = orderLines({ ...order, name: "", weight: "" });
   // 접었을 때는 시·구까지만 보여서 누구인지 알아보게 해요.
   const area = order.address.split(" ").slice(0, 2).join(" ");
   const read = editing === null ? null : analyze(editing);
@@ -135,12 +135,12 @@ export function HistoryCard({
 
       {read?.keepText && (
         <p role="alert" className="text-small text-error">
-          저장할 수 없어요: {read.problems.join(" · ")}
+          저장할 수 없어요: {read.problems.join(" ")}
         </p>
       )}
       {read && !read.keepText && read.problems.length > 0 && (
         <p className="text-small text-sub">
-          {read.problems.join(" · ")} (그대로 저장할 수 있어요)
+          {read.problems.join(" ")}
         </p>
       )}
       {asking && (
@@ -151,7 +151,7 @@ export function HistoryCard({
       {failed && (
         <div role="alert" className="flex flex-col gap-2 rounded-lg border border-line-strong p-3">
           <p className="text-small text-error">{failed}</p>
-          <SessionHint href="/history" note="고치던 글은 사라져요." />
+          <SessionHint href="/history" note="고친 글은 없어져요." />
         </div>
       )}
 
@@ -177,7 +177,7 @@ export function HistoryCard({
                 run(
                   () => save(editing),
                   "수정했어요.",
-                  "수정하지 못했어요. 적은 글은 그대로 있어요.",
+                  "수정하지 못했어요. 잠시 후 다시 시도해 주세요.",
                 )
               }
               className={CARD_BUTTON}
@@ -202,7 +202,7 @@ export function HistoryCard({
                 run(
                   () => deleteSentOrder(id),
                   "삭제했어요.",
-                  "삭제하지 못했어요. 다시 해 주세요.",
+                  "삭제하지 못했어요. 잠시 후 다시 시도해 주세요.",
                 )
               }
               className={`${CARD_BUTTON} font-semibold text-error`}

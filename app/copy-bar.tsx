@@ -81,7 +81,7 @@ export function CopyBar({
     );
     try {
       await navigator.clipboard.writeText(text);
-      setToast("주소가 복사되었습니다.");
+      setToast("복사했어요.");
     } catch {
       setToast("복사하지 못했어요.");
     }

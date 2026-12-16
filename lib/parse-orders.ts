@@ -199,27 +199,27 @@ export function analyze(block: string): Analysis {
 
   const problems: string[] = [];
   const required = [
-    { found: names, none: "이름이 없어요", many: "이름이" },
-    { found: phones, none: "전화번호가 없어요", many: "전화번호가" },
-    { found: addresses, none: "주소가 없어요", many: "주소가" },
-    { found: weights, none: "무게가 없어요", many: "무게가" },
+    { found: names, none: "이름을 입력해 주세요.", many: "이름이" },
+    { found: phones, none: "전화번호를 입력해 주세요.", many: "전화번호가" },
+    { found: addresses, none: "주소를 입력해 주세요.", many: "주소가" },
+    { found: weights, none: "무게를 입력해 주세요.", many: "무게가" },
   ];
   for (const { found, none, many } of required) {
     // 자릿수가 틀린 번호가 있으면 "없어요" 대신 아래에서 따로 알려요.
     if (found === phones && badPhones.length > 0) continue;
     if (found.length === 0) problems.push(none);
-    if (found.length > 1) problems.push(`${many} ${found.length}개예요`);
+    if (found.length > 1) problems.push(`${many} ${found.length}개예요.`);
   }
   if (badPhones.length > 0) {
-    problems.push(`전화번호 자릿수가 달라요: ${badPhones.join(", ")}`);
+    problems.push(`전화번호 자릿수가 달라요: ${badPhones.join(", ")}.`);
   }
-  if (postcodes.length > 1) problems.push("우편번호가 2개 이상이에요");
-  if (senders.length > 1) problems.push("보내는 사람이 2명 이상이에요");
+  if (postcodes.length > 1) problems.push("우편번호가 2개 이상이에요.");
+  if (senders.length > 1) problems.push("보내는 사람이 2명 이상이에요.");
   if (unknown.length > 0) {
-    problems.push(`알 수 없는 글이 있어요: “${unknown.join("”, “")}”`);
+    problems.push(`알 수 없는 글이 있어요: “${unknown.join("”, “")}”.`);
   }
   if (phones.length > 1 && (names.length > 1 || addresses.length > 1)) {
-    problems.push("여러 사람이면 주문 사이를 한 줄 띄워 주세요");
+    problems.push("여러 건이면 한 줄씩 띄워주세요.");
   }
 
   const one = (found: string[]) => (found.length === 1 ? found[0] : "");
@@ -313,13 +313,13 @@ export function judgeOrders(entries: Entry[]): Judged[] {
     const alreadySent = Boolean(key) && key === sentKey;
     const duplicate = alreadySent || first !== undefined;
     const past = sentOn !== undefined;
-    if (past) problems.push(`기존에 동일한 주문이 있었어요. ${sentOn}`);
-    else if (alreadySent) problems.push("기존에 동일한 주문이 있었어요.");
+    if (past) problems.push(`${sentOn}에 보낸 주문이에요.`);
+    else if (alreadySent) problems.push("방금 보낸 주문이에요.");
     if (first !== undefined) {
-      problems.push(`전달 문자 ${first}번과 같은 주문이에요`);
+      problems.push(`전달 문자 ${first}번과 같은 주문이에요.`);
     }
 
-    if (noUnit) problems.push("공동주택인데 주소에 “호”가 없어요");
+    if (noUnit) problems.push("주소에 “호”를 입력해 주세요.");
 
     // 중복인 줄 모르고 넣었던 주문이 나중에 중복이 되면 다시 확인받아요.
     const included = accepted

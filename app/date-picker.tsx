@@ -17,7 +17,7 @@ export function DatePicker({
   const router = useRouter();
 
   return (
-    <div className="relative flex items-center gap-2">
+    <div className="relative flex min-h-11 items-center gap-2">
       <h2 className="text-strong font-bold">{label}</h2>
       <span aria-hidden="true">📅</span>
       {/* 글자 위에 투명한 날짜 칸을 덮어요. */}

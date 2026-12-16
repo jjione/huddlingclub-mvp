@@ -21,11 +21,15 @@ export default function Home() {
 function PasteLoading() {
   return (
     <>
-      <ScreenLinks current="/" />
-      <header className="flex min-h-11 items-center">
+      <div className="flex items-center justify-between gap-2">
+        <ScreenLinks current="/" />
+        <LogoutButton />
+      </div>
+      <header className="flex items-center justify-between gap-2">
         <h1 className="text-title font-bold">주문 붙여넣기</h1>
+        <LargeToggle />
       </header>
-      <p className="text-center">불러오는 중…</p>
+      <p className="text-center text-small text-sub">확인 중 · · ·🫐</p>
     </>
   );
 }

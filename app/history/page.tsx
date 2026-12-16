@@ -92,6 +92,8 @@ async function MonthTotals({ day }: { day: string }) {
       <LoadFailed
         message={`${label} 합계를 불러오지 못했어요.`}
         href={`/history?date=${day}`}
+        // 목록도 실패하면 아래 버튼 하나만 남겨요.
+        hideRetryIfListFailed
       />
     );
   }
@@ -105,12 +107,12 @@ async function MonthTotals({ day }: { day: string }) {
 
   return (
     <div className="rounded-xl border border-line-strong px-4 py-3">
-      <div className="flex gap-6">
+      <div className="grid grid-cols-[auto_1fr] gap-6">
         {[
           [`${label} 택배`, String(parcel.count), "건"],
           ["무게", weight, unit],
         ].map(([name, value, suffix]) => (
-          <div key={name} className="flex-1">
+          <div key={name}>
             <p className="text-small text-sub">{name}</p>
             <p>
               <strong className="text-number font-extrabold">{value}</strong>{" "}
@@ -142,6 +144,7 @@ async function DayOrders({ day }: { day: string }) {
   if (error) {
     return (
       <LoadFailed
+        list
         message="기록을 불러오지 못했어요. 다시 확인해 주세요."
         href={`/history?date=${day}`}
       />
