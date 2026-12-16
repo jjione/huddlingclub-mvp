@@ -137,7 +137,7 @@ export function PastOrders({
                         // 담은 주문이 바로 보이게 목록을 닫아요.
                         close();
                       }}
-                      className={`${CARD} flex w-full cursor-pointer flex-col text-left hover:border-foreground active:bg-surface`}
+                      className={`${CARD} flex w-full cursor-pointer flex-col text-left hover:bg-surface active:bg-disabled`}
                     >
                       <span className="whitespace-pre-wrap break-words">
                         {/* 다른 카드처럼 이름을 크고 굵게 보여 줘요. */}
