@@ -2,11 +2,8 @@ import { io } from "next/cache";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import {
-  formatPhone,
-  formatWeight,
-  orderLines,
-} from "@/lib/parse-orders";
+import { HistoryList } from "@/app/history/day-orders";
+import { formatPhone, formatWeight } from "@/lib/parse-orders";
 import { createClient } from "@/lib/supabase/server";
 
 type Row = {
@@ -154,25 +151,21 @@ async function DayOrders({ day }: { day: string }) {
     return <p className="text-center">이 날은 보낸 기록이 없어요.</p>;
   }
 
+  // 날짜를 옮기면 체크한 것이 남지 않게 key에 날짜를 둬요.
   return (
-    <section className="flex flex-col gap-2">
-      <p>총 {rows.length}건</p>
-      <ul className="flex flex-col gap-2">
-        {rows.map((row) => (
-          <li key={row.id} className="rounded border p-3">
-            <p className="whitespace-pre-wrap break-words">
-              {orderLines({
-                name: row.recipient_name ?? "",
-                phone: formatPhone(row.phone ?? ""),
-                address: row.address ?? "",
-                postcode: row.postcode ?? "",
-                weight: formatWeight(row.weight ?? ""),
-                sender: row.sender_name ?? "",
-              }).join("\n") || "(읽은 내용이 없는 주문)"}
-            </p>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <HistoryList
+      key={day}
+      orders={rows.map((row) => ({
+        id: row.id,
+        order: {
+          name: row.recipient_name ?? "",
+          phone: formatPhone(row.phone ?? ""),
+          address: row.address ?? "",
+          postcode: row.postcode ?? "",
+          weight: formatWeight(row.weight ?? ""),
+          sender: row.sender_name ?? "",
+        },
+      }))}
+    />
   );
 }

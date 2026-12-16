@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { getSentHistory, saveSentOrders } from "@/app/actions";
+import { CopyBar, OrderCheckbox, useSelection } from "@/app/copy-bar";
 import {
   clearDraft,
   getDraft,
@@ -169,6 +170,13 @@ export function PasteBoard() {
   // 전달 문자에 들어간 주문만 찾아요. 주소는 줄바꿈이 없어서 이렇게 묶어요.
   const addresses = judged.map(postcodeNeeded).filter(Boolean).join("\n");
 
+  // 복사하려고 체크한 주문
+  const selection = useSelection(
+    (draft?.items ?? [])
+      .filter((_, index) => judged[index].number !== null)
+      .map((item) => item.id),
+  );
+
   useEffect(() => {
     for (const address of addresses.split("\n").filter(Boolean)) {
       lookUp(address);
@@ -219,6 +227,17 @@ export function PasteBoard() {
     finishSending(batch);
     setRound((old) => old + 1);
     setNotice(`${batch.orders.length}건을 기록에 저장했어요.`);
+  }
+
+  // 체크한 주문만 번호를 새로 붙여요.
+  function copyBodies() {
+    return ready
+      .filter(({ item }) => selection.has(item.id))
+      .map(({ item, result }, index) => {
+        const lookup = lookups[postcodeNeeded(result)];
+        const found = lookup?.status === "found" ? lookup.postcode : "";
+        return orderText(item, { ...result, number: index + 1 }, found);
+      });
   }
 
   async function send() {
@@ -347,6 +366,18 @@ export function PasteBoard() {
           <h2 className="font-bold">
             {formatHeader(ready.length, new Date())}
           </h2>
+          <CopyBar
+            total={ready.length}
+            count={selection.selected.length}
+            onToggleAll={selection.toggleAll}
+            makeBodies={copyBodies}
+            // 보내기처럼, 확인이 끝나기 전에는 복사하지 않아요.
+            disabled={editing || searching || checking || checkFailed}
+          />
+          <p className="text-sm text-gray-500">
+            체크는 복사에만 써요. 복사는 기록에 남지 않고, 보내기는 전체를
+            보내요.
+          </p>
           {ready.map(({ item, result }) => (
             <OrderCard
               key={item.id}
@@ -354,6 +385,13 @@ export function PasteBoard() {
               result={result}
               label={`${result.number}번 주문`}
               lookup={lookups[postcodeNeeded(result)]}
+              checkbox={
+                <OrderCheckbox
+                  checked={selection.has(item.id)}
+                  onChange={() => selection.toggle(item.id)}
+                  label={`${result.number}번 주문 선택`}
+                />
+              }
             />
           ))}
         </section>
@@ -519,11 +557,13 @@ function OrderCard({
   result,
   label,
   lookup,
+  checkbox,
 }: {
   item: Item;
   result: Judged;
   label: string;
   lookup?: Lookup;
+  checkbox?: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const doubtful = result.number === null;
@@ -545,14 +585,17 @@ function OrderCard({
       )}
 
       {item.editing === undefined ? (
-        <button
-          type="button"
-          onClick={() => setOpen(!open)}
-          aria-expanded={open}
-          className="whitespace-pre-wrap text-left"
-        >
-          {shown}
-        </button>
+        <div className="flex gap-3">
+          {checkbox}
+          <button
+            type="button"
+            onClick={() => setOpen(!open)}
+            aria-expanded={open}
+            className="flex-1 whitespace-pre-wrap text-left"
+          >
+            {shown}
+          </button>
+        </div>
       ) : (
         <textarea
           value={item.editing}
