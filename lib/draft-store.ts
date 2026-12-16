@@ -17,6 +17,8 @@ export type Item = {
   editing?: string;
   // 방금 보낸 주문과 같았던 주문. 다시 고르지 않으면 넣지 않아요.
   sentKey?: string;
+  // 지난 주문에서 가져왔으면 true. 붙여넣은 원문이 없어요 (D16).
+  fromHistory?: boolean;
 };
 
 // 공유하거나 복사했지만 아직 기록에 저장하지 않은 묶음

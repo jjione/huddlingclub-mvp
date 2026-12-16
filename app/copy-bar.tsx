@@ -54,6 +54,7 @@ export function CopyBar({
   onToggleAll,
   makeBodies,
   disabled = false,
+  extra,
 }: {
   total: number;
   count: number;
@@ -61,6 +62,8 @@ export function CopyBar({
   // 체크한 주문을 "1.\n…" 모양의 글로 만들어요.
   makeBodies: () => string[];
   disabled?: boolean;
+  // "전체 선택" 바로 옆에 둘 것
+  extra?: React.ReactNode;
 }) {
   const [toast, setToast] = useState("");
 
@@ -85,15 +88,18 @@ export function CopyBar({
 
   return (
     <div className="flex items-center justify-between gap-2">
-      <label className="flex cursor-pointer items-center gap-2 py-1">
-        <input
-          type="checkbox"
-          checked={total > 0 && count === total}
-          onChange={onToggleAll}
-          className="size-5"
-        />
-        전체 선택
-      </label>
+      <div className="flex items-center gap-4">
+        <label className="flex cursor-pointer items-center gap-2 py-1">
+          <input
+            type="checkbox"
+            checked={total > 0 && count === total}
+            onChange={onToggleAll}
+            className="size-5"
+          />
+          전체 선택
+        </label>
+        {extra}
+      </div>
       <button
         type="button"
         onClick={copy}

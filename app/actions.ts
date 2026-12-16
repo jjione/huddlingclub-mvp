@@ -4,7 +4,12 @@ import { redirect } from "next/navigation";
 import { orderKey } from "@/lib/parse-orders";
 import { readAll } from "@/lib/read-all";
 import type { SentOrder } from "@/lib/send";
-import { KEY_DAYS, ORIGINAL_DAYS, type SentHistory } from "@/lib/sent-history";
+import {
+  KEY_DAYS,
+  ORIGINAL_DAYS,
+  type PastOrder,
+  type SentHistory,
+} from "@/lib/sent-history";
 import { createClient } from "@/lib/supabase/server";
 
 export type LoginState = { error: string; email: string };
@@ -139,4 +144,55 @@ export async function getSentHistory(): Promise<SentHistory | null> {
       sentAt: row.created_at,
     })),
   };
+}
+
+// "지난 주문에서 찾기"에 보여 줄 목록 (D16). 자기 기록만 돌아와요.
+// 찾는 글자는 서버로 받지 않고, 찾기는 화면에서 해요.
+export async function getPastOrders(): Promise<PastOrder[] | null> {
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getClaims();
+  if (!auth?.claims) return null;
+
+  const rows = await readAll<{
+    id: string;
+    recipient_name: string | null;
+    phone: string | null;
+    address: string | null;
+    postcode: string | null;
+    weight: string | null;
+    sender_name: string | null;
+    sent_at: string;
+  }>((from, to) =>
+    supabase
+      .from("sent_orders")
+      .select(
+        "id, recipient_name, phone, address, postcode, weight, sender_name, sent_at",
+      )
+      .order("sent_at", { ascending: false })
+      .order("id")
+      .range(from, to),
+  );
+  if (!rows) return null;
+
+  // 최근 것부터 읽었으니, 처음 나온 것만 남겨요.
+  const latest = new Map<string, PastOrder>();
+  for (const row of rows) {
+    const key = [row.recipient_name, row.phone, row.address, row.sender_name]
+      .map((value) => (value ?? "").replace(/\s/g, ""))
+      .join("|");
+    if (latest.has(key)) continue;
+    latest.set(key, {
+      id: row.id,
+      sentAt: row.sent_at,
+      order: {
+        name: row.recipient_name ?? "",
+        phone: row.phone ?? "",
+        address: row.address ?? "",
+        postcode: row.postcode ?? "",
+        weight: row.weight ?? "",
+        sender: row.sender_name ?? "",
+      },
+    });
+  }
+  return [...latest.values()];
 }

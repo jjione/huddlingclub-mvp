@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { getSentHistory, saveSentOrders } from "@/app/actions";
 import { CopyBar, OrderCheckbox, useSelection } from "@/app/copy-bar";
+import { PastOrders } from "@/app/past-orders";
 import {
   clearDraft,
   getDraft,
@@ -65,6 +66,7 @@ function saveEdit(id: string) {
         original: item.original,
         current: toOrderText(block),
         sentKey: item.sentKey,
+        fromHistory: item.fromHistory,
       }));
     }),
   }));
@@ -155,9 +157,11 @@ export function PasteBoard() {
         text: item.current,
         accepted: item.accepted,
         sentKey: item.sentKey,
-        sentOn: history
-          ? findSent(history, item.original, orderKey(order))
-          : undefined,
+        // 지난 주문에서 직접 골라 담은 것은 다시 묻지 않아요 (D16).
+        sentOn:
+          history && !item.fromHistory
+            ? findSent(history, item.original, orderKey(order))
+            : undefined,
         // 우편번호를 찾을 때 함께 알게 된 공동주택 여부를 써요.
         noUnit:
           !order.postcode &&
@@ -212,6 +216,26 @@ export function PasteBoard() {
     }));
     setConfirming(false);
     setNotice("");
+  }
+
+  // 원문은 비워 둬요. 붙여넣은 글이 아니라서 저장할 원문이 없어요.
+  function addFromHistory(current: string) {
+    const id = crypto.randomUUID();
+    updateDraft((previous) => ({
+      ...previous,
+      items: [
+        ...previous.items,
+        { id, original: "", current, fromHistory: true },
+      ],
+    }));
+    setConfirming(false);
+    setNotice("");
+    // 화면이 바뀐 뒤에, 담은 주문이 보이는 곳으로 옮겨요.
+    setTimeout(() => {
+      document
+        .getElementById(`order-${id}`)
+        ?.scrollIntoView({ block: "center", behavior: "smooth" });
+    }, 100);
   }
 
   async function save(batch: Pending) {
@@ -303,6 +327,35 @@ export function PasteBoard() {
     setConfirming(false);
   }
 
+  // "모두 삭제"는 "전체 선택" 옆에 작은 글자로 둬요. 복사·보내기와 떨어뜨려요.
+  const clearButton = !confirming && (
+    <button
+      type="button"
+      onClick={() => setConfirming(true)}
+      className="shrink-0 py-1 text-sm text-gray-500 underline"
+    >
+      모두 삭제
+    </button>
+  );
+  const clearConfirm = confirming && (
+    <div className="flex items-center gap-2">
+      <p className="flex-1">
+        정말 모두 삭제할까요?
+        {pending && " 아직 저장하지 않은 보낸 기록도 사라져요."}
+      </p>
+      <button type="button" onClick={clearAll} className={BUTTON}>
+        삭제
+      </button>
+      <button
+        type="button"
+        onClick={() => setConfirming(false)}
+        className={BUTTON}
+      >
+        취소
+      </button>
+    </div>
+  );
+
   return (
     <div className="flex flex-col gap-4">
       {doubtful.length > 0 && (
@@ -336,11 +389,22 @@ export function PasteBoard() {
       >
         추가하기
       </button>
+      <PastOrders
+        added={judged.map(({ order }) => order)}
+        onPick={addFromHistory}
+      />
 
       {saveFailed && (
         <p role="alert" className="text-red-600">
           임시 저장을 못 했어요. 화면을 닫으면 내용이 사라질 수 있어요.
         </p>
+      )}
+
+      {items.length === 0 && text && (
+        <div className="flex flex-col items-start gap-2">
+          {clearButton}
+          {clearConfirm}
+        </div>
       )}
 
       {doubtful.length > 0 && (
@@ -349,7 +413,12 @@ export function PasteBoard() {
           aria-label="애매한 주문"
           className="flex flex-col gap-3"
         >
-          <h2 className="font-bold">확인할 주문 {doubtful.length}건</h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-bold">확인할 주문 {doubtful.length}건</h2>
+            {/* 전달 문자가 없으면 "전체 선택" 줄이 없어서 여기에 둬요. */}
+            {ready.length === 0 && clearButton}
+          </div>
+          {ready.length === 0 && clearConfirm}
           {doubtful.map(({ item, result }, index) => (
             <OrderCard
               key={item.id}
@@ -373,7 +442,9 @@ export function PasteBoard() {
             makeBodies={copyBodies}
             // 보내기처럼, 확인이 끝나기 전에는 복사하지 않아요.
             disabled={editing || searching || checking || checkFailed}
+            extra={clearButton}
           />
+          {clearConfirm}
           <p className="text-sm text-gray-500">
             체크는 복사에만 써요. 복사는 기록에 남지 않고, 보내기는 전체를
             보내요.
@@ -500,33 +571,6 @@ export function PasteBoard() {
 
       {notice && <p role="status">{notice}</p>}
 
-      {(items.length > 0 || text) &&
-        (confirming ? (
-          <div className="flex items-center gap-2">
-            <p className="flex-1">
-              정말 모두 삭제할까요?
-              {pending && " 아직 저장하지 않은 보낸 기록도 사라져요."}
-            </p>
-            <button type="button" onClick={clearAll} className={BUTTON}>
-              삭제
-            </button>
-            <button
-              type="button"
-              onClick={() => setConfirming(false)}
-              className={BUTTON}
-            >
-              취소
-            </button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setConfirming(true)}
-            className={`${BUTTON} self-start`}
-          >
-            모두 삭제
-          </button>
-        ))}
     </div>
   );
 }
@@ -573,6 +617,7 @@ function OrderCard({
 
   return (
     <div
+      id={`order-${item.id}`}
       className={`flex flex-col gap-2 rounded border p-2 ${
         doubtful ? "border-dashed border-red-600" : "border-gray-400"
       }`}
@@ -642,7 +687,10 @@ function OrderCard({
         <div className="rounded bg-gray-500/10 p-2">
           <p className="text-sm font-bold">원문</p>
           <p className="whitespace-pre-wrap text-sm">
-            {item.original || "원문이 남아 있지 않아요."}
+            {item.original ||
+              (item.fromHistory
+                ? "지난 주문에서 가져왔어요."
+                : "원문이 남아 있지 않아요.")}
           </p>
         </div>
       )}
