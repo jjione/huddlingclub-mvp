@@ -3,6 +3,11 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { DayNav } from "@/app/day-nav";
 import { HistoryList } from "@/app/history/day-orders";
+import {
+  ListLoading,
+  LoadFailed,
+  TotalsLoading,
+} from "@/app/history/states";
 import { LargeToggle } from "@/app/large-toggle";
 import { ScreenLinks } from "@/app/screen-links";
 import { monthOf, readDay, shiftDay, todayInKorea } from "@/lib/days";
@@ -35,7 +40,7 @@ export default function HistoryPage({
         <h1 className="text-title font-bold">보낸 기록</h1>
         <LargeToggle />
       </header>
-      <Suspense fallback={<p>불러오는 중…</p>}>
+      <Suspense fallback={<ListLoading />}>
         <History searchParams={searchParams} />
       </Suspense>
     </main>
@@ -55,9 +60,14 @@ async function History({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <>
-      <MonthTotals day={day} />
+      {/* key가 바뀌면 다시 "불러오는 중"을 보여 줘요. */}
+      <Suspense key={day.slice(0, 7)} fallback={<TotalsLoading />}>
+        <MonthTotals day={day} />
+      </Suspense>
       <DayNav base="/history" day={day} today={today} />
-      <DayOrders day={day} />
+      <Suspense key={day} fallback={<ListLoading />}>
+        <DayOrders day={day} />
+      </Suspense>
     </>
   );
 }
@@ -78,7 +88,12 @@ async function MonthTotals({ day }: { day: string }) {
   const parcel = orders && sumWeights(orders.map((row) => row.weight));
 
   if (!parcel) {
-    return <p className="text-error">{label} 합계를 불러오지 못했어요.</p>;
+    return (
+      <LoadFailed
+        message={`${label} 합계를 불러오지 못했어요.`}
+        href={`/history?date=${day}`}
+      />
+    );
   }
 
   // kg 글자는 작게, 숫자만 크게
@@ -126,20 +141,15 @@ async function DayOrders({ day }: { day: string }) {
 
   if (error) {
     return (
-      <div role="alert" className="flex flex-col gap-2 rounded-xl border border-line-strong p-4">
-        <p>기록을 불러오지 못했어요. 인터넷을 확인하고 다시 열어 주세요.</p>
-        {/* 새로 불러와야 하므로 일반 링크를 써요. */}
-        <a href={`/history?date=${day}`} className="font-bold">
-          다시 불러오기
-        </a>
-      </div>
+      <LoadFailed
+        message="기록을 불러오지 못했어요. 인터넷을 확인하고 다시 불러와 주세요."
+        href={`/history?date=${day}`}
+      />
     );
   }
 
+  // 비어 있는 모양도 HistoryList가 그려요. 마지막 기록을 지워도 알림이 남아요.
   const rows = data as Row[];
-  if (!rows.length) {
-    return <p className="text-center">이 날은 보낸 택배가 없어요.</p>;
-  }
 
   // 날짜를 옮기면 체크한 것이 남지 않게 key에 날짜를 둬요.
   return (

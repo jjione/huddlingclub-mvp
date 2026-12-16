@@ -1,7 +1,9 @@
 "use client";
 
+import { useCallback, useState } from "react";
 import { CopyBar, useSelection } from "@/app/copy-bar";
 import { HistoryCard } from "@/app/history/history-card";
+import { Toast } from "@/app/toast";
 import { formatOrder, type Order } from "@/lib/parse-orders";
 import { kgLabel } from "@/lib/totals";
 
@@ -14,6 +16,21 @@ export function HistoryList({
   total: { grams: number; unknown: number };
 }) {
   const selection = useSelection(orders.map(({ id }) => id));
+  // 수정·삭제가 끝났다는 알림
+  const [notice, setNotice] = useState("");
+  const clearNotice = useCallback(() => setNotice(""), []);
+  const toast = <Toast message={notice} onDone={clearNotice} />;
+
+  if (!orders.length) {
+    return (
+      <>
+        <p className="rounded-xl border border-line-strong p-4 text-center">
+          이 날은 보낸 택배가 없어요.
+        </p>
+        {toast}
+      </>
+    );
+  }
 
   return (
     <section className="flex flex-col gap-3">
@@ -40,9 +57,11 @@ export function HistoryList({
             label={`${index + 1}번째 주문 ${order.name}`}
             checked={selection.has(id)}
             onToggle={() => selection.toggle(id)}
+            onDone={setNotice}
           />
         ))}
       </ul>
+      {toast}
     </section>
   );
 }

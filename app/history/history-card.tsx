@@ -29,12 +29,15 @@ export function HistoryCard({
   label,
   checked,
   onToggle,
+  onDone,
 }: {
   id: string;
   order: Order;
   label: string;
   checked: boolean;
   onToggle: () => void;
+  // 수정·삭제가 끝나면 알릴 말
+  onDone: (message: string) => void;
 }) {
   const [open, setOpen] = useState(false);
   // 수정 중이면 그 글, 아니면 null
@@ -48,12 +51,17 @@ export function HistoryCard({
   const area = order.address.split(" ").slice(0, 2).join(" ");
   const read = editing === null ? null : analyze(editing);
 
-  function run(job: () => Promise<{ ok: boolean }>, message: string) {
+  function run(
+    job: () => Promise<{ ok: boolean }>,
+    done: string,
+    message: string,
+  ) {
     setFailed("");
     startTransition(async () => {
       try {
         if ((await job()).ok) {
           setEditing(null);
+          onDone(done);
           return;
         }
       } catch {
@@ -166,6 +174,7 @@ export function HistoryCard({
               onClick={() =>
                 run(
                   () => save(editing),
+                  "수정했어요.",
                   "수정하지 못했어요. 적은 글은 그대로 있어요.",
                 )
               }
@@ -190,6 +199,7 @@ export function HistoryCard({
               onClick={() =>
                 run(
                   () => deleteSentOrder(id),
+                  "삭제했어요.",
                   "삭제하지 못했어요. 다시 해 주세요.",
                 )
               }
