@@ -142,7 +142,7 @@ async function DayOrders({ day }: { day: string }) {
   if (error) {
     return (
       <LoadFailed
-        message="기록을 불러오지 못했어요. 인터넷을 확인하고 다시 불러와 주세요."
+        message="기록을 불러오지 못했어요. 다시 확인해 주세요."
         href={`/history?date=${day}`}
       />
     );

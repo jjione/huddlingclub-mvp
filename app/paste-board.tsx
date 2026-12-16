@@ -9,12 +9,14 @@ import {
 import { getSentHistory, saveSentOrders } from "@/app/actions";
 import { CopyBar, OrderCheckbox, useSelection } from "@/app/copy-bar";
 import { PastOrders } from "@/app/past-orders";
+import { SessionHint } from "@/app/session-hint";
 import { Toast } from "@/app/toast";
 import {
   CARD,
   CARD_ACTIONS,
   CARD_BUTTON,
   CARD_CHECK,
+  ERROR_BOX,
   FIELD,
   PRIMARY,
   TEXT_BUTTON,
@@ -200,7 +202,7 @@ export function PasteBoard() {
     }
   }, [addresses]);
 
-  if (!draft) return <p>불러오는 중…</p>;
+  if (!draft) return <p className="text-center">불러오는 중…</p>;
 
   const { text, items, pending } = draft;
   const rows = items.map((item, index) => ({ item, result: judged[index] }));
@@ -413,9 +415,11 @@ export function PasteBoard() {
       />
 
       {saveFailed && (
-        <p role="alert" className="text-error">
-          임시 저장을 못 했어요. 화면을 닫으면 내용이 사라질 수 있어요.
-        </p>
+        <div role="alert" className={ERROR_BOX}>
+          <p className="text-error">
+            임시 저장을 못 했어요. 화면을 닫으면 내용이 사라질 수 있어요.
+          </p>
+        </div>
       )}
 
       {items.length === 0 && text && (
@@ -501,17 +505,18 @@ export function PasteBoard() {
           {searching && <p>우편번호를 찾는 중이에요.</p>}
           {checking && <p>지난 기록과 비교하는 중이에요.</p>}
           {checkFailed && (
-            <div className="flex items-center justify-between gap-2">
+            <div className={ERROR_BOX}>
               <p role="alert" className="text-error">
                 중복 확인을 못 했어요. 확인될 때까지 보낼 수 없어요.
               </p>
               <button
                 type="button"
                 onClick={() => setRound((old) => old + 1)}
-                className={`${TEXT_BUTTON} shrink-0`}
+                className={`${TEXT_BUTTON} self-start`}
               >
                 다시 확인
               </button>
+              <SessionHint href="/" note="붙여넣은 주문은 남아 있어요." />
             </div>
           )}
           {nameless > 0 && (
@@ -554,6 +559,9 @@ export function PasteBoard() {
               ? "복사했어요. 문자 앱에 붙여넣어 보낸 뒤 눌러 주세요."
               : "문자를 실제로 보냈을 때만 보냈어요를 눌러 주세요."}
           </p>
+          <p className="text-small text-sub">
+            답하기 전에 로그아웃하면 이 기록이 사라져요.
+          </p>
           <div className="flex gap-2">
             <button
               type="button"
@@ -574,10 +582,7 @@ export function PasteBoard() {
       )}
 
       {pending?.confirmed && !sending && (
-        <div
-          role="alert"
-          className="flex flex-col gap-2 rounded-xl bg-error-bg p-4"
-        >
+        <div role="alert" className={ERROR_BOX}>
           <p className="text-error">
             보낸 {pending.orders.length}건을 기록에 저장하지 못했어요. 다시
             보내지 말고 저장만 다시 해 주세요.
@@ -589,13 +594,17 @@ export function PasteBoard() {
           >
             다시 저장
           </button>
+          <p className="text-small font-semibold">
+            저장하기 전에 로그아웃하면 이 기록이 사라져요.
+          </p>
+          <SessionHint href="/" note="이 기록은 남아 있어요." />
         </div>
       )}
 
       {error && (
-        <p role="alert" className="text-error">
-          {error}
-        </p>
+        <div role="alert" className={ERROR_BOX}>
+          <p className="text-error">{error}</p>
+        </div>
       )}
       <Toast message={notice} onDone={clearNotice} />
     </div>
@@ -714,7 +723,7 @@ function OrderCard({
         </p>
       )}
       {lookup?.status === "error" && (
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center justify-between gap-2 rounded-lg border border-line-strong p-3">
           <p role="alert" className="text-small text-error">
             우편번호 검색에 실패했어요. 없이도 보낼 수 있어요.
           </p>

@@ -14,3 +14,5 @@ export const CARD_ACTIONS = "-mb-2 flex flex-wrap justify-end gap-2";
 export const CARD = "rounded-xl border border-line-strong p-4";
 export const CARD_CHECK = "rounded-xl border border-line bg-surface p-4";
 export const FIELD = "rounded-lg border border-line-strong p-3";
+// 실패 알림 상자. 다시 해야 하는 오류는 화면 안에 남겨요.
+export const ERROR_BOX = "flex flex-col gap-2 rounded-xl border border-line-strong p-4";

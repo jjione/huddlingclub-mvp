@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { getPastOrders } from "@/app/actions";
-import { CARD, TEXT_BUTTON } from "@/app/ui";
+import { ReloadIcon } from "@/app/reload-icon";
+import { SessionHint } from "@/app/session-hint";
+import { CARD, ERROR_BOX, TEXT_BUTTON } from "@/app/ui";
 import { orderLines, type Order } from "@/lib/parse-orders";
 import type { PastOrder } from "@/lib/sent-history";
 
@@ -98,16 +100,22 @@ export function PastOrders({
       {query.trim() && (
         <section aria-label="지난 주문 찾기" className="flex flex-col gap-2">
           {failed ? (
-            <div className="flex items-center justify-between gap-2">
-              <p role="alert" className="text-small text-error">
+            <div className={ERROR_BOX}>
+              <p role="alert" className="text-error">
                 지난 주문을 불러오지 못했어요.
               </p>
-              <button type="button" onClick={load} className={TEXT_BUTTON}>
-                다시
+              <button
+                type="button"
+                onClick={load}
+                className={`${TEXT_BUTTON} flex items-center gap-2 self-start`}
+              >
+                <ReloadIcon />
+                다시 불러오기
               </button>
+              <SessionHint href="/" note="붙여넣은 주문은 남아 있어요." />
             </div>
           ) : !list ? (
-            <p className="text-small">불러오는 중…</p>
+            <p className="text-center text-small">불러오는 중…</p>
           ) : found.length === 0 ? (
             <p role="status" className="text-small">
               찾는 주문이 없어요.

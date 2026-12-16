@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { OfflineNotice } from "@/app/offline-notice";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -16,6 +17,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.css"
         />
         {children}
+        <OfflineNotice />
       </body>
     </html>
   );

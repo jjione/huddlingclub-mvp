@@ -10,10 +10,23 @@ import { createClient } from "@/lib/supabase/server";
 export default function Home() {
   return (
     <main className="mx-auto flex w-full max-w-xl flex-col gap-3 px-5 py-4">
-      <Suspense fallback={<p>불러오는 중…</p>}>
+      <Suspense fallback={<PasteLoading />}>
         <PasteScreen />
       </Suspense>
     </main>
+  );
+}
+
+// 불러오는 동안에도 메뉴와 제목은 같은 자리에 둬요.
+function PasteLoading() {
+  return (
+    <>
+      <ScreenLinks current="/" />
+      <header className="flex min-h-11 items-center">
+        <h1 className="text-title font-bold">주문 붙여넣기</h1>
+      </header>
+      <p className="text-center">불러오는 중…</p>
+    </>
   );
 }
 

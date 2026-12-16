@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { OrderCheckbox } from "@/app/copy-bar";
 import { deleteSentOrder, updateSentOrder } from "@/app/history/actions";
+import { SessionHint } from "@/app/session-hint";
 import { CARD_ACTIONS, CARD_BUTTON, FIELD } from "@/app/ui";
 import { analyze, orderLines, type Order } from "@/lib/parse-orders";
 
@@ -144,13 +145,14 @@ export function HistoryCard({
       )}
       {asking && (
         <p className="text-small text-error">
-          이 기록을 삭제할까요? 원문도 함께 삭제되고 되살릴 수 없어요.
+          이 기록을 삭제할까요?
         </p>
       )}
       {failed && (
-        <p role="alert" className="text-small text-error">
-          {failed}
-        </p>
+        <div role="alert" className="flex flex-col gap-2 rounded-lg border border-line-strong p-3">
+          <p className="text-small text-error">{failed}</p>
+          <SessionHint href="/history" note="고치던 글은 사라져요." />
+        </div>
       )}
 
       {(open || editing !== null) && (
@@ -203,9 +205,9 @@ export function HistoryCard({
                   "삭제하지 못했어요. 다시 해 주세요.",
                 )
               }
-              className={`${CARD_BUTTON} text-error`}
+              className={`${CARD_BUTTON} font-semibold text-error`}
             >
-              {pending ? "삭제 중…" : "정말 삭제"}
+              {pending ? "삭제 중…" : "삭제"}
             </button>
           </>
         ) : (
