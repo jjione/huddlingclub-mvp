@@ -16,8 +16,8 @@ export function HistoryList({
   const selection = useSelection(orders.map(({ id }) => id));
 
   return (
-    <section className="flex flex-col gap-2">
-      <h3 className="font-bold">
+    <section className="flex flex-col gap-3">
+      <h3 className="text-strong font-bold">
         택배 {orders.length}건 · {kgLabel(total.grams)}
         {total.unknown > 0 && ` (무게 미확인 ${total.unknown}건)`}
       </h3>
@@ -31,7 +31,7 @@ export function HistoryList({
             .map(({ order }, index) => formatOrder(order, index + 1))
         }
       />
-      <ul className="flex flex-col gap-2">
+      <ul className="flex flex-col gap-3">
         {orders.map(({ id, order }, index) => (
           <HistoryCard
             key={id}

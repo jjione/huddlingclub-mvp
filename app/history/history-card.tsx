@@ -3,9 +3,8 @@
 import { useState, useTransition } from "react";
 import { OrderCheckbox } from "@/app/copy-bar";
 import { deleteSentOrder, updateSentOrder } from "@/app/history/actions";
+import { CARD_ACTIONS, CARD_BUTTON, FIELD } from "@/app/ui";
 import { analyze, orderLines, type Order } from "@/lib/parse-orders";
-
-const BUTTON = "rounded border border-gray-400 px-3 py-1 disabled:opacity-50";
 
 // 고친 주소의 우편번호를 찾아요. 확실하지 않으면 비워 둬요 (D8).
 async function findPostcode(address: string) {
@@ -23,7 +22,7 @@ async function findPostcode(address: string) {
   }
 }
 
-// 보낸 주문 한 건. 체크, 수정, 삭제를 할 수 있어요.
+// 보낸 주문 한 건. 평소에는 한 줄이고, 누르면 펼쳐져 수정·삭제할 수 있어요.
 export function HistoryCard({
   id,
   order,
@@ -37,12 +36,16 @@ export function HistoryCard({
   checked: boolean;
   onToggle: () => void;
 }) {
+  const [open, setOpen] = useState(false);
   // 수정 중이면 그 글, 아니면 null
   const [editing, setEditing] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
   const [failed, setFailed] = useState("");
   const [pending, startTransition] = useTransition();
-  const shown = orderLines(order).join("\n") || "(읽은 내용이 없는 주문)";
+  // 펼쳤을 때는 이름 줄을 빼고 보여 줘요 (이름은 윗줄에 있어요).
+  const details = orderLines(order).slice(order.name ? 1 : 0);
+  // 접었을 때는 시·구까지만 보여서 누구인지 알아보게 해요.
+  const area = order.address.split(" ").slice(0, 2).join(" ");
   const read = editing === null ? null : analyze(editing);
 
   function run(job: () => Promise<{ ok: boolean }>, message: string) {
@@ -74,16 +77,41 @@ export function HistoryCard({
   }
 
   return (
-    <li className="flex flex-col gap-2 rounded border p-3">
+    <li className="flex flex-col gap-2 rounded-xl border border-line-strong px-4 py-2">
       {editing === null ? (
-        <div className="flex gap-3">
-          <OrderCheckbox
-            checked={checked}
-            onChange={onToggle}
-            label={`${label} 선택`}
-          />
-          <p className="whitespace-pre-wrap break-words">{shown}</p>
-        </div>
+        <>
+          <div className="flex gap-3 [&>label]:self-center">
+            <OrderCheckbox
+              checked={checked}
+              onChange={onToggle}
+              label={`${label} 선택`}
+            />
+            <button
+              type="button"
+              aria-expanded={open}
+              onClick={() => {
+                setOpen(!open);
+                // 접으면 삭제 확인은 없던 것으로 해요.
+                setAsking(false);
+                setFailed("");
+              }}
+              className="flex min-h-11 min-w-0 flex-1 cursor-pointer flex-wrap content-center items-baseline gap-x-3 text-left leading-relaxed"
+            >
+              <span className="shrink-0 text-strong font-bold">
+                {order.name || "(이름 없음)"}
+              </span>
+              <span className="min-w-0 flex-1 truncate text-small text-sub">
+                {open ? "" : area}
+              </span>
+              <span className="shrink-0">{order.weight}</span>
+            </button>
+          </div>
+          {open && (
+            <p className="whitespace-pre-wrap break-words leading-relaxed">
+              {details.join("\n")}
+            </p>
+          )}
+        </>
       ) : (
         <textarea
           value={editing}
@@ -92,32 +120,33 @@ export function HistoryCard({
           rows={Math.max(5, editing.split("\n").length + 1)}
           spellCheck={false}
           autoComplete="off"
-          className="rounded border border-gray-400 p-2"
+          className={FIELD}
         />
       )}
 
       {read?.keepText && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-small text-error">
           저장할 수 없어요: {read.problems.join(" · ")}
         </p>
       )}
       {read && !read.keepText && read.problems.length > 0 && (
-        <p className="text-sm text-amber-700">
+        <p className="text-small text-sub">
           {read.problems.join(" · ")} (그대로 저장할 수 있어요)
         </p>
       )}
       {asking && (
-        <p className="text-sm text-red-600">
+        <p className="text-small text-error">
           이 기록을 삭제할까요? 원문도 함께 삭제되고 되살릴 수 없어요.
         </p>
       )}
       {failed && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-small text-error">
           {failed}
         </p>
       )}
 
-      <div className="flex justify-end gap-2 text-sm">
+      {(open || editing !== null) && (
+      <div className={`${CARD_ACTIONS} mb-0`}>
         {editing !== null ? (
           <>
             <button
@@ -127,7 +156,7 @@ export function HistoryCard({
                 setEditing(null);
                 setFailed("");
               }}
-              className={BUTTON}
+              className={CARD_BUTTON}
             >
               취소
             </button>
@@ -140,7 +169,7 @@ export function HistoryCard({
                   "수정하지 못했어요. 적은 글은 그대로 있어요.",
                 )
               }
-              className={BUTTON}
+              className={CARD_BUTTON}
             >
               {pending ? "저장 중…" : "수정 완료"}
             </button>
@@ -151,7 +180,7 @@ export function HistoryCard({
               type="button"
               disabled={pending}
               onClick={() => setAsking(false)}
-              className={BUTTON}
+              className={CARD_BUTTON}
             >
               취소
             </button>
@@ -164,7 +193,7 @@ export function HistoryCard({
                   "삭제하지 못했어요. 다시 해 주세요.",
                 )
               }
-              className={`${BUTTON} text-red-600`}
+              className={`${CARD_BUTTON} text-error`}
             >
               {pending ? "삭제 중…" : "정말 삭제"}
             </button>
@@ -178,7 +207,7 @@ export function HistoryCard({
                 setEditing(orderLines(order).join("\n"));
               }}
               aria-label={`${label} 수정`}
-              className={BUTTON}
+              className={CARD_BUTTON}
             >
               수정
             </button>
@@ -186,13 +215,14 @@ export function HistoryCard({
               type="button"
               onClick={() => setAsking(true)}
               aria-label={`${label} 삭제`}
-              className={BUTTON}
+              className={CARD_BUTTON}
             >
               삭제
             </button>
           </>
         )}
       </div>
+      )}
     </li>
   );
 }

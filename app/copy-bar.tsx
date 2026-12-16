@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
+import { Toast } from "@/app/toast";
+import { TEXT_BUTTON } from "@/app/ui";
 import { formatHeader } from "@/lib/parse-orders";
 
 // 체크한 주문을 골라 두는 곳. 화면에만 있고 저장하지 않아요.
@@ -36,13 +38,16 @@ export function OrderCheckbox({
 }) {
   return (
     <label className="-m-2 flex shrink-0 cursor-pointer self-start p-2">
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={onChange}
-        aria-label={label}
-        className="size-5"
-      />
+      {/* 카드 첫 줄(이름)과 같은 높이 안에서 가운데에 둬요. 큰글에서도 따라가요. */}
+      <span className="flex h-[calc(var(--strong)*1.625)] items-center">
+        <input
+          type="checkbox"
+          checked={checked}
+          onChange={onChange}
+          aria-label={label}
+          className="size-5"
+        />
+      </span>
     </label>
   );
 }
@@ -67,11 +72,7 @@ export function CopyBar({
 }) {
   const [toast, setToast] = useState("");
 
-  useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(() => setToast(""), 2500);
-    return () => clearTimeout(timer);
-  }, [toast]);
+  const clearToast = useCallback(() => setToast(""), []);
 
   async function copy() {
     const bodies = makeBodies();
@@ -89,7 +90,7 @@ export function CopyBar({
   return (
     <div className="flex items-center justify-between gap-2">
       <div className="flex items-center gap-4">
-        <label className="flex cursor-pointer items-center gap-2 py-1">
+        <label className="flex min-h-11 cursor-pointer items-center gap-2">
           <input
             type="checkbox"
             checked={total > 0 && count === total}
@@ -104,20 +105,11 @@ export function CopyBar({
         type="button"
         onClick={copy}
         disabled={disabled || count === 0}
-        className="rounded border border-gray-400 px-3 py-1 disabled:opacity-50"
+        className={TEXT_BUTTON}
       >
         {count}건 복사
       </button>
-      <p
-        role="status"
-        className={
-          toast
-            ? "fixed bottom-6 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded bg-foreground px-4 py-2 text-background"
-            : "sr-only"
-        }
-      >
-        {toast}
-      </p>
+      <Toast message={toast} onDone={clearToast} />
     </div>
   );
 }

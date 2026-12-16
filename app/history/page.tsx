@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { DayNav } from "@/app/day-nav";
 import { HistoryList } from "@/app/history/day-orders";
+import { LargeToggle } from "@/app/large-toggle";
 import { ScreenLinks } from "@/app/screen-links";
 import { monthOf, readDay, shiftDay, todayInKorea } from "@/lib/days";
 import { formatPhone, formatWeight } from "@/lib/parse-orders";
@@ -28,9 +29,12 @@ export default function HistoryPage({
   searchParams: SearchParams;
 }) {
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-col gap-4 p-4">
+    <main className="mx-auto flex w-full max-w-xl flex-col gap-3 px-5 py-4">
       <ScreenLinks current="/history" />
-      <h1 className="text-xl font-bold">보낸 기록</h1>
+      <header className="flex items-center justify-between gap-2">
+        <h1 className="text-title font-bold">보낸 기록</h1>
+        <LargeToggle />
+      </header>
       <Suspense fallback={<p>불러오는 중…</p>}>
         <History searchParams={searchParams} />
       </Suspense>
@@ -51,8 +55,8 @@ async function History({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <>
-      <DayNav base="/history" day={day} today={today} />
       <MonthTotals day={day} />
+      <DayNav base="/history" day={day} today={today} />
       <DayOrders day={day} />
     </>
   );
@@ -73,14 +77,37 @@ async function MonthTotals({ day }: { day: string }) {
   );
   const parcel = orders && sumWeights(orders.map((row) => row.weight));
 
+  if (!parcel) {
+    return <p className="text-error">{label} 합계를 불러오지 못했어요.</p>;
+  }
+
+  // kg 글자는 작게, 숫자만 크게
+  const [, weight, unit] = kgLabel(parcel.grams).match(/^([\d.,]+)(.*)$/) ?? [
+    "",
+    kgLabel(parcel.grams),
+    "",
+  ];
+
   return (
-    <p className="rounded bg-gray-500/10 p-3 font-bold">
-      {label} 택배{" "}
-      {parcel
-        ? `${parcel.count}건 · ${kgLabel(parcel.grams)}`
-        : "합계를 불러오지 못했어요"}
-      {parcel && parcel.unknown > 0 && ` (무게 미확인 ${parcel.unknown}건)`}
-    </p>
+    <div className="rounded-xl border border-line-strong px-4 py-3">
+      <div className="flex gap-6">
+        {[
+          [`${label} 택배`, String(parcel.count), "건"],
+          ["무게", weight, unit],
+        ].map(([name, value, suffix]) => (
+          <div key={name} className="flex-1">
+            <p className="text-small text-sub">{name}</p>
+            <p>
+              <strong className="text-number font-extrabold">{value}</strong>{" "}
+              {suffix}
+            </p>
+          </div>
+        ))}
+      </div>
+      {parcel.unknown > 0 && (
+        <p className="text-small text-sub">무게 미확인 {parcel.unknown}건</p>
+      )}
+    </div>
   );
 }
 
@@ -99,10 +126,10 @@ async function DayOrders({ day }: { day: string }) {
 
   if (error) {
     return (
-      <div role="alert" className="flex flex-col gap-2 rounded border p-3">
+      <div role="alert" className="flex flex-col gap-2 rounded-xl border border-line-strong p-4">
         <p>기록을 불러오지 못했어요. 인터넷을 확인하고 다시 열어 주세요.</p>
         {/* 새로 불러와야 하므로 일반 링크를 써요. */}
-        <a href={`/history?date=${day}`} className="underline">
+        <a href={`/history?date=${day}`} className="font-bold">
           다시 불러오기
         </a>
       </div>

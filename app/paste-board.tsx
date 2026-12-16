@@ -1,9 +1,24 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { getSentHistory, saveSentOrders } from "@/app/actions";
 import { CopyBar, OrderCheckbox, useSelection } from "@/app/copy-bar";
 import { PastOrders } from "@/app/past-orders";
+import { Toast } from "@/app/toast";
+import {
+  CARD,
+  CARD_ACTIONS,
+  CARD_BUTTON,
+  CARD_CHECK,
+  FIELD,
+  PRIMARY,
+  TEXT_BUTTON,
+} from "@/app/ui";
 import {
   clearDraft,
   getDraft,
@@ -34,10 +49,6 @@ import {
 } from "@/lib/postcode-store";
 import { deliver } from "@/lib/send";
 import { findSent, type SentHistory } from "@/lib/sent-history";
-
-const BUTTON = "rounded border border-gray-400 px-3 py-1";
-const PRIMARY =
-  "rounded bg-foreground p-2 text-background disabled:opacity-50";
 
 function updateItem(id: string, change: (item: Item) => Item) {
   updateDraft((previous) => ({
@@ -102,6 +113,8 @@ export function PasteBoard() {
   const [confirming, setConfirming] = useState(false);
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
+  const clearNotice = useCallback(() => setNotice(""), []);
   const lookups = useSyncExternalStore(
     subscribeLookups,
     getLookups,
@@ -287,11 +300,12 @@ export function PasteBoard() {
 
     setSending(true);
     setNotice("");
+    setError("");
     const delivery = await deliver(message);
     if (delivery === "canceled") {
       setNotice("보내기를 취소했어요. 아무것도 저장하지 않았어요.");
     } else if (delivery === "failed") {
-      setNotice("공유와 복사가 모두 안 됐어요. 아무것도 저장하지 않았어요.");
+      setError("공유와 복사가 모두 안 됐어요. 아무것도 저장하지 않았어요.");
     } else {
       // 공유창을 닫아도 "성공"이라고 알려 주는 휴대폰이 있어서,
       // 보냈는지 답하기 전에는 저장하지도 지우지도 않아요.
@@ -332,7 +346,7 @@ export function PasteBoard() {
     <button
       type="button"
       onClick={() => setConfirming(true)}
-      className="shrink-0 py-1 text-sm text-gray-500 underline"
+      className={`${TEXT_BUTTON} shrink-0 text-small text-sub`}
     >
       모두 삭제
     </button>
@@ -343,13 +357,17 @@ export function PasteBoard() {
         정말 모두 삭제할까요?
         {pending && " 아직 저장하지 않은 보낸 기록도 사라져요."}
       </p>
-      <button type="button" onClick={clearAll} className={BUTTON}>
+      <button
+        type="button"
+        onClick={clearAll}
+        className={`${TEXT_BUTTON} text-error`}
+      >
         삭제
       </button>
       <button
         type="button"
         onClick={() => setConfirming(false)}
-        className={BUTTON}
+        className={TEXT_BUTTON}
       >
         취소
       </button>
@@ -357,12 +375,12 @@ export function PasteBoard() {
   );
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       {doubtful.length > 0 && (
         <a
           href="#doubtful"
           role="status"
-          className="rounded border border-red-600 p-2 font-bold text-red-600"
+          className="rounded-lg bg-error-bg p-3 font-bold text-error"
         >
           애매한 주문 {doubtful.length}건 (전달 문자에 안 들어갔어요)
         </a>
@@ -376,10 +394,10 @@ export function PasteBoard() {
         }}
         aria-label="받은 주문 문자"
         placeholder="받은 주문 문자를 붙여넣고 추가하기를 누르세요. 여러 건이면 주문 사이를 한 줄 띄워 주세요."
-        rows={6}
+        rows={5}
         spellCheck={false}
         autoComplete="off"
-        className="rounded border border-gray-400 p-2"
+        className={`${FIELD} placeholder:text-sub`}
       />
       <button
         type="button"
@@ -395,7 +413,7 @@ export function PasteBoard() {
       />
 
       {saveFailed && (
-        <p role="alert" className="text-red-600">
+        <p role="alert" className="text-error">
           임시 저장을 못 했어요. 화면을 닫으면 내용이 사라질 수 있어요.
         </p>
       )}
@@ -414,7 +432,7 @@ export function PasteBoard() {
           className="flex flex-col gap-3"
         >
           <div className="flex items-center justify-between gap-2">
-            <h2 className="font-bold">확인할 주문 {doubtful.length}건</h2>
+            <h2 className="text-strong font-bold">확인할 주문 {doubtful.length}건</h2>
             {/* 전달 문자가 없으면 "전체 선택" 줄이 없어서 여기에 둬요. */}
             {ready.length === 0 && clearButton}
           </div>
@@ -432,7 +450,7 @@ export function PasteBoard() {
 
       {ready.length > 0 && (
         <section aria-label="전달 문자" className="flex flex-col gap-3">
-          <h2 className="font-bold">
+          <h2 className="mt-2 text-strong font-bold">
             {formatHeader(ready.length, new Date())}
           </h2>
           <CopyBar
@@ -445,7 +463,7 @@ export function PasteBoard() {
             extra={clearButton}
           />
           {clearConfirm}
-          <p className="text-sm text-gray-500">
+          <p className="text-small text-sub">
             체크는 복사에만 써요. 복사는 기록에 남지 않고, 보내기는 전체를
             보내요.
           </p>
@@ -471,12 +489,12 @@ export function PasteBoard() {
       {items.length > 0 && (
         <div className="flex flex-col gap-2">
           {text.trim() && (
-            <p className="text-red-600">
+            <p className="text-error">
               글상자에 아직 추가하지 않은 글이 있어요.
             </p>
           )}
           {editing && (
-            <p className="text-red-600">
+            <p className="text-error">
               수정 중인 주문이 있어요. 수정을 마쳐 주세요.
             </p>
           )}
@@ -484,20 +502,20 @@ export function PasteBoard() {
           {checking && <p>지난 기록과 비교하는 중이에요.</p>}
           {checkFailed && (
             <div className="flex items-center justify-between gap-2">
-              <p role="alert" className="text-red-600">
+              <p role="alert" className="text-error">
                 중복 확인을 못 했어요. 확인될 때까지 보낼 수 없어요.
               </p>
               <button
                 type="button"
                 onClick={() => setRound((old) => old + 1)}
-                className={`${BUTTON} shrink-0`}
+                className={`${TEXT_BUTTON} shrink-0`}
               >
                 다시 확인
               </button>
             </div>
           )}
           {nameless > 0 && (
-            <p className="text-amber-700">
+            <p className="text-error">
               이름을 못 읽은 주문이 {nameless}건 있어요. 30일 뒤에는 기록에서
               누구에게 보냈는지 알기 어려워요.
             </p>
@@ -514,7 +532,8 @@ export function PasteBoard() {
               sending ||
               Boolean(pending)
             }
-            className={PRIMARY}
+            // 글상자에 글이 남아 있으면 "추가하기"가 핵심 버튼이에요.
+            className={text.trim() ? TEXT_BUTTON : PRIMARY}
           >
             {sending ? "보내는 중…" : `${ready.length}건 보내기${excluded}`}
           </button>
@@ -525,9 +544,9 @@ export function PasteBoard() {
         <div
           role="alertdialog"
           aria-label="보냈는지 확인"
-          className="flex flex-col gap-2 rounded border-2 border-foreground p-3"
+          className="flex flex-col gap-2 rounded-xl border-2 border-foreground p-4"
         >
-          <p className="text-lg font-bold">
+          <p className="text-strong font-bold">
             {pending.orders.length}건을 보냈나요?
           </p>
           <p>
@@ -536,7 +555,11 @@ export function PasteBoard() {
               : "문자를 실제로 보냈을 때만 보냈어요를 눌러 주세요."}
           </p>
           <div className="flex gap-2">
-            <button type="button" onClick={notSent} className={`${BUTTON} flex-1`}>
+            <button
+              type="button"
+              onClick={notSent}
+              className={`${TEXT_BUTTON} flex-1`}
+            >
               안 보냈어요
             </button>
             <button
@@ -553,24 +576,28 @@ export function PasteBoard() {
       {pending?.confirmed && !sending && (
         <div
           role="alert"
-          className="flex flex-col gap-2 rounded border border-red-600 p-2"
+          className="flex flex-col gap-2 rounded-xl bg-error-bg p-4"
         >
-          <p className="text-red-600">
+          <p className="text-error">
             보낸 {pending.orders.length}건을 기록에 저장하지 못했어요. 다시
             보내지 말고 저장만 다시 해 주세요.
           </p>
           <button
             type="button"
             onClick={() => confirmSent(pending)}
-            className={`${BUTTON} self-start`}
+            className={`${TEXT_BUTTON} self-start`}
           >
             다시 저장
           </button>
         </div>
       )}
 
-      {notice && <p role="status">{notice}</p>}
-
+      {error && (
+        <p role="alert" className="text-error">
+          {error}
+        </p>
+      )}
+      <Toast message={notice} onDone={clearNotice} />
     </div>
   );
 }
@@ -614,19 +641,37 @@ function OrderCard({
   // 찾은 우편번호는 화면에만 붙여요. 주소를 고치면 다시 찾아요.
   const postcode = lookup?.status === "found" ? lookup.postcode : "";
   const shown = orderText(item, result, postcode);
+  // 번호와 이름은 어느 카드든 첫 줄에 크게 보여 줘요. 화면에서만 붙이고,
+  // 보내는 글은 그대로예요. "이대로 넣은" 글은 이름 줄이 맞을 때만 붙여요.
+  const lines = shown.split("\n");
+  const numbered = result.number !== null;
+  const nameAt = numbered ? 1 : 0;
+  const hasName =
+    Boolean(result.order.name) && lines[nameAt]?.trim() === result.order.name;
+  const titleLines = hasName ? nameAt + 1 : nameAt;
+  const title = lines.slice(0, titleLines).join(" ");
+  const rest = lines.slice(titleLines).join("\n");
+  const body = title ? `\n${rest}` : rest;
 
   return (
     <div
       id={`order-${item.id}`}
-      className={`flex flex-col gap-2 rounded border p-2 ${
-        doubtful ? "border-dashed border-red-600" : "border-gray-400"
-      }`}
+      className={`${doubtful ? CARD_CHECK : CARD} flex flex-col gap-2`}
     >
-      {result.problems.length > 0 && (
-        <p className={doubtful ? "text-red-600" : "text-sm text-gray-500"}>
-          {!doubtful && "이대로 넣었어요: "}
-          {result.problems.join(" · ")}
-        </p>
+      {/* 확인할 주문은 이유와 "확인 필요"를 한 줄에 둬요. */}
+      {doubtful ? (
+        <div className="flex items-start justify-between gap-2">
+          <p className="text-small text-error">{result.problems.join(" · ")}</p>
+          <span className="shrink-0 rounded-md bg-error-bg px-2 py-0.5 text-badge font-semibold text-error">
+            확인 필요
+          </span>
+        </div>
+      ) : (
+        result.problems.length > 0 && (
+          <p className="text-small text-sub">
+            이대로 넣었어요: {result.problems.join(" · ")}
+          </p>
+        )
       )}
 
       {item.editing === undefined ? (
@@ -636,9 +681,10 @@ function OrderCard({
             type="button"
             onClick={() => setOpen(!open)}
             aria-expanded={open}
-            className="flex-1 whitespace-pre-wrap text-left"
+            className="flex-1 whitespace-pre-wrap break-words text-left leading-relaxed"
           >
-            {shown}
+            {title && <span className="text-strong font-bold">{title}</span>}
+            {body}
           </button>
         </div>
       ) : (
@@ -652,15 +698,15 @@ function OrderCard({
           rows={Math.max(5, item.editing.split("\n").length + 1)}
           spellCheck={false}
           autoComplete="off"
-          className="rounded border border-gray-400 p-2"
+          className={`${FIELD} bg-background`}
         />
       )}
 
       {lookup?.status === "loading" && (
-        <p className="text-sm text-gray-500">우편번호 찾는 중…</p>
+        <p className="text-small text-sub">우편번호 찾는 중…</p>
       )}
       {(lookup?.status === "none" || lookup?.status === "multiple") && (
-        <p role="status" className="text-sm text-amber-700">
+        <p role="status" className="text-small text-sub">
           {lookup.status === "none"
             ? "우편번호를 못 찾았어요."
             : "우편번호가 여러 개라 비워 뒀어요."}{" "}
@@ -669,14 +715,14 @@ function OrderCard({
       )}
       {lookup?.status === "error" && (
         <div className="flex items-center justify-between gap-2">
-          <p role="alert" className="text-sm text-amber-700">
+          <p role="alert" className="text-small text-error">
             우편번호 검색에 실패했어요. 없이도 보낼 수 있어요.
           </p>
           <button
             type="button"
             onClick={() => lookUp(result.order.address, true)}
             aria-label={`${label} 우편번호 다시 찾기`}
-            className={`${BUTTON} shrink-0 text-sm`}
+            className={`${CARD_BUTTON} shrink-0`}
           >
             다시 찾기
           </button>
@@ -684,9 +730,9 @@ function OrderCard({
       )}
 
       {open && (
-        <div className="rounded bg-gray-500/10 p-2">
-          <p className="text-sm font-bold">원문</p>
-          <p className="whitespace-pre-wrap text-sm">
+        <div className="border-t border-line-strong pt-2">
+          <p className="text-small font-bold">원문</p>
+          <p className="whitespace-pre-wrap text-small">
             {item.original ||
               (item.fromHistory
                 ? "지난 주문에서 가져왔어요."
@@ -695,7 +741,7 @@ function OrderCard({
         </div>
       )}
 
-      <div className="flex flex-wrap justify-end gap-2">
+      <div className={CARD_ACTIONS}>
         {item.editing !== undefined ? (
           <>
             <button
@@ -703,7 +749,7 @@ function OrderCard({
               onClick={() =>
                 updateItem(item.id, (old) => ({ ...old, editing: undefined }))
               }
-              className={BUTTON}
+              className={CARD_BUTTON}
             >
               취소
             </button>
@@ -711,7 +757,7 @@ function OrderCard({
               type="button"
               onClick={() => saveEdit(item.id)}
               disabled={!item.editing.trim()}
-              className={`${BUTTON} disabled:opacity-50`}
+              className={CARD_BUTTON}
             >
               수정 완료
             </button>
@@ -732,7 +778,7 @@ function OrderCard({
                   }))
                 }
                 aria-label={`${label} 이대로 넣기`}
-                className={BUTTON}
+                className={CARD_BUTTON}
               >
                 이대로 넣기
               </button>
@@ -747,7 +793,7 @@ function OrderCard({
                   }))
                 }
                 aria-label={`${label} 넣기 취소`}
-                className={BUTTON}
+                className={CARD_BUTTON}
               >
                 넣기 취소
               </button>
@@ -765,7 +811,7 @@ function OrderCard({
                 }))
               }
               aria-label={`${label} 수정`}
-              className={BUTTON}
+              className={CARD_BUTTON}
             >
               수정
             </button>
@@ -773,7 +819,7 @@ function OrderCard({
               type="button"
               onClick={() => removeItem(item.id)}
               aria-label={`${label} 삭제`}
-              className={BUTTON}
+              className={CARD_BUTTON}
             >
               삭제
             </button>

@@ -1,26 +1,67 @@
 @import "tailwindcss";
 
+/* docs/design.md의 값. 밝은 화면 하나만 써요. */
 :root {
   --background: #ffffff;
-  --foreground: #171717;
+  --foreground: #001114;
+  --primary: #6554c0;
+  --on-primary: #ffffff;
+  --sub: #5b6366;
+  --surface: #f5f6f7;
+  --line: #e8eaec;
+  --line-strong: #d9dce0;
+  --error: #b42318;
+  --error-bg: #fef3f2;
+  --disabled: #e4e7ec;
+  --disabled-text: #98a2b3;
+
+  --title: 22px;
+  --strong: 17px;
+  --body: 16px;
+  --small: 14px;
+  --badge: 13px;
+  --number: 26px;
+  color-scheme: light;
+}
+
+/* "큰글"을 켜면 글자만 함께 커져요. */
+:root[data-large] {
+  --title: 26px;
+  --strong: 21px;
+  --body: 19px;
+  --small: 16px;
+  --badge: 15px;
+  --number: 32px;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-sub: var(--sub);
+  --color-surface: var(--surface);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-error: var(--error);
+  --color-error-bg: var(--error-bg);
+  --color-disabled: var(--disabled);
+  --color-disabled-text: var(--disabled-text);
+  --text-title: var(--title);
+  --text-strong: var(--strong);
+  --text-small: var(--small);
+  --text-badge: var(--badge);
+  --text-number: var(--number);
+  --font-sans: "SUIT Variable", system-ui, sans-serif;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  font-size: var(--body);
+}
+
+input[type="checkbox"] {
+  accent-color: var(--foreground);
 }

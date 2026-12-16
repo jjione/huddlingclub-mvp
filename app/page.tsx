@@ -1,6 +1,7 @@
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { LargeToggle } from "@/app/large-toggle";
 import { LogoutButton } from "@/app/logout-button";
 import { PasteBoard } from "@/app/paste-board";
 import { ScreenLinks } from "@/app/screen-links";
@@ -8,7 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export default function Home() {
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-col gap-4 p-4">
+    <main className="mx-auto flex w-full max-w-xl flex-col gap-3 px-5 py-4">
       <Suspense fallback={<p>불러오는 중…</p>}>
         <PasteScreen />
       </Suspense>
@@ -26,10 +27,13 @@ async function PasteScreen() {
 
   return (
     <>
-      <ScreenLinks current="/" />
-      <header className="flex items-center justify-between">
-        <h1 className="text-xl font-bold">주문 붙여넣기</h1>
+      <div className="flex items-center justify-between gap-2">
+        <ScreenLinks current="/" />
         <LogoutButton />
+      </div>
+      <header className="flex items-center justify-between gap-2">
+        <h1 className="text-title font-bold">주문 붙여넣기</h1>
+        <LargeToggle />
       </header>
       <PasteBoard />
     </>

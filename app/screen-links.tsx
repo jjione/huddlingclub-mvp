@@ -8,14 +8,22 @@ const SCREENS = [
 // 화면을 오가는 링크
 export function ScreenLinks({ current }: { current: string }) {
   return (
-    <nav aria-label="화면 이동" className="flex gap-4">
+    <nav aria-label="화면 이동" className="flex gap-4 text-small">
       {SCREENS.map(([href, name]) =>
         href === current ? (
-          <span key={href} aria-current="page" className="font-bold">
+          <span
+            key={href}
+            aria-current="page"
+            className="flex min-h-11 items-center font-extrabold"
+          >
             {name}
           </span>
         ) : (
-          <Link key={href} href={href} className="underline">
+          <Link
+            key={href}
+            href={href}
+            className="flex min-h-11 items-center text-sub"
+          >
             {name}
           </Link>
         ),

@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { login } from "@/app/actions";
+import { FIELD, PRIMARY } from "@/app/ui";
 
 export function LoginForm() {
   const [state, formAction, pending] = useActionState(login, {
@@ -19,7 +20,7 @@ export function LoginForm() {
           autoComplete="username"
           defaultValue={state.email}
           required
-          className="rounded border border-gray-400 p-2"
+          className={FIELD}
         />
       </label>
       <label className="flex flex-col gap-1">
@@ -29,18 +30,18 @@ export function LoginForm() {
           type="password"
           autoComplete="current-password"
           required
-          className="rounded border border-gray-400 p-2"
+          className={FIELD}
         />
       </label>
       {state.error && !pending && (
-        <p role="alert" className="text-red-600">
+        <p role="alert" className="text-error">
           {state.error}
         </p>
       )}
       <button
         type="submit"
         disabled={pending}
-        className="rounded bg-foreground p-2 text-background disabled:opacity-50"
+        className={PRIMARY}
       >
         {pending ? "확인 중…" : "로그인"}
       </button>
