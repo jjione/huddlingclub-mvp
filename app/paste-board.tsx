@@ -542,18 +542,18 @@ export function PasteBoard() {
         <div
           role="alertdialog"
           aria-label="보냈는지 확인"
-          className="flex flex-col gap-2 rounded-xl border-2 border-foreground p-4"
+          className="flex flex-col gap-2 rounded-xl border border-foreground p-4"
         >
-          <p className="text-strong font-bold">
-            문자를 보내셨나요?
+          <p className="break-keep font-bold">
+            {pending.copied && "복사했어요. "}기사님께 문자를 보내셨나요?
           </p>
-          {pending.copied && <p>복사했어요.</p>}
           
           <div className="flex gap-2">
             <button
               type="button"
               onClick={notSent}
-              className={`${TEXT_BUTTON} flex-1`}
+              // 회색 바탕으로 "보냈어요"보다 덜 눈에 띄게 해요. 눌리는 버튼이에요.
+              className="min-h-12 flex-1 cursor-pointer rounded-lg bg-disabled px-4 font-bold text-sub"
             >
               안 보냈어요
             </button>
