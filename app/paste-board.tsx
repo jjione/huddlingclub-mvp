@@ -406,7 +406,7 @@ export function PasteBoard() {
           )}
           {editing && (
             <p className="text-red-600">
-              고치는 중인 주문이 있어요. 고치기를 마쳐 주세요.
+              수정 중인 주문이 있어요. 수정을 마쳐 주세요.
             </p>
           )}
           {searching && <p>우편번호를 찾는 중이에요.</p>}
@@ -504,11 +504,11 @@ export function PasteBoard() {
         (confirming ? (
           <div className="flex items-center gap-2">
             <p className="flex-1">
-              정말 모두 지울까요?
+              정말 모두 삭제할까요?
               {pending && " 아직 저장하지 않은 보낸 기록도 사라져요."}
             </p>
             <button type="button" onClick={clearAll} className={BUTTON}>
-              지우기
+              삭제
             </button>
             <button
               type="button"
@@ -524,7 +524,7 @@ export function PasteBoard() {
             onClick={() => setConfirming(true)}
             className={`${BUTTON} self-start`}
           >
-            모두 비우기
+            모두 삭제
           </button>
         ))}
     </div>
@@ -603,7 +603,7 @@ function OrderCard({
             const value = event.target.value;
             updateItem(item.id, (old) => ({ ...old, editing: value }));
           }}
-          aria-label={`${label} 고치는 글`}
+          aria-label={`${label} 수정하는 글`}
           rows={Math.max(5, item.editing.split("\n").length + 1)}
           spellCheck={false}
           autoComplete="off"
@@ -665,7 +665,7 @@ function OrderCard({
               disabled={!item.editing.trim()}
               className={`${BUTTON} disabled:opacity-50`}
             >
-              고치기 완료
+              수정 완료
             </button>
           </>
         ) : (
@@ -716,18 +716,18 @@ function OrderCard({
                       : old.current,
                 }))
               }
-              aria-label={`${label} 고치기`}
+              aria-label={`${label} 수정`}
               className={BUTTON}
             >
-              고치기
+              수정
             </button>
             <button
               type="button"
               onClick={() => removeItem(item.id)}
-              aria-label={`${label} 빼기`}
+              aria-label={`${label} 삭제`}
               className={BUTTON}
             >
-              빼기
+              삭제
             </button>
           </>
         )}

@@ -1,7 +1,8 @@
 "use client";
 
-import { CopyBar, OrderCheckbox, useSelection } from "@/app/copy-bar";
-import { formatOrder, orderLines, type Order } from "@/lib/parse-orders";
+import { CopyBar, useSelection } from "@/app/copy-bar";
+import { HistoryCard } from "@/app/history/history-card";
+import { formatOrder, type Order } from "@/lib/parse-orders";
 import { kgLabel } from "@/lib/totals";
 
 // 하루치 보낸 주문. 체크해서 같은 주문을 다시 복사할 수 있어요.
@@ -32,16 +33,14 @@ export function HistoryList({
       />
       <ul className="flex flex-col gap-2">
         {orders.map(({ id, order }, index) => (
-          <li key={id} className="flex gap-3 rounded border p-3">
-            <OrderCheckbox
-              checked={selection.has(id)}
-              onChange={() => selection.toggle(id)}
-              label={`${index + 1}번째 주문 ${order.name} 선택`}
-            />
-            <p className="whitespace-pre-wrap break-words">
-              {orderLines(order).join("\n") || "(읽은 내용이 없는 주문)"}
-            </p>
-          </li>
+          <HistoryCard
+            key={id}
+            id={id}
+            order={order}
+            label={`${index + 1}번째 주문 ${order.name}`}
+            checked={selection.has(id)}
+            onToggle={() => selection.toggle(id)}
+          />
         ))}
       </ul>
     </section>
