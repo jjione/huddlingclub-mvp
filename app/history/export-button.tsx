@@ -60,7 +60,7 @@ export function ExportButton() {
           "확인 중 · · ·🫐"
         ) : (
           <>
-            파일 내려받기
+            파일 다운
             <DownloadIcon />
           </>
         )}
