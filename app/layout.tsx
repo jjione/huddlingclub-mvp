@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import { LargeText } from "@/app/large-toggle";
 import { OfflineNotice } from "@/app/offline-notice";
 import "./globals.css";
@@ -10,8 +11,13 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko" className="h-full antialiased">
+    // data-large는 화면을 그리기 전에 스크립트가 붙이므로 서버 글과 달라도 괜찮아요.
+    <html lang="ko" className="h-full antialiased" suppressHydrationWarning>
       <body className="min-h-full flex flex-col">
+        {/* 저장된 "큰글"을 첫 화면부터 적용해요. 늦으면 작은 글자가 잠깐 보였다가 커져요. */}
+        <Script id="large-text" strategy="beforeInteractive">
+          {'try{if(localStorage.getItem("large-text")==="1")document.documentElement.setAttribute("data-large","")}catch(e){}'}
+        </Script>
         <link
           rel="stylesheet"
           precedence="default"
