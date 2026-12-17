@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PRIMARY } from "@/app/ui";
 
 // 보낸 뒤의 확인. 답하기 전에는 뒤 화면을 어둡게 덮고 누를 수 없게 해요.
@@ -17,6 +17,14 @@ export function SendConfirm({
   onNotSent: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  // 복사했다는 알림은 상자 위에 잠깐만 보여 줘요.
+  const [toast, setToast] = useState(copied);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(false), 2500);
+    return () => clearTimeout(timer);
+  }, [toast]);
 
   function open() {
     const dialog = ref.current;
@@ -38,11 +46,20 @@ export function SendConfirm({
       // Esc 키로는 닫지 않아요. 두 버튼 중 하나로 답해야 해요.
       onCancel={(event) => event.preventDefault()}
       onClose={open}
-      className="mx-auto mb-6 mt-auto w-[calc(100%-40px)] max-w-xl flex-col gap-2 rounded-xl bg-background p-4 text-foreground outline-none backdrop:bg-[rgb(0_17_20/0.4)] open:flex"
+      className="mx-auto mb-6 mt-auto w-[calc(100%-40px)] max-w-xl flex-col gap-2 rounded-xl bg-background p-4 text-foreground outline-none backdrop:bg-[rgb(0_17_20/0.4)] open:flex overflow-visible"
     >
-      <p className="break-keep font-bold">
-        {copied && "복사했어요. "}기사님께 문자를 보내셨나요?
+      {/* 상자 안에 둬야 어두운 배경 위에서도 보여요. */}
+      <p
+        role="status"
+        className={
+          toast
+            ? "absolute bottom-full left-1/2 mb-3 w-max max-w-full -translate-x-1/2 rounded-lg bg-foreground px-4 py-3 text-background"
+            : "sr-only"
+        }
+      >
+        {toast && "복사했어요."}
       </p>
+      <p className="break-keep font-bold">기사님께 문자를 보내셨나요?</p>
       <p className="text-small text-sub">
         {names.length}건 · {who}
       </p>
