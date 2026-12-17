@@ -43,7 +43,7 @@ export function LoginForm() {
         disabled={pending}
         className={PRIMARY}
       >
-        {pending ? "확인 중 · · ·🫐" : "로그인"}
+        {pending ? "로그인 중 · · ·🫐" : "로그인"}
       </button>
     </form>
   );
