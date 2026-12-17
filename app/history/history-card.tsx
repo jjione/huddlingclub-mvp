@@ -45,6 +45,8 @@ export function HistoryCard({
   const [editing, setEditing] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
   const [failed, setFailed] = useState("");
+  // 삭제를 누르면 바로 사라진 것처럼 보여 줘요. 실패하면 다시 나타나요.
+  const [gone, setGone] = useState(false);
   const [pending, startTransition] = useTransition();
   // 펼쳤을 때는 이름과 무게 줄을 빼고 보여 줘요 (둘 다 윗줄에 있어요).
   const details = orderLines({ ...order, name: "", weight: "" });
@@ -56,8 +58,10 @@ export function HistoryCard({
     job: () => Promise<{ ok: boolean }>,
     done: string,
     message: string,
+    hide = false,
   ) {
     setFailed("");
+    if (hide) setGone(true);
     startTransition(async () => {
       try {
         if ((await job()).ok) {
@@ -68,6 +72,7 @@ export function HistoryCard({
       } catch {
         // 인터넷이 끊긴 경우 등
       }
+      setGone(false);
       setFailed(message);
     });
   }
@@ -84,6 +89,8 @@ export function HistoryCard({
     }
     return updateSentOrder(id, text, postcode);
   }
+
+  if (gone) return null;
 
   return (
     <li className="flex flex-col gap-2 rounded-xl border border-line-strong px-4 py-2">
@@ -203,11 +210,12 @@ export function HistoryCard({
                   () => deleteSentOrder(id),
                   "삭제했어요.",
                   "삭제하지 못했어요. 잠시 후 다시 시도해 주세요.",
+                  true,
                 )
               }
               className={`${CARD_BUTTON} font-semibold text-error`}
             >
-              {pending ? "삭제 중…" : "삭제"}
+              삭제
             </button>
           </>
         ) : (

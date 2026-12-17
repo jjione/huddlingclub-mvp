@@ -4,7 +4,7 @@
 
 begin;
 
--- 보낸 주문의 정리된 데이터 (약 2년 보관). 읽지 못한 칸은 비워 둬요.
+-- 보낸 주문의 정리된 데이터 (약 5년 보관). 읽지 못한 칸은 비워 둬요.
 create table public.sent_orders (
   id uuid primary key,
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
