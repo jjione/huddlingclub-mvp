@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { DayNav } from "@/app/day-nav";
 import { HistoryList } from "@/app/history/day-orders";
+import { ExportButton } from "@/app/history/export-button";
 import {
   ListLoading,
   LoadFailed,
@@ -35,7 +36,10 @@ export default function HistoryPage({
 }) {
   return (
     <main className="mx-auto flex w-full max-w-xl flex-col gap-3 px-5 py-4">
-      <ScreenLinks current="/history" />
+      <div className="flex items-center justify-between gap-2">
+        <ScreenLinks current="/history" />
+        <ExportButton />
+      </div>
       <header className="flex items-center justify-between gap-2">
         <h1 className="text-title font-bold">보낸 기록</h1>
         <LargeToggle />
