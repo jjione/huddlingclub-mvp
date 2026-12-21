@@ -4,7 +4,7 @@ import { ReloadIcon } from "@/app/reload-icon";
 
 export function TotalsLoading() {
   return (
-    <div className="flex min-h-20 items-center justify-center rounded-xl border border-line-strong px-4 py-3">
+    <div className="flex min-h-20 items-center justify-center rounded-xl bg-surface px-4 py-3">
       <p className="text-small text-sub">합계를 확인 중 · · ·🫐</p>
     </div>
   );

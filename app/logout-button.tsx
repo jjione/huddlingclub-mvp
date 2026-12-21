@@ -7,7 +7,7 @@ import { clearDraft, getDraft } from "@/lib/draft-store";
 
 // 로그아웃할 때 휴대폰에 임시 저장한 주문도 함께 지워요.
 // 아직 저장하지 않은 보낸 기록이 있으면 먼저 물어봐요. 없으면 묻지 않아요.
-export function LogoutButton() {
+export function LogoutButton({ className = "" }: { className?: string }) {
   // 물어보는 중이면 저장 안 한 기록의 건수
   const [unsaved, setUnsaved] = useState(0);
 
@@ -27,7 +27,7 @@ export function LogoutButton() {
       <button
         type="submit"
         disabled={unsaved > 0}
-        className={`${TEXT_BUTTON} text-small text-sub`}
+        className={className || `${TEXT_BUTTON} text-small text-sub`}
       >
         로그아웃
       </button>

@@ -36,8 +36,15 @@ export async function proxy(request: NextRequest) {
   // 폼 전송(POST)은 서버 액션이 직접 처리해요.
   if (request.method !== "GET") return response;
 
+  // 로그인하지 않은 방문자가 "/"를 열면 주소는 그대로 두고 소개 화면(/welcome)을 보여 줘요.
+  if (!loggedIn && pathname === "/") {
+    const rewrite = NextResponse.rewrite(new URL("/welcome", request.url));
+    response.cookies.getAll().forEach((cookie) => rewrite.cookies.set(cookie));
+    return rewrite;
+  }
+
   const target =
-    !loggedIn && ["/", "/history"].includes(pathname)
+    !loggedIn && ["/history", "/settings"].includes(pathname)
       ? "/login"
       : loggedIn && pathname === "/login"
         ? "/"
@@ -51,5 +58,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/login", "/history"],
+  matcher: ["/", "/login", "/history", "/settings"],
 };

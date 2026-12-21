@@ -5,6 +5,8 @@ import { OfflineNotice } from "@/app/offline-notice";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  // 링크를 공유할 때 미리보기 이미지 주소의 기준이에요.
+  metadataBase: new URL("https://huddlingclub-mvp.vercel.app"),
   title: "택배 주문 전달",
   description: "받은 주문 문자를 정리해 택배기사에게 보내요.",
 };

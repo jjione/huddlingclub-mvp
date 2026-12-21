@@ -63,15 +63,11 @@ export function LargeToggle() {
       onClick={() => write(!large)}
       className="flex min-h-11 shrink-0 cursor-pointer items-center"
     >
-      {/* "큰글" 글자가 토글 안에 있어요. 켜면 손잡이가 오른쪽으로 가요. */}
+      {/* 글자만 있는 알약. 켜면 검정으로 채워져요. */}
       <span
-        className={`flex h-8 w-20 items-center justify-between gap-1 rounded-full p-0.5 text-badge font-semibold transition-colors ${large ? "bg-primary text-on-primary" : "flex-row-reverse bg-line-strong"}`}
+        className={`flex h-8 w-14 items-center justify-center rounded-full border text-badge font-semibold transition-colors ${large ? "border-foreground bg-foreground text-background" : "border-line-strong"}`}
       >
-        <span className="flex-1 text-center">큰글</span>
-        <span
-          aria-hidden="true"
-          className="size-7 shrink-0 rounded-full bg-background shadow"
-        />
+        큰글
       </span>
     </button>
   );

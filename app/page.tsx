@@ -1,10 +1,10 @@
 import { io } from "next/cache";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { LargeToggle } from "@/app/large-toggle";
-import { LogoutButton } from "@/app/logout-button";
 import { PasteBoard } from "@/app/paste-board";
-import { ScreenLinks } from "@/app/screen-links";
+import { TabBar } from "@/app/tab-bar";
 import { createClient } from "@/lib/supabase/server";
 
 export default function Home() {
@@ -13,6 +13,7 @@ export default function Home() {
       <Suspense fallback={<PasteLoading />}>
         <PasteScreen />
       </Suspense>
+      <TabBar current="parcel" />
     </main>
   );
 }
@@ -21,13 +22,17 @@ export default function Home() {
 function PasteLoading() {
   return (
     <>
-      <div className="flex items-center justify-between gap-2">
-        <ScreenLinks current="/" />
-        <LogoutButton />
-      </div>
       <header className="flex items-center justify-between gap-2">
         <h1 className="text-title font-bold">주문 붙여넣기</h1>
-        <LargeToggle />
+        <span className="flex items-center gap-3">
+          <Link
+            href="/history"
+            className="flex min-h-11 items-center text-small text-sub"
+          >
+            보낸 기록 ›
+          </Link>
+          <LargeToggle />
+        </span>
       </header>
       <p className="text-center text-small text-sub">확인 중 · · ·🫐</p>
     </>
@@ -44,13 +49,17 @@ async function PasteScreen() {
 
   return (
     <>
-      <div className="flex items-center justify-between gap-2">
-        <ScreenLinks current="/" />
-        <LogoutButton />
-      </div>
       <header className="flex items-center justify-between gap-2">
         <h1 className="text-title font-bold">주문 붙여넣기</h1>
-        <LargeToggle />
+        <span className="flex items-center gap-3">
+          <Link
+            href="/history"
+            className="flex min-h-11 items-center text-small text-sub"
+          >
+            보낸 기록 ›
+          </Link>
+          <LargeToggle />
+        </span>
       </header>
       <PasteBoard />
     </>

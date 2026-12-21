@@ -24,11 +24,32 @@ export function Toast({
       role="status"
       className={
         message
-          ? `fixed bottom-6 left-1/2 z-10 w-max max-w-[calc(100%-40px)] -translate-x-1/2 rounded-lg px-4 py-3 ${error ? "bg-error-bg text-error" : "bg-foreground text-background"}`
+          ? `fixed inset-x-5 bottom-[76px] z-10 mx-auto flex max-w-xl items-center gap-3 rounded-xl px-5 py-4 font-bold ${error ? "bg-error-bg text-error" : "bg-foreground text-background"}`
           : "sr-only"
       }
     >
+      {message && !error && <CheckIcon />}
       {message}
     </p>
+  );
+}
+
+// 끝난 일을 알리는 토스트 앞의 체크 표시
+export function CheckIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="20"
+      height="20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="shrink-0"
+    >
+      <path d="M5 12.5 10 17.5 19 7.5" />
+    </svg>
   );
 }

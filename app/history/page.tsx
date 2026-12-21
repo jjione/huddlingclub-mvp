@@ -1,4 +1,5 @@
 import { io } from "next/cache";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { DayNav } from "@/app/day-nav";
@@ -10,7 +11,7 @@ import {
   TotalsLoading,
 } from "@/app/history/states";
 import { LargeToggle } from "@/app/large-toggle";
-import { ScreenLinks } from "@/app/screen-links";
+import { TabBar } from "@/app/tab-bar";
 import { monthOf, readDay, shiftDay, todayInKorea } from "@/lib/days";
 import { formatPhone, formatWeight } from "@/lib/parse-orders";
 import { readAll } from "@/lib/read-all";
@@ -36,17 +37,27 @@ export default function HistoryPage({
 }) {
   return (
     <main className="mx-auto flex w-full max-w-xl flex-col gap-3 px-5 py-4">
-      <div className="flex items-center justify-between gap-2">
-        <ScreenLinks current="/history" />
-        <ExportButton />
-      </div>
       <header className="flex items-center justify-between gap-2">
-        <h1 className="text-title font-bold">보낸 기록</h1>
-        <LargeToggle />
+        <div className="flex items-center">
+          {/* 택배(붙여넣기) 화면으로 돌아가요. */}
+          <Link
+            href="/"
+            aria-label="주문 붙여넣기로 돌아가기"
+            className="-ml-2 flex size-11 items-center justify-center text-2xl"
+          >
+            ‹
+          </Link>
+          <h1 className="text-title font-bold">보낸 기록</h1>
+        </div>
+        <span className="flex items-center gap-3">
+          <ExportButton />
+          <LargeToggle />
+        </span>
       </header>
       <Suspense fallback={<ListLoading />}>
         <History searchParams={searchParams} />
       </Suspense>
+      <TabBar current="parcel" />
     </main>
   );
 }
@@ -110,7 +121,7 @@ async function MonthTotals({ day }: { day: string }) {
   ];
 
   return (
-    <div className="rounded-xl border border-line-strong px-4 py-3">
+    <div className="rounded-xl bg-surface px-4 py-3">
       <div className="grid grid-cols-[auto_1fr] gap-6">
         {[
           [`${label} 택배`, String(parcel.count), "건"],

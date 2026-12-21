@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { CheckIcon } from "@/app/toast";
 import { PRIMARY } from "@/app/ui";
 
 // 보낸 뒤의 확인. 답하기 전에는 뒤 화면을 어둡게 덮고 누를 수 없게 해요.
@@ -53,11 +54,16 @@ export function SendConfirm({
         role="status"
         className={
           toast
-            ? "absolute bottom-full left-1/2 mb-3 w-max max-w-full -translate-x-1/2 rounded-lg bg-foreground px-4 py-3 text-background"
+            ? "absolute inset-x-0 bottom-full mb-3 flex items-center gap-3 rounded-xl bg-foreground px-5 py-4 font-bold text-background"
             : "sr-only"
         }
       >
-        {toast && "복사했어요."}
+        {toast && (
+          <>
+            <CheckIcon />
+            주소를 복사했어요.
+          </>
+        )}
       </p>
       <p className="break-keep font-bold">기사님께 문자를 보내셨나요?</p>
       <p className="text-small text-sub">

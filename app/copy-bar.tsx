@@ -71,6 +71,8 @@ export function CopyBar({
   extra?: React.ReactNode;
 }) {
   const [toast, setToast] = useState("");
+  // 복사하지 못했을 때는 실패 모양으로 보여 줘요.
+  const [failed, setFailed] = useState(false);
 
   const clearToast = useCallback(() => setToast(""), []);
 
@@ -81,8 +83,10 @@ export function CopyBar({
     );
     try {
       await navigator.clipboard.writeText(text);
-      setToast("복사했어요.");
+      setFailed(false);
+      setToast("주소를 복사했어요.");
     } catch {
+      setFailed(true);
       setToast("복사하지 못했어요.");
     }
   }
@@ -109,7 +113,7 @@ export function CopyBar({
       >
         {count}건 복사
       </button>
-      <Toast message={toast} onDone={clearToast} />
+      <Toast error={failed} message={toast} onDone={clearToast} />
     </div>
   );
 }
