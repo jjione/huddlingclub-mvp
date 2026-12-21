@@ -60,7 +60,7 @@ const NOT_NAMES = new Set(["주문", "문앞", "경비실", "빨리", "오늘", 
 
 function isName(text: string) {
   return (
-    /^[가-힣]{2,4}$/.test(text) &&
+    /^[가-힣]{2,5}$/.test(text) &&
     SURNAMES.includes(text[0]) &&
     !NOT_NAMES.has(text)
   );
@@ -216,7 +216,8 @@ export function analyze(block: string): Analysis {
   if (postcodes.length > 1) problems.push("우편번호가 2개 이상이에요.");
   if (senders.length > 1) problems.push("보내는 사람이 2명 이상이에요.");
   if (unknown.length > 0) {
-    problems.push(`알 수 없는 글이 있어요: “${unknown.join("”, “")}”.`);
+    // 어떤 글인지는 카드에 그대로 보이므로 다시 적지 않아요.
+    problems.push("알 수 없는 글이 있어요.");
   }
   if (phones.length > 1 && (names.length > 1 || addresses.length > 1)) {
     problems.push("여러 건이면 한 줄씩 띄워주세요.");
@@ -302,6 +303,11 @@ export function orderKey({ phone, address, weight }: Order) {
 
 // 목록 전체를 판정해요. 같은 주문(전화·주소·무게)은 뒤의 것을 빼고 알려요 (D11).
 // 애매한 주문은 "이대로 넣기"를 눌러야 들어가요 (D7).
+// 카드 위에 보여 줄 한 줄. 문제가 하나면 그대로, 둘 이상이면 짧게 합쳐요.
+export function problemNote(problems: string[]) {
+  return problems.length > 1 ? "주문을 다시 확인해 주세요." : (problems[0] ?? "");
+}
+
 export function judgeOrders(entries: Entry[]): Judged[] {
   const seen = new Map<string, number>();
   let count = 0;

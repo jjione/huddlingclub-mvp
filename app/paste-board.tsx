@@ -40,6 +40,7 @@ import {
   judgeOrders,
   orderKey,
   orderLines,
+  problemNote,
   splitBlocks,
   toOrderText,
   type Judged,
@@ -672,21 +673,12 @@ function OrderCard({
       {/* 확인할 주문은 이유와 "확인 필요"를 한 줄에 둬요. */}
       {doubtful ? (
         <div className="flex items-start justify-between gap-2">
-          <p className="text-small text-error">{result.problems.join(" ")}</p>
+          <p className="text-small text-error">{problemNote(result.problems)}</p>
           <span className="shrink-0 rounded-md bg-error-bg px-2 py-0.5 text-badge font-semibold text-error">
             확인 필요
           </span>
         </div>
-      ) : (
-        result.problems.length > 0 && (
-          <p className="text-small text-sub">
-            {/* 넣은 뒤에는 "입력해 주세요"라는 말을 다시 하지 않아요. */}
-            {["이대로 넣었어요.", ...result.problems.filter(
-              (problem) => !problem.endsWith("입력해 주세요."),
-            )].join(" ")}
-          </p>
-        )
-      )}
+      ) : null}
 
       {item.editing === undefined ? (
         <div className="flex gap-3">
@@ -790,21 +782,6 @@ function OrderCard({
                 className={CARD_BUTTON}
               >
                 이대로 넣기
-              </button>
-            )}
-            {!doubtful && result.problems.length > 0 && (
-              <button
-                type="button"
-                onClick={() =>
-                  updateItem(item.id, (old) => ({
-                    ...old,
-                    accepted: undefined,
-                  }))
-                }
-                aria-label={`${label} 넣기 취소`}
-                className={CARD_BUTTON}
-              >
-                넣기 취소
               </button>
             )}
             <button
