@@ -38,10 +38,8 @@ function Screen({
 // 화면 제목 줄: 제목 + 오른쪽에 글자 버튼과 "큰글" 알약
 function Header({
   history = false,
-  tap,
 }: {
   history?: boolean;
-  tap?: ReactNode;
 }) {
   return (
     <div className="flex h-11 items-center justify-between">
@@ -52,7 +50,6 @@ function Header({
       <span className="flex items-center gap-3 text-[14px] text-sub">
         <span className="relative">
           {history ? "파일 다운 ⤓" : "보낸 기록 ›"}
-          {tap}
         </span>
         <span className="flex h-8 w-14 items-center justify-center rounded-full border border-line-strong text-[13px] font-semibold text-foreground">
           큰글
@@ -63,53 +60,79 @@ function Header({
 }
 
 function Checkbox() {
-  return <span className="size-[18px] shrink-0 rounded border-2 border-sub" />;
+  return <span className="block size-[18px] shrink-0 rounded border-2 border-sub" />;
 }
 
-function Tap({ name, left, top }: { name: string; left: string; top: string }) {
+// 작은 검정 마우스 커서. 움직임은 mockup.module.css에 있어요.
+function Cursor({ name }: { name: string }) {
   return (
-    <span
-      className={`${A} ${s.tap} ${name}`}
-      style={{ left, top }}
-    />
+    <svg
+      viewBox="0 0 26 34"
+      className={`${A} ${s.cursor} ${name}`}
+    >
+      <path
+        d="M2 2v26l7-6.5 4.5 10 4.5-2-4.5-9.5H22z"
+        fill="#001114"
+        stroke="#fff"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }
 
-const ACTION = "relative px-1";
+// 카드 안 글자 버튼 (실제 화면과 같이 카드 맨 아래 오른쪽 줄에 둬요)
+const ACTION = "relative flex min-h-10 items-center px-1";
+const ACTIONS = "-mb-2 flex justify-end gap-2 text-sub";
 
-// 주문 한 건. 이름 줄 오른쪽에 글자 버튼이 있어요.
+// 주문 한 건. 실제 화면처럼 이름·내용 아래에 글자 버튼 줄이 있어요.
 function Card({
   no,
   name,
   lines,
+  reason,
   actions,
   className = "",
 }: {
   no: number;
   name: string;
   lines: string;
+  // 확인이 필요한 주문의 빨간 안내 줄 (있으면 옅은 회색 면 카드)
+  reason?: string;
   actions?: ReactNode;
   className?: string;
 }) {
   return (
     <div
-      className={`flex flex-col rounded-xl border border-line-strong px-4 py-3 text-[14px] leading-5 ${className}`}
+      className={`flex flex-col gap-2 rounded-xl border p-4 text-[14px] leading-5 ${reason ? "border-line bg-surface" : "border-line-strong"} ${className}`}
     >
-      <div className="flex items-center gap-2">
-        <Checkbox />
-        <b className="text-[16px] font-bold leading-6">
-          {no}. {name}
-        </b>
-        <span className="ml-auto flex gap-2 text-sub">
-          {actions ?? (
-            <>
-              <span className={ACTION}>수정</span>
-              <span className={ACTION}>삭제</span>
-            </>
-          )}
+      {reason && (
+        <div className="flex items-start justify-between gap-2">
+          <p className="text-error">{reason}</p>
+          <span className="shrink-0 rounded-md bg-error-bg px-2 py-0.5 text-[13px] font-semibold leading-4 text-error">
+            확인 필요
+          </span>
+        </div>
+      )}
+      <div className="flex gap-3">
+        <span className="mt-0.5 shrink-0">
+          <Checkbox />
         </span>
+        <p>
+          <b className="block text-[16px] font-bold leading-6">
+            {no}. {name}
+          </b>
+          <span className="block whitespace-pre-line">{lines}</span>
+        </p>
       </div>
-      <p className="whitespace-pre-line pl-[26px]">{lines}</p>
+      <div className={ACTIONS}>
+        {actions ?? (
+          <>
+            <span className={ACTION}>수정</span>
+            <span className={ACTION}>삭제</span>
+          </>
+        )}
+      </div>
     </div>
   );
 }
@@ -144,7 +167,7 @@ export function PasteScene() {
           <span
             className={`${A} ${s.aPasted} absolute inset-x-3 top-3 text-foreground`}
           >
-            {"김하나 010-0000-1234 서울 중구 세종대로 110 2kg"}
+            {"서울 중구 세종대로 110 김하나 2키로 010 0000 1234"}
           </span>
         </Textarea>
         <div className="relative">
@@ -153,7 +176,6 @@ export function PasteScene() {
           >
             추가하기
           </div>
-          <Tap name={s.aTap} left="64%" top="58%" />
         </div>
         <div className={`${A} ${s.aList} flex flex-col gap-2`}>
           <p className="text-[14px] font-bold">12/21 택배 총 1건</p>
@@ -163,6 +185,7 @@ export function PasteScene() {
           </div>
         </div>
       </Screen>
+      <Cursor name={s.aCursor} />
     </Canvas>
   );
 }
@@ -173,6 +196,10 @@ export function ConfirmScene() {
     <Canvas>
       <Screen>
         <Header />
+        <Textarea height="64px">{PLACEHOLDER}</Textarea>
+        <div className={`${sendBase} bg-disabled text-disabled-text`}>
+          추가하기
+        </div>
         <div className={`${A} ${s.bBanner} shrink-0`}>
           <p className="rounded-xl bg-error-bg px-4 py-3 text-[14px] font-semibold text-error">
             확인이 필요한 주문이 1건 있어요.
@@ -182,49 +209,37 @@ export function ConfirmScene() {
 
         <div className={`${A} ${s.bBox} relative shrink-0`}>
           {/* 확인이 필요한 주문 */}
-          <div
-            className={`${A} ${s.bS1} absolute inset-x-0 top-0 flex flex-col rounded-xl border border-line bg-surface px-4 py-3 text-[14px] leading-5`}
-          >
-            <div className="flex items-start justify-between gap-2">
-              <p className="text-error">주소에 “호”를 입력해 주세요.</p>
-              <span className="shrink-0 rounded-md bg-error-bg px-2 py-0.5 text-[13px] font-semibold leading-4 text-error">
-                확인 필요
-              </span>
-            </div>
-            <div className="mt-1 flex items-center gap-2">
-              <Checkbox />
-              <b className="text-[16px] font-bold leading-6">1. 박다섯</b>
-              <span className="ml-auto flex gap-2 text-sub">
+          <Card
+            className={`${A} ${s.bS1} absolute inset-x-0 top-0`}
+            no={1}
+            name="김하나"
+            reason="주소에 “호”를 입력해 주세요."
+            lines={"010-0000-9012\n서울 성동구 왕십리로 222 101동\n1kg"}
+            actions={
+              <>
                 <span className={ACTION}>이대로 넣기</span>
-                <span className={ACTION}>
-                  수정
-                  <Tap name={s.bTap1} left="50%" top="50%" />
-                </span>
+                <span className={ACTION}>수정</span>
                 <span className={ACTION}>삭제</span>
-              </span>
-            </div>
-            <p className="pl-[26px]">
-              {"010-0000-9012\n서울 성동구 왕십리로 222 101동\n1kg"}
-            </p>
-          </div>
+              </>
+            }
+          />
 
           {/* 수정하는 중 */}
           <div
-            className={`${A} ${s.bS2} absolute inset-x-0 top-0 flex flex-col gap-2 rounded-xl border border-line-strong px-4 py-3 text-[14px] leading-5`}
+            className={`${A} ${s.bS2} absolute inset-x-0 top-0 flex flex-col gap-2 rounded-xl border border-line-strong p-4 text-[14px] leading-5`}
           >
             <div className="relative h-[104px] whitespace-pre-line rounded-lg border border-line-strong p-3 leading-5">
               <span className={`${A} ${s.bTextOld} absolute inset-x-3 top-3`}>
-                {"박다섯\n010-0000-9012\n서울 성동구 왕십리로 222 101동\n1kg"}
+                {"김하나\n010-0000-9012\n서울 성동구 왕십리로 222 101동\n1kg"}
               </span>
               <span className={`${A} ${s.bTextNew} absolute inset-x-3 top-3`}>
-                {"박다섯\n010-0000-9012\n서울 성동구 왕십리로 222 101동 502호\n1kg"}
+                {"김하나\n010-0000-9012\n서울 성동구 왕십리로 222 101동 502호\n1kg"}
               </span>
             </div>
-            <div className="flex justify-end gap-3 text-sub">
+            <div className={ACTIONS}>
               <span className={ACTION}>취소</span>
               <span className={`${ACTION} font-semibold text-foreground`}>
                 수정 완료
-                <Tap name={s.bTap2} left="50%" top="50%" />
               </span>
             </div>
           </div>
@@ -233,7 +248,7 @@ export function ConfirmScene() {
           <div className={`${A} ${s.bS3} absolute inset-x-0 top-0`}>
             <Card
               no={1}
-              name="박다섯"
+              name="김하나"
               lines={"010-0000-9012\n(04769) 서울 성동구 왕십리로 222 101동 502호\n1kg"}
             />
           </div>
@@ -252,6 +267,7 @@ export function ConfirmScene() {
           </div>
         </div>
       </Screen>
+      <Cursor name={s.bCursor} />
     </Canvas>
   );
 }
@@ -333,7 +349,6 @@ function History() {
             <span>삭제</span>
           </p>
         </div>
-        <Tap name={s.cTap3} left="45%" top="22px" />
       </Row>
     </Screen>
   );
@@ -344,7 +359,7 @@ export function SendScene() {
   return (
     <Canvas>
       <Screen className={`${A} ${s.cList}`}>
-        <Header tap={<Tap name={s.cTap4} left="45%" top="50%" />} />
+        <Header />
         <Textarea height="64px">{PLACEHOLDER}</Textarea>
         <div className={`${sendBase} bg-disabled text-disabled-text`}>
           추가하기
@@ -357,7 +372,6 @@ export function SendScene() {
           >
             1건 보내기
           </div>
-          <Tap name={s.cTap} left="62%" top="58%" />
         </div>
       </Screen>
 
@@ -399,10 +413,10 @@ export function SendScene() {
             <span className={`${sendBase} bg-primary text-on-primary`}>
               보냈어요
             </span>
-            <Tap name={s.cTap2} left="62%" top="58%" />
           </span>
         </div>
       </div>
+      <Cursor name={s.cCursor} />
     </Canvas>
   );
 }

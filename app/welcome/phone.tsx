@@ -8,7 +8,14 @@ export const SCREEN_WIDTH = 390;
 export const SCREEN_HEIGHT = 610;
 const SCALE = 248 / SCREEN_WIDTH;
 
-export function Phone({ children }: { children: ReactNode }) {
+export function Phone({
+  children,
+  cycle,
+}: {
+  children: ReactNode;
+  // 한 바퀴 시간. 동작이 많은 장면만 조금 길게 줘요.
+  cycle?: string;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const [playing, setPlaying] = useState(false);
 
@@ -30,6 +37,7 @@ export function Phone({ children }: { children: ReactNode }) {
       ref={box}
       aria-hidden="true"
       data-playing={playing}
+      style={cycle ? ({ "--cycle": cycle } as React.CSSProperties) : undefined}
       className={`${styles.stage} h-[391px] w-[254px] select-none overflow-hidden`}
     >
       <div className="h-[560px] w-[254px] rounded-[32px] bg-foreground p-[3px]">

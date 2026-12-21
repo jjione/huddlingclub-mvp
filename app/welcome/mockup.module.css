@@ -5,23 +5,24 @@
   --cycle: 6s;
 }
 
-/* 누르는 곳을 알려 주는 동그라미. 움직임이 없으면 보이지 않아요. */
-.tap {
+/* 마우스 커서. 화살표 끝이 (0, 0)이고 translate로 옮겨요. 움직임이 없으면 보이지 않아요. */
+.cursor {
   position: absolute;
-  width: 36px;
-  height: 36px;
-  border-radius: 9999px;
-  border: 2px solid rgb(0 17 20 / 0.3);
-  background: rgb(0 17 20 / 0.12);
+  left: 0;
+  top: 0;
+  z-index: 30;
+  width: 26px;
+  height: 34px;
   opacity: 0;
-  transform: translate(-50%, -50%) scale(0.6);
+  transform-origin: 0 0;
   pointer-events: none;
+  filter: drop-shadow(0 1px 1.5px rgb(0 17 20 / 0.35));
 }
 
 /* 멈춘 화면 한 장(움직임 줄이기)일 때의 모양은 각 장면의 결과 화면이에요.
    아래 기본 값이 결과 화면이고, 움직임이 허용될 때만 keyframes가 시작 화면부터 돌려요. */
 .stage .bBanner { max-height: 0; opacity: 0; overflow: hidden; }
-.stage .bBox { height: 110px; }
+.stage .bBox { height: 158px; }
 .stage .bS1,
 .stage .bS2 { opacity: 0; }
 .stage .bS3 { opacity: 1; }
@@ -52,8 +53,10 @@
   .aPlaceholder { animation-name: aPlaceholder; }
   .aPasted { animation-name: aPasted; }
   .aAdd { animation-name: aAdd; }
-  .aTap { animation-name: aTap; }
   .aList { animation-name: aList; }
+  .aCursor { animation-name: aCursor; }
+  .bCursor { animation-name: bCursor; }
+  .cCursor { animation-name: cCursor; }
 
   .bBanner { animation-name: bBanner; }
   .bBox { animation-name: bBox; }
@@ -64,21 +67,15 @@
   .bTextNew { animation-name: bTextNew; }
   .bSendOff { animation-name: bSendOff; }
   .bSendOn { animation-name: bSendOn; }
-  .bTap1 { animation-name: bTap1; }
-  .bTap2 { animation-name: bTap2; }
 
-  .cTap { animation-name: cTap; }
   .cSend { animation-name: cSend; }
   .cDim { animation-name: cDim; }
   .cBox { animation-name: cBox; }
   .cToast { animation-name: cToast; }
-  .cTap2 { animation-name: cTap2; }
   .cList { animation-name: cList; }
   .cHist { animation-name: cHist; }
   .cDetail { animation-name: cDetail; }
   .cArea { animation-name: cArea; }
-  .cTap3 { animation-name: cTap3; }
-  .cTap4 { animation-name: cTap4; }
 }
 
 /* ① 붙여넣기 → 추가하기 → 주문 2건 */
@@ -99,11 +96,6 @@
   36%, 40% { background-color: var(--primary); color: var(--on-primary); transform: none; }
   44%, 100% { background-color: var(--disabled); color: var(--disabled-text); transform: none; }
 }
-@keyframes aTap {
-  0%, 28% { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
-  30% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-  36%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.5); }
-}
 @keyframes aList {
   0%, 40% { opacity: 0; transform: translateY(8px); }
   45%, 90% { opacity: 1; transform: none; }
@@ -117,10 +109,10 @@
   98%, 100% { max-height: 44px; opacity: 1; }
 }
 @keyframes bBox {
-  0%, 17% { height: 134px; }
-  21%, 48% { height: 172px; }
-  54%, 92% { height: 110px; }
-  98%, 100% { height: 134px; }
+  0%, 17% { height: 188px; }
+  21%, 48% { height: 178px; }
+  54%, 92% { height: 158px; }
+  98%, 100% { height: 188px; }
 }
 @keyframes bS1 {
   0%, 17% { opacity: 1; }
@@ -157,23 +149,7 @@
   54%, 92% { opacity: 1; }
   98%, 100% { opacity: 0; }
 }
-@keyframes bTap1 {
-  0%, 11% { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
-  14% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-  19%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.5); }
-}
-@keyframes bTap2 {
-  0%, 41% { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
-  44% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-  50%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.5); }
-}
-
 /* ③ 보내기 → 보냈어요 → 보낸 기록 → 주문을 누르면 주소 전체 */
-@keyframes cTap {
-  0%, 5% { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
-  8% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-  14%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.5); }
-}
 @keyframes cSend {
   0%, 9% { transform: none; }
   11% { transform: scale(0.96); }
@@ -194,37 +170,68 @@
   17%, 28% { opacity: 1; transform: none; }
   32%, 100% { opacity: 0; transform: none; }
 }
-@keyframes cTap2 {
-  0%, 24% { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
-  27% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-  33%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.5); }
+/* 마우스 커서: 움직이고(옮기기) → 누르고(작아졌다 돌아옴) → 결과 */
+@keyframes aCursor {
+  0% { opacity: 0; transform: translate(300px, 420px) scale(1); }
+  8% { opacity: 1; transform: translate(300px, 420px) scale(1); }
+  26%, 30% { opacity: 1; transform: translate(205px, 262px) scale(1); }
+  33% { opacity: 1; transform: translate(205px, 262px) scale(0.8); }
+  36%, 48% { opacity: 1; transform: translate(205px, 262px) scale(1); }
+  58% { opacity: 1; transform: translate(330px, 400px) scale(1); }
+  64%, 100% { opacity: 0; transform: translate(330px, 400px) scale(1); }
 }
+@keyframes bCursor {
+  0% { opacity: 0; transform: translate(330px, 520px) scale(1); }
+  5% { opacity: 1; transform: translate(330px, 520px) scale(1); }
+  12%, 14% { opacity: 1; transform: translate(292px, 494px) scale(1); }
+  16% { opacity: 1; transform: translate(292px, 494px) scale(0.8); }
+  18% { opacity: 1; transform: translate(292px, 494px) scale(1); }
+  28%, 30% { opacity: 1; transform: translate(250px, 410px) scale(1); }
+  40%, 43% { opacity: 1; transform: translate(322px, 487px) scale(1); }
+  46% { opacity: 1; transform: translate(322px, 487px) scale(0.8); }
+  49% { opacity: 1; transform: translate(322px, 487px) scale(1); }
+  58% { opacity: 1; transform: translate(340px, 540px) scale(1); }
+  64%, 100% { opacity: 0; transform: translate(340px, 540px) scale(1); }
+}
+
+/* 보낸 기록: 주문을 누르면 펼쳐지고, 다시 누르면 접혀요. */
 @keyframes cList {
   0%, 38% { opacity: 1; }
-  44%, 92% { opacity: 0; }
-  98%, 100% { opacity: 1; }
+  44%, 94% { opacity: 0; }
+  99%, 100% { opacity: 1; }
 }
 @keyframes cHist {
   0%, 38% { opacity: 0; }
-  44%, 92% { opacity: 1; }
-  98%, 100% { opacity: 0; }
-}
-@keyframes cTap3 {
-  0%, 52% { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
-  55% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-  61%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.5); }
+  44%, 94% { opacity: 1; }
+  99%, 100% { opacity: 0; }
 }
 @keyframes cDetail {
   0%, 58% { max-height: 0; }
-  64%, 92% { max-height: 84px; }
-  98%, 100% { max-height: 0; }
+  64%, 80% { max-height: 84px; }
+  86%, 100% { max-height: 0; }
 }
 @keyframes cArea {
   0%, 58% { opacity: 1; }
-  64%, 100% { opacity: 0; }
+  64%, 80% { opacity: 0; }
+  86%, 100% { opacity: 1; }
 }
-@keyframes cTap4 {
-  0%, 35% { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
-  38% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-  44%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.5); }
+@keyframes cCursor {
+  0% { opacity: 0; transform: translate(330px, 500px) scale(1); }
+  3% { opacity: 1; transform: translate(330px, 500px) scale(1); }
+  8%, 9% { opacity: 1; transform: translate(257px, 475px) scale(1); }
+  11% { opacity: 1; transform: translate(257px, 475px) scale(0.8); }
+  13% { opacity: 1; transform: translate(257px, 475px) scale(1); }
+  24%, 26% { opacity: 1; transform: translate(279px, 471px) scale(1); }
+  28% { opacity: 1; transform: translate(279px, 471px) scale(0.8); }
+  30% { opacity: 1; transform: translate(279px, 471px) scale(1); }
+  36%, 37% { opacity: 1; transform: translate(272px, 99px) scale(1); }
+  39% { opacity: 1; transform: translate(272px, 99px) scale(0.8); }
+  41% { opacity: 1; transform: translate(272px, 99px) scale(1); }
+  52%, 54% { opacity: 1; transform: translate(190px, 314px) scale(1); }
+  57% { opacity: 1; transform: translate(190px, 314px) scale(0.8); }
+  60%, 79% { opacity: 1; transform: translate(190px, 314px) scale(1); }
+  82% { opacity: 1; transform: translate(190px, 314px) scale(0.8); }
+  85%, 90% { opacity: 1; transform: translate(190px, 314px) scale(1); }
+  95% { opacity: 1; transform: translate(300px, 450px) scale(1); }
+  98%, 100% { opacity: 0; transform: translate(300px, 450px) scale(1); }
 }
