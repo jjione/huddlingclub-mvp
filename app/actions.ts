@@ -12,14 +12,21 @@ import {
 } from "@/lib/sent-history";
 import { createClient } from "@/lib/supabase/server";
 
-export type LoginState = { error: string; email: string };
+export type LoginState = { error: string };
 
 export async function login(
   _previous: LoginState,
   formData: FormData,
 ): Promise<LoginState> {
-  const email = String(formData.get("email") ?? "").trim();
-  const password = String(formData.get("password") ?? "");
+  // 번호만 받아요. 농장주 계정의 이메일은 서버 설정(FARM_LOGIN_EMAIL)에만 있고,
+  // 코드나 화면에는 나오지 않아요.
+  const password = String(formData.get("password") ?? "").trim();
+  if (!/^\d{6}$/.test(password)) return { error: "숫자 6자리를 입력해 주세요." };
+
+  const email = process.env.FARM_LOGIN_EMAIL;
+  if (!email) {
+    return { error: "로그인하지 못했어요. 잠시 후 다시 시도해 주세요." };
+  }
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -27,9 +34,9 @@ export async function login(
   if (error) {
     const message =
       error.code === "invalid_credentials"
-        ? "이메일이나 비밀번호가 틀렸어요."
+        ? "번호가 맞지 않아요."
         : "로그인하지 못했어요. 잠시 후 다시 시도해 주세요.";
-    return { error: message, email };
+    return { error: message };
   }
 
   redirect("/");
