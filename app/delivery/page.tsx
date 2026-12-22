@@ -169,7 +169,7 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
           {registryFailed ? (
             <LoadFailed
               list
-              message="매장과 규격을 불러오지 못했어요. 다시 확인해 주세요."
+              message="매장과 팩 종류를 불러오지 못했어요. 다시 확인해 주세요."
               href={`/delivery?date=${day}`}
             />
           ) : (

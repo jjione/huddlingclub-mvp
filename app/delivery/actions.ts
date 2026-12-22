@@ -265,7 +265,7 @@ export async function addPackSize(
     .insert({ store_id: id, grams });
   if (error) {
     return error.code === DUPLICATE
-      ? { ok: false, message: "이미 등록된 규격이에요." }
+      ? { ok: false, message: "이미 등록된 팩 종류예요." }
       : SAVE_FAILED;
   }
   refresh();
@@ -298,11 +298,14 @@ export async function renamePackSize(
     .select("id");
   if (error) {
     return error.code === DUPLICATE
-      ? { ok: false, message: "이미 등록된 규격이에요." }
+      ? { ok: false, message: "이미 등록된 팩 종류예요." }
       : SAVE_FAILED;
   }
   if (!data?.length) {
-    return { ok: false, message: "이미 지워진 규격이에요. 새로고침해 주세요." };
+    return {
+      ok: false,
+      message: "이미 지워진 팩 종류예요. 새로고침해 주세요.",
+    };
   }
   refresh();
   return { ok: true };

@@ -176,14 +176,19 @@ function PriceInput({
   onChange,
   disabled,
   label,
+  wide = false,
 }: {
   value: string;
   onChange: (value: string) => void;
   disabled: boolean;
   label: string;
+  // 넓게: 매장 이름 칸처럼 한 줄을 다 쓰는 입력칸 (매장 추가 창)
+  wide?: boolean;
 }) {
   return (
-    <div className="flex min-w-0 items-center gap-1 text-small text-sub">
+    <div
+      className={`flex min-w-0 items-center gap-1 ${wide ? "relative w-full text-foreground" : "text-small text-sub"}`}
+    >
       <input
         type="text"
         inputMode="numeric"
@@ -196,9 +201,17 @@ function PriceInput({
           const digits = event.target.value.replace(/\D/g, "").slice(0, 8);
           onChange(digits === "" ? "" : Number(digits).toLocaleString("ko-KR"));
         }}
-        className="h-9 w-[4.5rem] min-w-0 rounded-lg border border-line-strong px-1.5 text-right text-foreground"
+        className={
+          wide
+            ? `${FIELD} min-h-12 w-full min-w-0 pr-10 text-right`
+            : "h-9 w-[4.5rem] min-w-0 rounded-lg border border-line-strong px-1.5 text-right text-foreground"
+        }
       />
-      <span>원</span>
+      <span
+        className={wide ? "pointer-events-none absolute right-3 text-sub" : ""}
+      >
+        원
+      </span>
     </div>
   );
 }
@@ -412,7 +425,7 @@ function StoreCard({
       </div>
       {store.sizes.length === 0 && (
         <p className="text-small text-sub">
-          수정을 눌러 이 매장의 규격을 추가해 주세요.
+          수정을 눌러 이 매장의 팩 종류를 추가해 주세요.
         </p>
       )}
       {store.sizes.map(({ grams, price }) => {
@@ -653,7 +666,7 @@ function CardEditor({
       >
         <p>{store.name}을(를) 지울까요?</p>
         <p className="text-small text-sub">
-          이 매장의 규격과 이 날 적은 납품 기록이 함께 지워져요. 다른 날의
+          이 매장의 팩 종류와 이 날 적은 납품 기록이 함께 지워져요. 다른 날의
           기록은 그대로 남아요.
         </p>
         <Alert text={message} />
@@ -727,7 +740,7 @@ function CardEditor({
               <div className="mr-auto flex flex-col">
                 <span>{packLabel(row.from)}</span>
                 <span className="text-small text-sub">
-                  목록에 없는 규격 · 오늘 {countOf(store.name, row.from)}팩
+                  목록에 없는 팩 종류 · 오늘 {countOf(store.name, row.from)}팩
                 </span>
               </div>
             ) : (
@@ -737,7 +750,7 @@ function CardEditor({
                 disabled={pending}
                 label={
                   row.from === null
-                    ? "새 규격 무게"
+                    ? "새 팩 종류 무게"
                     : `${packLabel(row.from)} 무게 고치기`
                 }
                 placeholder="무게 (예: 300)"
@@ -750,13 +763,13 @@ function CardEditor({
                 value={row.priceText}
                 onChange={(value) => update(index, { priceText: value })}
                 disabled={pending}
-                label={`${row.from === null ? "새 규격" : packLabel(row.from)} 팩 하나 가격`}
+                label={`${row.from === null ? "새 팩 종류" : packLabel(row.from)} 팩 하나 가격`}
               />
             )}
             <TrashButton
               label={
                 row.from === null
-                  ? "새 규격 빼기"
+                  ? "새 팩 종류 빼기"
                   : `${packLabel(row.from)} 삭제`
               }
               disabled={pending}
@@ -771,7 +784,7 @@ function CardEditor({
       )}
       <button
         type="button"
-        aria-label="규격 추가"
+        aria-label="팩 종류 추가"
         className={DASHED}
         disabled={pending}
         onClick={() =>
@@ -788,7 +801,7 @@ function CardEditor({
           ])
         }
       >
-        + 규격 추가
+        + 팩 종류 추가
       </button>
       <Alert text={message} />
       <div className="flex items-center justify-between gap-2">
@@ -974,13 +987,27 @@ function AddStoreCard({ day }: { day: string }) {
             </div>
             <div className="flex flex-col gap-2">
               <p className="text-small text-sub">
-                규격 무게와 팩 하나 가격 (비워 둬도 돼요)
+                팩 종류 (나중에도 적을 수 있어요)
               </p>
               {sizes.map((size, index) => (
                 <div
                   key={index}
-                  className="flex items-center justify-end gap-2"
+                  className="flex flex-col gap-2 border-t border-line pt-3 first:border-t-0 first:pt-0"
                 >
+                  {sizes.length > 1 && (
+                    <div className="flex items-center justify-between">
+                      <span className="text-small text-sub">
+                        팩 {index + 1}
+                      </span>
+                      <TrashButton
+                        label={`팩 종류 ${index + 1} 삭제`}
+                        disabled={pending}
+                        onClick={() =>
+                          setSizes((all) => all.filter((_, i) => i !== index))
+                        }
+                      />
+                    </div>
+                  )}
                   <GramsField
                     value={size.text}
                     onChange={(value) => {
@@ -992,12 +1019,12 @@ function AddStoreCard({ day }: { day: string }) {
                       );
                     }}
                     disabled={pending}
-                    label={`규격 ${index + 1} 무게`}
+                    label={`팩 종류 ${index + 1} 무게`}
                     placeholder="예: 300"
                     autoFocus={index > 0 && size.text === ""}
-                    compact
                   />
                   <PriceInput
+                    wide
                     value={size.price}
                     onChange={(value) => {
                       setMessage("");
@@ -1008,16 +1035,7 @@ function AddStoreCard({ day }: { day: string }) {
                       );
                     }}
                     disabled={pending}
-                    label={`규격 ${index + 1} 팩 하나 가격`}
-                  />
-                  <TrashButton
-                    label={
-                      sizes.length > 1 ? `규격 ${index + 1} 삭제` : undefined
-                    }
-                    disabled={pending}
-                    onClick={() =>
-                      setSizes((all) => all.filter((_, i) => i !== index))
-                    }
+                    label={`팩 종류 ${index + 1} 팩 하나 가격`}
                   />
                 </div>
               ))}
@@ -1029,7 +1047,7 @@ function AddStoreCard({ day }: { day: string }) {
                   setSizes((all) => [...all, { text: "", price: "" }])
                 }
               >
-                + 규격 추가
+                + 팩 종류 추가
               </button>
             </div>
             <Alert text={message} />
