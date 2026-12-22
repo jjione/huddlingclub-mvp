@@ -5,8 +5,9 @@ import { DayNav } from "@/app/day-nav";
 import { HarvestBox } from "@/app/delivery/harvest-box";
 import { DaySummary } from "@/app/delivery/day-summary";
 import { DeliveryCards } from "@/app/delivery/delivery-cards";
+import { MonthSummary } from "@/app/delivery/month-summary";
 import { Registry } from "@/app/delivery/registry";
-import { LoadFailed } from "@/app/history/states";
+import { LoadFailed, TotalsLoading } from "@/app/history/states";
 import { LargeToggle } from "@/app/large-toggle";
 import { TabBar } from "@/app/tab-bar";
 import { readDay, shiftDay, todayInKorea } from "@/lib/days";
@@ -147,6 +148,9 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
                   count: row.pack_count,
                 }))}
               />
+              <Suspense key={day.slice(0, 7)} fallback={<TotalsLoading />}>
+                <MonthSummary day={day} />
+              </Suspense>
               <Registry
               stores={(stores.data ?? []).map((store) => store.name)}
               sizes={(sizes.data ?? []).map((size) => ({
