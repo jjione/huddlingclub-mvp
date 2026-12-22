@@ -5,7 +5,7 @@ import {
   addPackSize,
   addStore,
   deletePackSize,
-  deleteStoreRecords,
+  deleteDayRecords,
   deleteStore,
   renamePackSize,
   renameStore,
@@ -277,10 +277,8 @@ function StoreCard({
         role="alertdialog"
         aria-label="지우기 확인"
       >
-        <p>{name}의 납품 기록을 지울까요?</p>
-        <p className="text-small text-sub">
-          모든 날짜의 기록이 지워져요. 월 합계에서도 사라져요.
-        </p>
+        <p>{name}의 이 날 납품 기록을 지울까요?</p>
+        <p className="text-small text-sub">다른 날의 기록은 그대로 남아요.</p>
         <Alert text={message} />
         <div className="flex justify-end gap-2">
           <button
@@ -297,7 +295,7 @@ function StoreCard({
             disabled={pending}
             onClick={() =>
               run(
-                () => deleteStoreRecords(name),
+                () => deleteDayRecords(day, name),
                 () => setRemoving(false),
               )
             }
@@ -350,7 +348,7 @@ function StoreCard({
         {!store.registered && (
           <button
             type="button"
-            aria-label={`${name} 기록 삭제`}
+            aria-label={`${name} 이 날 기록 삭제`}
             className={`${TEXT_BUTTON} rounded-xl bg-surface px-4 py-2 text-error`}
             onClick={() => setRemoving(true)}
           >
@@ -627,8 +625,8 @@ function CardEditor({
       >
         <p>{store.name}을(를) 지울까요?</p>
         <p className="text-small text-sub">
-          이 매장의 규격과 지금까지 적은 납품 기록이 모두 지워져요. 월
-          합계에서도 사라져요.
+          이 매장의 규격과 이 날 적은 납품 기록이 함께 지워져요. 다른 날의
+          기록은 그대로 남아요.
         </p>
         <Alert text={message} />
         <div className="flex justify-end gap-2">
@@ -644,7 +642,7 @@ function CardEditor({
             type="button"
             className={PRIMARY}
             disabled={pending}
-            onClick={() => run(() => deleteStore(store.name), onDone)}
+            onClick={() => run(() => deleteStore(store.name, day), onDone)}
           >
             {pending ? "지우는 중 · · ·🫐" : "지울게요"}
           </button>

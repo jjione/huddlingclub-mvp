@@ -182,18 +182,28 @@ export async function renameStore(
   return { ok: true };
 }
 
-// 매장을 지워요 (S26). 그 매장의 규격과, 모든 날짜의 납품 기록이 같이 지워져요 (D21 변경).
-// 그래서 월 합계에서도 사라져요.
-export async function deleteStore(name: string): Promise<SaveResult> {
+// 매장을 지워요 (S26). 그 매장의 규격과, 지금 보고 있는 날의 납품 기록이 같이 지워져요.
+// 다른 날의 납품 기록은 남아요 (D21).
+export async function deleteStore(
+  name: string,
+  day: string,
+): Promise<SaveResult> {
   const supabase = await signedIn();
   if (!supabase) return LOGGED_OUT;
   const clean = typeof name === "string" ? cleanStoreName(name) : null;
-  if (!clean) return CHECK;
+  if (
+    !clean ||
+    typeof day !== "string" ||
+    readDay(day, todayInKorea()) !== day
+  ) {
+    return CHECK;
+  }
 
-  // 납품 기록을 먼저 지워요. 매장 지우기가 실패해도 다시 눌러 끝낼 수 있어요.
+  // 그날 기록을 먼저 지워요. 매장 지우기가 실패해도 다시 눌러 끝낼 수 있어요.
   const records = await supabase
     .from("deliveries")
     .delete()
+    .eq("delivery_date", day)
     .eq("store_name", clean);
   if (records.error) {
     return { ok: false, message: "지우지 못했어요. 다시 시도해 주세요." };
@@ -206,16 +216,26 @@ export async function deleteStore(name: string): Promise<SaveResult> {
   return { ok: true };
 }
 
-// 목록에서 이미 지운 매장에 남은 납품 기록을, 모든 날짜에서 지워요 (S26).
-export async function deleteStoreRecords(store: string): Promise<SaveResult> {
+// 목록에서 이미 지운 매장의, 그날 납품 기록만 지워요 (S26). 다른 날 기록은 남아요.
+export async function deleteDayRecords(
+  day: string,
+  store: string,
+): Promise<SaveResult> {
   const supabase = await signedIn();
   if (!supabase) return LOGGED_OUT;
   const clean = typeof store === "string" ? cleanStoreName(store) : null;
-  if (!clean) return CHECK;
+  if (
+    !clean ||
+    typeof day !== "string" ||
+    readDay(day, todayInKorea()) !== day
+  ) {
+    return CHECK;
+  }
 
   const { error } = await supabase
     .from("deliveries")
     .delete()
+    .eq("delivery_date", day)
     .eq("store_name", clean);
   if (error) {
     return { ok: false, message: "지우지 못했어요. 다시 시도해 주세요." };
