@@ -62,7 +62,14 @@ const SENT_FIELDS = [
 ] as const;
 
 function isSentOrder(order: SentOrder) {
+  const amountOk =
+    order?.amount === undefined ||
+    order.amount === null ||
+    (Number.isInteger(order.amount) &&
+      order.amount >= 0 &&
+      order.amount <= 10_000_000);
   return (
+    amountOk &&
     UUID.test(order?.id) &&
     SENT_FIELDS.every(
       (field) => typeof order[field] === "string" && order[field].length <= 5000,

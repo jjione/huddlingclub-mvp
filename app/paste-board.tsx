@@ -52,6 +52,7 @@ import {
   subscribeLookups,
   type Lookup,
 } from "@/lib/postcode-store";
+import { amountFor, parseKgPrice } from "@/lib/sale-price";
 import { deliver } from "@/lib/send";
 import { findSent, type SentHistory } from "@/lib/sent-history";
 
@@ -349,8 +350,20 @@ export function PasteBoard() {
   }
 
   // "보냈어요"를 눌렀거나, 저장을 다시 할 때
-  async function confirmSent(batch: Pending, again = false) {
-    const confirmed = { ...batch, confirmed: true };
+  // price: 확인 창에서 적은 1kg 가격. 다시 저장할 때는 이미 계산된 금액을 그대로 써요.
+  async function confirmSent(batch: Pending, again = false, price = "") {
+    const perKg = parseKgPrice(price);
+    const confirmed = {
+      ...batch,
+      confirmed: true,
+      // 무게를 읽을 수 없는 주문은 금액을 정하지 않아요.
+      orders: perKg
+        ? batch.orders.map((order) => ({
+            ...order,
+            amount: amountFor(order.weight, perKg),
+          }))
+        : batch.orders,
+    };
     updateDraft((previous) => ({ ...previous, pending: confirmed }));
     setSending(true);
     await save(confirmed, again);
@@ -567,7 +580,7 @@ export function PasteBoard() {
         <SendConfirm
           names={pending.orders.map((order) => order.name)}
           copied={pending.copied}
-          onSent={() => confirmSent(pending)}
+          onSent={(price) => confirmSent(pending, false, price)}
           onNotSent={notSent}
         />
       )}

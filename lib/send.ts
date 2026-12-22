@@ -10,6 +10,8 @@ export type SentOrder = {
   weight: string;
   sender: string;
   original: string;
+  // 택배 금액(원). 정하지 않았으면 없거나 null이에요 (D29).
+  amount?: number | null;
 };
 
 export type Delivery = "shared" | "copied" | "canceled" | "failed";

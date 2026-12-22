@@ -23,6 +23,7 @@ type Row = {
   postcode: string | null;
   weight: string | null;
   sender_name: string | null;
+  sale_amount: number | null;
 };
 
 type SearchParams = Promise<{ date?: string | string[] }>;
@@ -145,7 +146,9 @@ async function DayOrders({ day }: { day: string }) {
   // DB의 권한 규칙 때문에 로그인한 사람의 기록만 돌아와요.
   const { data, error } = await supabase
     .from("sent_orders")
-    .select("id, recipient_name, phone, address, postcode, weight, sender_name")
+    .select(
+      "id, recipient_name, phone, address, postcode, weight, sender_name, sale_amount",
+    )
     .gte("sent_at", `${day}T00:00:00+09:00`)
     .lt("sent_at", `${shiftDay(day, 1)}T00:00:00+09:00`)
     .order("sent_at", { ascending: false })
@@ -171,6 +174,7 @@ async function DayOrders({ day }: { day: string }) {
       total={sumWeights(rows.map((row) => row.weight))}
       orders={rows.map((row) => ({
         id: row.id,
+        amount: row.sale_amount,
         order: {
           name: row.recipient_name ?? "",
           phone: formatPhone(row.phone ?? ""),

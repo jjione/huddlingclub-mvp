@@ -2,10 +2,16 @@
 
 import { useState, useTransition } from "react";
 import { OrderCheckbox } from "@/app/copy-bar";
-import { deleteSentOrder, updateSentOrder } from "@/app/history/actions";
+import {
+  deleteSentOrder,
+  updateSaleAmount,
+  updateSentOrder,
+} from "@/app/history/actions";
 import { SessionHint } from "@/app/session-hint";
 import { CARD_ACTIONS, CARD_BUTTON, FIELD } from "@/app/ui";
 import { analyze, orderLines, type Order } from "@/lib/parse-orders";
+import { parseKgPrice, formatDigits } from "@/lib/sale-price";
+import { wonLabel } from "@/lib/delivery-setup";
 
 // 고친 주소의 우편번호를 찾아요. 확실하지 않으면 비워 둬요 (D8).
 async function findPostcode(address: string) {
@@ -27,6 +33,7 @@ async function findPostcode(address: string) {
 export function HistoryCard({
   id,
   order,
+  amount,
   label,
   checked,
   onToggle,
@@ -34,6 +41,8 @@ export function HistoryCard({
 }: {
   id: string;
   order: Order;
+  // 택배 금액(원). 없으면 null (D29)
+  amount: number | null;
   label: string;
   checked: boolean;
   onToggle: () => void;
@@ -44,6 +53,8 @@ export function HistoryCard({
   // 수정 중이면 그 글, 아니면 null
   const [editing, setEditing] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
+  // 금액을 고치는 중이면 그 글, 아니면 null
+  const [amountText, setAmountText] = useState<string | null>(null);
   const [failed, setFailed] = useState("");
   // 삭제를 누르면 바로 사라진 것처럼 보여 줘요. 실패하면 다시 나타나요.
   const [gone, setGone] = useState(false);
@@ -109,6 +120,7 @@ export function HistoryCard({
                 setOpen(!open);
                 // 접으면 삭제 확인은 없던 것으로 해요.
                 setAsking(false);
+                setAmountText(null);
                 setFailed("");
               }}
               className="flex min-h-11 min-w-0 flex-1 cursor-pointer flex-wrap content-center items-baseline gap-x-3 text-left leading-relaxed"
@@ -126,6 +138,30 @@ export function HistoryCard({
             <p className="whitespace-pre-wrap break-words leading-relaxed">
               {details.join("\n")}
             </p>
+          )}
+          {open && amountText === null && (
+            <p className="text-small text-sub">
+              금액 {amount === null ? "없음" : wonLabel(amount)}
+            </p>
+          )}
+          {open && amountText !== null && (
+            <div className="relative flex items-center">
+              <input
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                aria-label={`${label} 금액 (원)`}
+                value={amountText}
+                disabled={pending}
+                onChange={(event) =>
+                  setAmountText(formatDigits(event.target.value))
+                }
+                className={`${FIELD} min-h-12 w-full pr-10 text-right`}
+              />
+              <span className="pointer-events-none absolute right-3 text-sub">
+                원
+              </span>
+            </div>
           )}
         </>
       ) : (
@@ -146,102 +182,146 @@ export function HistoryCard({
         </p>
       )}
       {read && !read.keepText && read.problems.length > 0 && (
-        <p className="text-small text-sub">
-          {read.problems.join(" ")}
-        </p>
+        <p className="text-small text-sub">{read.problems.join(" ")}</p>
       )}
-      {asking && (
-        <p className="text-small text-error">
-          이 기록을 삭제할까요?
-        </p>
-      )}
+      {asking && <p className="text-small text-error">이 기록을 삭제할까요?</p>}
       {failed && (
-        <div role="alert" className="flex flex-col gap-2 rounded-lg border border-line-strong p-3">
+        <div
+          role="alert"
+          className="flex flex-col gap-2 rounded-lg border border-line-strong p-3"
+        >
           <p className="text-small text-error">{failed}</p>
           <SessionHint href="/history" note="고친 글은 없어져요." />
         </div>
       )}
 
-      {(open || editing !== null) && (
-      <div className={`${CARD_ACTIONS} mb-0`}>
-        {editing !== null ? (
-          <>
-            <button
-              type="button"
-              disabled={pending}
-              onClick={() => {
-                setEditing(null);
-                setFailed("");
-              }}
-              className={CARD_BUTTON}
-            >
-              취소
-            </button>
-            <button
-              type="button"
-              disabled={pending || !read || read.keepText || !editing.trim()}
-              onClick={() =>
-                run(
-                  () => save(editing),
-                  "수정했어요.",
-                  "수정하지 못했어요. 잠시 후 다시 시도해 주세요.",
-                )
-              }
-              className={CARD_BUTTON}
-            >
-              {pending ? "저장 중…" : "수정 완료"}
-            </button>
-          </>
-        ) : asking ? (
-          <>
-            <button
-              type="button"
-              disabled={pending}
-              onClick={() => setAsking(false)}
-              className={CARD_BUTTON}
-            >
-              취소
-            </button>
-            <button
-              type="button"
-              disabled={pending}
-              onClick={() =>
-                run(
-                  () => deleteSentOrder(id),
-                  "삭제했어요.",
-                  "삭제하지 못했어요. 잠시 후 다시 시도해 주세요.",
-                  true,
-                )
-              }
-              className={`${CARD_BUTTON} font-semibold text-error`}
-            >
-              삭제
-            </button>
-          </>
-        ) : (
-          <>
-            <button
-              type="button"
-              onClick={() => {
-                setFailed("");
-                setEditing(orderLines(order).join("\n"));
-              }}
-              aria-label={`${label} 수정`}
-              className={CARD_BUTTON}
-            >
-              수정
-            </button>
-            <button
-              type="button"
-              onClick={() => setAsking(true)}
-              aria-label={`${label} 삭제`}
-              className={CARD_BUTTON}
-            >
-              삭제
-            </button>
-          </>
-        )}
-      </div>
+      {(open || editing !== null || amountText !== null) && (
+        <div className={`${CARD_ACTIONS} mb-0`}>
+          {amountText !== null ? (
+            <>
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => {
+                  setAmountText(null);
+                  setFailed("");
+                }}
+                className={CARD_BUTTON}
+              >
+                취소
+              </button>
+              <button
+                type="button"
+                disabled={pending || parseKgPrice(amountText) === undefined}
+                onClick={() =>
+                  run(
+                    async () => {
+                      const next = parseKgPrice(amountText);
+                      if (next === undefined) return { ok: false };
+                      const result = await updateSaleAmount(id, next);
+                      if (result.ok) setAmountText(null);
+                      return result;
+                    },
+                    "금액을 고쳤어요.",
+                    "금액을 고치지 못했어요. 잠시 후 다시 시도해 주세요.",
+                  )
+                }
+                className={CARD_BUTTON}
+              >
+                {pending ? "저장 중…" : "저장"}
+              </button>
+            </>
+          ) : editing !== null ? (
+            <>
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => {
+                  setEditing(null);
+                  setFailed("");
+                }}
+                className={CARD_BUTTON}
+              >
+                취소
+              </button>
+              <button
+                type="button"
+                disabled={pending || !read || read.keepText || !editing.trim()}
+                onClick={() =>
+                  run(
+                    () => save(editing),
+                    "수정했어요.",
+                    "수정하지 못했어요. 잠시 후 다시 시도해 주세요.",
+                  )
+                }
+                className={CARD_BUTTON}
+              >
+                {pending ? "저장 중…" : "수정 완료"}
+              </button>
+            </>
+          ) : asking ? (
+            <>
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => setAsking(false)}
+                className={CARD_BUTTON}
+              >
+                취소
+              </button>
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() =>
+                  run(
+                    () => deleteSentOrder(id),
+                    "삭제했어요.",
+                    "삭제하지 못했어요. 잠시 후 다시 시도해 주세요.",
+                    true,
+                  )
+                }
+                className={`${CARD_BUTTON} font-semibold text-error`}
+              >
+                삭제
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  setFailed("");
+                  setEditing(orderLines(order).join("\n"));
+                }}
+                aria-label={`${label} 수정`}
+                className={CARD_BUTTON}
+              >
+                수정
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setFailed("");
+                  setAmountText(
+                    amount === null ? "" : formatDigits(String(amount)),
+                  );
+                }}
+                aria-label={`${label} 금액 고치기`}
+                className={CARD_BUTTON}
+              >
+                금액
+              </button>
+              <button
+                type="button"
+                onClick={() => setAsking(true)}
+                aria-label={`${label} 삭제`}
+                className={CARD_BUTTON}
+              >
+                삭제
+              </button>
+            </>
+          )}
+        </div>
       )}
     </li>
   );

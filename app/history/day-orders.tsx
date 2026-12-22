@@ -12,7 +12,7 @@ export function HistoryList({
   orders,
   total,
 }: {
-  orders: { id: string; order: Order }[];
+  orders: { id: string; order: Order; amount: number | null }[];
   total: { grams: number; unknown: number };
 }) {
   const selection = useSelection(orders.map(({ id }) => id));
@@ -49,11 +49,12 @@ export function HistoryList({
         }
       />
       <ul className="flex flex-col gap-3">
-        {orders.map(({ id, order }, index) => (
+        {orders.map(({ id, order, amount }, index) => (
           <HistoryCard
             key={id}
             id={id}
             order={order}
+            amount={amount}
             label={`${index + 1}번째 주문 ${order.name}`}
             checked={selection.has(id)}
             onToggle={() => selection.toggle(id)}

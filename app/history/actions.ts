@@ -24,6 +24,29 @@ export async function deleteSentOrder(id: string): Promise<{ ok: boolean }> {
   return { ok: true };
 }
 
+// 보낸 주문 한 건의 금액을 고쳐요 (D29). 비우면 금액을 지워요.
+export async function updateSaleAmount(
+  id: string,
+  amount: number | null,
+): Promise<{ ok: boolean }> {
+  const supabase = await signedInFor(id);
+  if (
+    !supabase ||
+    (amount !== null &&
+      (!Number.isInteger(amount) || amount < 0 || amount > 10_000_000))
+  ) {
+    return { ok: false };
+  }
+  const { data, error } = await supabase
+    .from("sent_orders")
+    .update({ sale_amount: amount })
+    .eq("id", id)
+    .select("id");
+  if (error || !data?.length) return { ok: false };
+  refresh();
+  return { ok: true };
+}
+
 // 보낸 기록의 오타를 바로 고쳐요 (D15). 택배기사에게는 아무것도 보내지 않아요.
 export async function updateSentOrder(
   id: string,

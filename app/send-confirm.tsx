@@ -2,7 +2,19 @@
 
 import { useEffect, useRef, useState } from "react";
 import { CheckIcon } from "@/app/toast";
-import { PRIMARY } from "@/app/ui";
+import { FIELD, PRIMARY } from "@/app/ui";
+import { formatDigits } from "@/lib/sale-price";
+
+// 어제 적은 1kg 가격을 이 휴대폰에만 기억해요 (고객 정보 아님).
+const PRICE_KEY = "last-kg-price";
+
+function lastPrice() {
+  try {
+    return localStorage.getItem(PRICE_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
 
 // 보낸 뒤의 확인. 답하기 전에는 뒤 화면을 어둡게 덮고 누를 수 없게 해요.
 export function SendConfirm({
@@ -14,10 +26,12 @@ export function SendConfirm({
   // 보낸 주문의 이름들
   names: string[];
   copied: boolean;
-  onSent: () => void;
+  // 적은 1kg 가격 글자(쉼표 포함, 비었을 수 있어요)
+  onSent: (price: string) => void;
   onNotSent: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const [price, setPrice] = useState(() => formatDigits(lastPrice()));
   // 복사했다는 알림은 상자 위에 잠깐만 보여 줘요.
   const [toast, setToast] = useState(copied);
 
@@ -69,6 +83,25 @@ export function SendConfirm({
       <p className="text-small text-sub">
         {names.length}건 · {who}
       </p>
+      <label className="flex flex-col gap-1">
+        <span className="text-small text-sub">
+          오늘 블루베리 1kg 가격 (나중에 고칠 수 있어요)
+        </span>
+        <span className="relative flex items-center">
+          <input
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
+            aria-label="블루베리 1kg 가격 (원)"
+            value={price}
+            onChange={(event) => setPrice(formatDigits(event.target.value))}
+            className={`${FIELD} min-h-12 w-full pr-10 text-right`}
+          />
+          <span className="pointer-events-none absolute right-3 text-sub">
+            원
+          </span>
+        </span>
+      </label>
       <div className="flex gap-2">
         <button
           type="button"
@@ -78,7 +111,18 @@ export function SendConfirm({
         >
           안 보냈어요
         </button>
-        <button type="button" onClick={onSent} className={`${PRIMARY} flex-1`}>
+        <button
+          type="button"
+          onClick={() => {
+            try {
+              localStorage.setItem(PRICE_KEY, price.replace(/\D/g, ""));
+            } catch {
+              // 저장하지 못해도 보내는 데는 문제없어요.
+            }
+            onSent(price);
+          }}
+          className={`${PRIMARY} flex-1`}
+        >
           보냈어요
         </button>
       </div>

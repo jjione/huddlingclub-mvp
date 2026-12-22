@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { LargeToggle } from "@/app/large-toggle";
 import { LogoutButton } from "@/app/logout-button";
+import { FeeRate } from "@/app/settings/fee-rate";
 import { TabBar } from "@/app/tab-bar";
 import { createClient } from "@/lib/supabase/server";
 
@@ -20,13 +21,24 @@ export default function SettingsPage() {
 
 const ROW = "flex min-h-14 items-center justify-between border-t border-line";
 
-function Rows({ logout = false }: { logout?: boolean }) {
+function Rows({
+  logout = false,
+  feePercent = null,
+}: {
+  logout?: boolean;
+  feePercent?: number | null;
+}) {
   return (
     <div>
       <div className={ROW}>
         <span>큰글</span>
         <LargeToggle />
       </div>
+      {feePercent !== null && (
+        <div className={ROW}>
+          <FeeRate percent={feePercent} />
+        </div>
+      )}
       <div className={ROW}>
         {logout && (
           <LogoutButton className="flex min-h-11 cursor-pointer items-center" />
@@ -43,5 +55,11 @@ async function SettingsRows() {
   const { data } = await supabase.auth.getClaims();
   if (!data?.claims) redirect("/login");
 
-  return <Rows logout />;
+  // 수수료율은 DB의 권한 규칙 때문에 자기 것만 돌아와요. 없으면 12예요.
+  const { data: settings } = await supabase
+    .from("farm_settings")
+    .select("fee_percent")
+    .maybeSingle();
+
+  return <Rows logout feePercent={Number(settings?.fee_percent ?? 12)} />;
 }
