@@ -27,3 +27,11 @@ export const MAX_PACK_COUNT = 999;
 export function storeTotal(cells: { grams: number; count: number }[]) {
   return cells.reduce((sum, cell) => sum + cell.grams * cell.count, 0);
 }
+
+// 그 밖의 양의 종류 (S28, D26). DB의 check 규칙과 같아야 해요.
+export const OTHER_KINDS = ["후숙", "직접 배송", "기타"] as const;
+export type OtherKind = (typeof OTHER_KINDS)[number];
+
+export function isOtherKind(value: unknown): value is OtherKind {
+  return OTHER_KINDS.includes(value as OtherKind);
+}

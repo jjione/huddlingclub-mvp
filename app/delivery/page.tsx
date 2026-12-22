@@ -4,14 +4,14 @@ import { Suspense } from "react";
 import { DayNav } from "@/app/day-nav";
 import { HarvestBox } from "@/app/delivery/harvest-box";
 import { DaySummary } from "@/app/delivery/day-summary";
-import { DeliveryCards } from "@/app/delivery/delivery-cards";
+import type { OtherItem } from "@/app/delivery/other-amounts";
+import { DeliveryCards, type CardStore } from "@/app/delivery/delivery-cards";
 import { MonthSummary } from "@/app/delivery/month-summary";
-import { Registry } from "@/app/delivery/registry";
 import { LoadFailed, TotalsLoading } from "@/app/history/states";
 import { LargeToggle } from "@/app/large-toggle";
 import { TabBar } from "@/app/tab-bar";
 import { readDay, shiftDay, todayInKorea } from "@/lib/days";
-import { packLabel, storeTotal } from "@/lib/delivery-setup";
+import { storeTotal } from "@/lib/delivery-setup";
 import { sumWeights } from "@/lib/totals";
 import { createClient } from "@/lib/supabase/server";
 
@@ -58,14 +58,15 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
   const day = readDay((await searchParams).date, today);
 
   // DB의 권한 규칙 때문에 로그인한 사람의 기록만 돌아와요.
-  const [harvest, stores, sizes, deliveries, parcels] = await Promise.all([
+  const [harvest, stores, sizes, deliveries, parcels, others] =
+    await Promise.all([
     supabase
       .from("harvests")
       .select("grams")
       .eq("harvest_date", day)
       .maybeSingle(),
-    supabase.from("stores").select("name").order("created_at").order("id"),
-    supabase.from("pack_sizes").select("grams").order("grams"),
+    supabase.from("stores").select("id, name").order("created_at").order("id"),
+    supabase.from("pack_sizes").select("store_id, grams").order("grams"),
     supabase
       .from("deliveries")
       .select("store_name, pack_grams, pack_count")
@@ -76,9 +77,16 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
       .select("weight")
       .gte("sent_at", `${day}T00:00:00+09:00`)
       .lt("sent_at", `${shiftDay(day, 1)}T00:00:00+09:00`),
+    // 후숙·직접 배송 등 그 밖의 양 (S28)
+    supabase
+      .from("other_amounts")
+      .select("kind, grams")
+      .eq("amount_date", day)
+      .order("created_at"),
   ]);
   const { data, error: harvestError } = harvest;
-  const error = harvestError || deliveries.error || parcels.error;
+  const error =
+    harvestError || deliveries.error || parcels.error || others.error;
   const parcel = sumWeights((parcels.data ?? []).map((row) => row.weight));
   const deliveryGrams = storeTotal(
     (deliveries.data ?? []).map((row) => ({
@@ -88,23 +96,32 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
   );
   const registryFailed = Boolean(stores.error || sizes.error);
 
-  // 목록에서 지우거나 이름을 바꾼 매장·규격도, 그날 기록이 있으면 카드에 보여요 (D21).
+  // 목록에서 지우거나 이름·무게를 바꾼 매장·규격도, 그날 기록이 있으면 카드에 보여요 (D21).
   const rows = deliveries.data ?? [];
-  const shownStores = [
-    ...new Set([
-      ...(stores.data ?? []).map((store) => store.name),
-      ...rows.map((row) => row.store_name),
-    ]),
-  ];
-  const shownSizes = [
-    ...new Set([
-      ...(sizes.data ?? []).map((size) => size.grams),
-      ...rows.map((row) => row.pack_grams),
-    ]),
-  ].sort((a, b) => a - b);
+  const cards: CardStore[] = (stores.data ?? []).map((store) => ({
+    name: store.name,
+    registered: true,
+    sizes: (sizes.data ?? [])
+      .filter((size) => size.store_id === store.id)
+      .map((size) => ({ grams: size.grams, registered: true })),
+  }));
+  for (const row of rows) {
+    let card = cards.find((item) => item.name === row.store_name);
+    if (!card) {
+      card = { name: row.store_name, registered: false, sizes: [] };
+      cards.push(card);
+    }
+    if (!card.sizes.some((size) => size.grams === row.pack_grams)) {
+      card.sizes.push({ grams: row.pack_grams, registered: false });
+    }
+  }
+  for (const card of cards) card.sizes.sort((a, b) => a.grams - b.grams);
 
   return (
     <>
+      <Suspense key={day.slice(0, 7)} fallback={<TotalsLoading />}>
+        <MonthSummary day={day} />
+      </Suspense>
       <DayNav base="/delivery" day={day} today={today} />
       {error ? (
         <LoadFailed
@@ -120,11 +137,16 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
             parcelGrams={parcel.grams}
             parcelUnknown={parcel.unknown}
             deliveryGrams={deliveryGrams}
+            day={day}
+            others={(others.data ?? []) as OtherItem[]}
             harvestBox={
               <HarvestBox key={day} day={day} grams={data?.grams ?? null} />
             }
           />
-          {!data && !deliveries.data?.length && !parcels.data?.length && (
+          {!data &&
+            !deliveries.data?.length &&
+            !parcels.data?.length &&
+            !others.data?.length && (
             <p className="py-6 text-center text-sub">
               이 날 적은 기록이 없어요.
             </p>
@@ -136,29 +158,16 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
               href={`/delivery?date=${day}`}
             />
           ) : (
-            <>
-              <DeliveryCards
-                key={day}
-                day={day}
-                stores={shownStores}
-                sizes={shownSizes}
-                saved={(deliveries.data ?? []).map((row) => ({
-                  store: row.store_name,
-                  grams: row.pack_grams,
-                  count: row.pack_count,
-                }))}
-              />
-              <Suspense key={day.slice(0, 7)} fallback={<TotalsLoading />}>
-                <MonthSummary day={day} />
-              </Suspense>
-              <Registry
-              stores={(stores.data ?? []).map((store) => store.name)}
-              sizes={(sizes.data ?? []).map((size) => ({
-                grams: size.grams,
-                label: packLabel(size.grams),
+            <DeliveryCards
+              key={day}
+              day={day}
+              stores={cards}
+              saved={rows.map((row) => ({
+                store: row.store_name,
+                grams: row.pack_grams,
+                count: row.pack_count,
               }))}
-              />
-            </>
+            />
           )}
         </>
       )}

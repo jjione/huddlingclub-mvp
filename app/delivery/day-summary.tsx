@@ -1,23 +1,31 @@
 import type { ReactNode } from "react";
+import { OtherAmounts, type OtherItem } from "@/app/delivery/other-amounts";
 import { kgLabel } from "@/lib/totals";
 
 // 그날 한눈에 (S25, D23): 수확량·택배·납품·남은 양.
-// 남은 양 = 수확량 − 택배 − 납품. 수확량을 모르면 계산하지 않고 물어봐요.
+// 남은 양 = 수확량 − 택배 − 납품 − 그 밖의 양(후숙·직접 배송 등, D26). 수확량을 모르면 계산하지 않고 물어봐요.
 export function DaySummary({
   harvestGrams,
   parcelGrams,
   parcelUnknown,
   deliveryGrams,
+  day,
+  others,
   harvestBox,
 }: {
   harvestGrams: number | null;
   parcelGrams: number;
   parcelUnknown: number;
   deliveryGrams: number;
+  day: string;
+  others: OtherItem[];
   harvestBox: ReactNode;
 }) {
+  const otherGrams = others.reduce((sum, item) => sum + item.grams, 0);
   const left =
-    harvestGrams === null ? null : harvestGrams - parcelGrams - deliveryGrams;
+    harvestGrams === null
+      ? null
+      : harvestGrams - parcelGrams - deliveryGrams - otherGrams;
 
   return (
     <section
@@ -38,6 +46,7 @@ export function DaySummary({
           text={left === null ? "—" : kgLabel(left)}
         />
       </div>
+      <OtherAmounts key={day} day={day} items={others} />
       {parcelUnknown > 0 && (
         <p className="text-small text-sub">택배 무게 일부는 빠져 있어요</p>
       )}

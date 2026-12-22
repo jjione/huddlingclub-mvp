@@ -1,17 +1,18 @@
 import { LoadFailed } from "@/app/history/states";
 import { monthOf } from "@/lib/days";
+import { OTHER_KINDS } from "@/lib/delivery-setup";
 import { readAll } from "@/lib/read-all";
 import { createClient } from "@/lib/supabase/server";
-import { kgLabel, sumWeights } from "@/lib/totals";
+import { kgLabel } from "@/lib/totals";
 
-// 고른 날이 속한 달의 합계 (S27, D24): 수확·택배·납품(kg)과 납품 매장별 kg.
-// 읽어서 더하기만 해요. 금액은 넣지 않아요 (D18).
+// 고른 날이 속한 달의 합계 (S27, D24): 수확·납품(kg)과 납품 매장별 kg.
+// 납품 탭이라서 택배는 넣지 않아요. 읽어서 더하기만 해요. 금액도 넣지 않아요 (D18).
 export async function MonthSummary({ day }: { day: string }) {
   const supabase = await createClient();
   const { first, until, label } = monthOf(day);
 
   // DB의 권한 규칙 때문에 로그인한 사람의 기록만 돌아와요.
-  const [harvests, deliveries, parcels] = await Promise.all([
+  const [harvests, deliveries, others] = await Promise.all([
     readAll<{ grams: number }>((from, to) =>
       supabase
         .from("harvests")
@@ -31,18 +32,19 @@ export async function MonthSummary({ day }: { day: string }) {
           .order("id")
           .range(from, to),
     ),
-    readAll<{ weight: string | null }>((from, to) =>
+    // 후숙·직접 배송 등 그 밖의 양 (S28)
+    readAll<{ kind: string; grams: number }>((from, to) =>
       supabase
-        .from("sent_orders")
-        .select("weight")
-        .gte("sent_at", `${first}T00:00:00+09:00`)
-        .lt("sent_at", `${until}T00:00:00+09:00`)
+        .from("other_amounts")
+        .select("kind, grams")
+        .gte("amount_date", first)
+        .lt("amount_date", until)
         .order("id")
         .range(from, to),
     ),
   ]);
 
-  if (!harvests || !deliveries || !parcels) {
+  if (!harvests || !deliveries || !others) {
     return (
       <LoadFailed
         message={`${label} 합계를 불러오지 못했어요.`}
@@ -51,7 +53,7 @@ export async function MonthSummary({ day }: { day: string }) {
     );
   }
 
-  if (!harvests.length && !deliveries.length && !parcels.length) {
+  if (!harvests.length && !deliveries.length && !others.length) {
     return (
       <p className="py-3 text-center text-small text-sub">
         {label}에 적은 기록이 없어요.
@@ -60,7 +62,6 @@ export async function MonthSummary({ day }: { day: string }) {
   }
 
   const harvestGrams = harvests.reduce((sum, row) => sum + row.grams, 0);
-  const parcel = sumWeights(parcels.map((row) => row.weight));
 
   // 매장별 납품 g = 팩 무게 × 팩 수의 합
   const byStore = new Map<string, number>();
@@ -71,6 +72,13 @@ export async function MonthSummary({ day }: { day: string }) {
     );
   }
   const stores = [...byStore].sort((a, b) => b[1] - a[1]);
+  // 종류별 합계 (정해진 순서대로, 적은 것만)
+  const byKind = OTHER_KINDS.map((kind) => ({
+    kind,
+    grams: others
+      .filter((row) => row.kind === kind)
+      .reduce((sum, row) => sum + row.grams, 0),
+  })).filter((item) => item.grams > 0);
   const deliveryGrams = stores.reduce((sum, [, grams]) => sum + grams, 0);
 
   return (
@@ -79,16 +87,27 @@ export async function MonthSummary({ day }: { day: string }) {
       className="flex flex-col gap-3 rounded-xl bg-surface px-4 py-3"
     >
       <h2 className="text-small text-sub">{label} 합계</h2>
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 gap-4">
         <Figure name="수확" text={kgLabel(harvestGrams)} />
-        <Figure name="택배" text={kgLabel(parcel.grams)} />
         <Figure name="납품" text={kgLabel(deliveryGrams)} />
       </div>
-      {parcel.unknown > 0 && (
-        <p className="text-small text-sub">택배 무게 일부는 빠져 있어요</p>
+      {byKind.length > 0 && (
+        <ul
+          aria-label="기타"
+          className="flex flex-col gap-1 border-t border-line pt-2"
+        >
+          <li className="text-small text-sub">기타</li>
+          {byKind.map((item) => (
+            <li key={item.kind} className="flex justify-between">
+              <span>{item.kind}</span>
+              <span>{kgLabel(item.grams)}</span>
+            </li>
+          ))}
+        </ul>
       )}
       {stores.length > 0 && (
         <ul className="flex flex-col gap-1 border-t border-line pt-2">
+          <li className="text-small text-sub">납품 매장별</li>
           {stores.map(([name, grams]) => (
             <li key={name} className="flex justify-between">
               <span>{name}</span>

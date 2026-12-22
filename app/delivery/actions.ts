@@ -6,6 +6,7 @@ import {
   MAX_PACK_COUNT,
   MAX_PACK_GRAMS,
   cleanStoreName,
+  isOtherKind,
   packGrams,
 } from "@/lib/delivery-setup";
 import { inRange, kgToGrams } from "@/lib/harvest";
@@ -57,59 +58,34 @@ async function signedIn() {
   return data?.claims ? supabase : null;
 }
 
+type Client = NonNullable<Awaited<ReturnType<typeof signedIn>>>;
+
 const LOGGED_OUT: SaveResult = {
   ok: false,
   message: "로그인이 풀렸어요. 새로고침해 주세요.",
 };
+const CHECK: SaveResult = { ok: false, message: "값을 확인해 주세요." };
+const BAD_NAME: SaveResult = {
+  ok: false,
+  message: "매장 이름을 1~20글자로 적어 주세요.",
+};
+const BAD_GRAMS: SaveResult = {
+  ok: false,
+  message: "1~10,000 사이의 숫자(g)로 적어 주세요. 예: 300",
+};
+const SAVE_FAILED: SaveResult = {
+  ok: false,
+  message: "저장하지 못했어요. 다시 시도해 주세요.",
+};
 
-// 매장을 "+"로 등록해요 (S23).
-export async function addStore(name: string): Promise<SaveResult> {
-  const supabase = await signedIn();
-  if (!supabase) return LOGGED_OUT;
-  const clean = typeof name === "string" ? cleanStoreName(name) : null;
-  if (!clean) {
-    return { ok: false, message: "매장 이름을 1~20글자로 적어 주세요." };
-  }
-
-  // DB의 권한 규칙 때문에 자기 기록에만 저장돼요.
-  const { error } = await supabase.from("stores").insert({ name: clean });
-  if (error) {
-    return {
-      ok: false,
-      message:
-        error.code === DUPLICATE
-          ? "이미 등록된 매장이에요."
-          : "저장하지 못했어요. 다시 시도해 주세요.",
-    };
-  }
-  refresh();
-  return { ok: true };
-}
-
-// 팩 규격을 "+"로 등록해요. 모든 매장이 같이 쓰는 한 목록이에요 (D22).
-export async function addPackSize(text: string): Promise<SaveResult> {
-  const supabase = await signedIn();
-  if (!supabase) return LOGGED_OUT;
-  const grams = typeof text === "string" ? packGrams(text) : null;
-  if (grams === null) {
-    return {
-      ok: false,
-      message: "1~10,000 사이의 숫자(g)로 적어 주세요. 예: 300",
-    };
-  }
-
-  const { error } = await supabase.from("pack_sizes").insert({ grams });
-  if (error) {
-    return {
-      ok: false,
-      message:
-        error.code === DUPLICATE
-          ? "이미 등록된 규격이에요."
-          : "저장하지 못했어요. 다시 시도해 주세요.",
-    };
-  }
-  refresh();
-  return { ok: true };
+// 매장 이름으로 그 매장의 id를 찾아요. 없으면 null이에요.
+async function storeId(supabase: Client, name: string) {
+  const { data } = await supabase
+    .from("stores")
+    .select("id")
+    .eq("name", name)
+    .maybeSingle();
+  return data?.id ?? null;
 }
 
 // 그날 한 매장의 한 규격 팩 수를 정해요. 0이면 그 칸을 지워요 (S24).
@@ -133,7 +109,7 @@ export async function setDelivery(
     count < 0 ||
     count > MAX_PACK_COUNT
   ) {
-    return { ok: false, message: "값을 확인해 주세요." };
+    return CHECK;
   }
 
   const { error } = await supabase.rpc("set_delivery", {
@@ -142,10 +118,35 @@ export async function setDelivery(
     p_grams: grams,
     p_count: count,
   });
-  if (error) {
-    return { ok: false, message: "저장하지 못했어요. 다시 시도해 주세요." };
-  }
+  if (error) return SAVE_FAILED;
   // 위쪽 합계(납품·남은 양)가 새 값으로 바뀌게 해요.
+  refresh();
+  return { ok: true };
+}
+
+// 매장을 "+ 매장 추가하기"로 등록해요. 첫 규격 무게는 비워 둘 수 있어요 (S23).
+export async function addStore(
+  name: string,
+  firstGrams: string,
+): Promise<SaveResult> {
+  const supabase = await signedIn();
+  if (!supabase) return LOGGED_OUT;
+  const clean = typeof name === "string" ? cleanStoreName(name) : null;
+  if (!clean) return BAD_NAME;
+  const blank = typeof firstGrams === "string" && firstGrams.trim() === "";
+  const grams = blank ? null : packGrams(String(firstGrams));
+  if (!blank && grams === null) return BAD_GRAMS;
+
+  // DB의 권한 규칙 때문에 자기 기록에만 저장돼요. 매장과 규격은 한 번에 만들어요.
+  const { error } = await supabase.rpc("add_store", {
+    p_name: clean,
+    p_grams: grams,
+  });
+  if (error) {
+    return error.code === DUPLICATE
+      ? { ok: false, message: "이미 등록된 매장이에요." }
+      : SAVE_FAILED;
+  }
   refresh();
   return { ok: true };
 }
@@ -159,10 +160,8 @@ export async function renameStore(
   if (!supabase) return LOGGED_OUT;
   const oldName = typeof from === "string" ? cleanStoreName(from) : null;
   const newName = typeof to === "string" ? cleanStoreName(to) : null;
-  if (!oldName) return { ok: false, message: "값을 확인해 주세요." };
-  if (!newName) {
-    return { ok: false, message: "매장 이름을 1~20글자로 적어 주세요." };
-  }
+  if (!oldName) return CHECK;
+  if (!newName) return BAD_NAME;
   if (newName === oldName) return { ok: true };
 
   const { data, error } = await supabase
@@ -171,13 +170,9 @@ export async function renameStore(
     .eq("name", oldName)
     .select("id");
   if (error) {
-    return {
-      ok: false,
-      message:
-        error.code === DUPLICATE
-          ? "이미 등록된 매장이에요."
-          : "저장하지 못했어요. 다시 시도해 주세요.",
-    };
+    return error.code === DUPLICATE
+      ? { ok: false, message: "이미 등록된 매장이에요." }
+      : SAVE_FAILED;
   }
   if (!data?.length) {
     return { ok: false, message: "이미 지워진 매장이에요. 새로고침해 주세요." };
@@ -186,12 +181,12 @@ export async function renameStore(
   return { ok: true };
 }
 
-// 매장을 목록에서 지워요 (S26). 지난 납품 기록은 그대로 남아요 (D21).
+// 매장을 지워요 (S26). 그 매장의 규격도 같이 지워지고, 지난 납품 기록은 남아요 (D21).
 export async function deleteStore(name: string): Promise<SaveResult> {
   const supabase = await signedIn();
   if (!supabase) return LOGGED_OUT;
   const clean = typeof name === "string" ? cleanStoreName(name) : null;
-  if (!clean) return { ok: false, message: "값을 확인해 주세요." };
+  if (!clean) return CHECK;
 
   const { error } = await supabase.from("stores").delete().eq("name", clean);
   if (error) {
@@ -201,18 +196,151 @@ export async function deleteStore(name: string): Promise<SaveResult> {
   return { ok: true };
 }
 
-// 팩 규격을 목록에서 지워요 (S26). 지난 납품 기록은 그대로 남아요 (D21).
-export async function deletePackSize(grams: number): Promise<SaveResult> {
+// 한 매장에 팩 규격을 더해요 (S23). 규격은 매장마다 따로예요.
+export async function addPackSize(
+  store: string,
+  text: string,
+): Promise<SaveResult> {
   const supabase = await signedIn();
   if (!supabase) return LOGGED_OUT;
-  if (!Number.isInteger(grams) || grams < 1 || grams > MAX_PACK_GRAMS) {
-    return { ok: false, message: "값을 확인해 주세요." };
+  const name = typeof store === "string" ? cleanStoreName(store) : null;
+  if (!name) return CHECK;
+  const grams = typeof text === "string" ? packGrams(text) : null;
+  if (grams === null) return BAD_GRAMS;
+
+  const id = await storeId(supabase, name);
+  if (!id) {
+    return { ok: false, message: "이미 지워진 매장이에요. 새로고침해 주세요." };
+  }
+  const { error } = await supabase
+    .from("pack_sizes")
+    .insert({ store_id: id, grams });
+  if (error) {
+    return error.code === DUPLICATE
+      ? { ok: false, message: "이미 등록된 규격이에요." }
+      : SAVE_FAILED;
+  }
+  refresh();
+  return { ok: true };
+}
+
+// 한 매장의 팩 규격 무게를 고쳐요. 지난 납품 기록의 무게는 바꾸지 않아요 (D21).
+export async function renamePackSize(
+  store: string,
+  from: number,
+  to: string,
+): Promise<SaveResult> {
+  const supabase = await signedIn();
+  if (!supabase) return LOGGED_OUT;
+  const name = typeof store === "string" ? cleanStoreName(store) : null;
+  if (!name || !Number.isInteger(from) || from < 1) return CHECK;
+  const newGrams = typeof to === "string" ? packGrams(to) : null;
+  if (newGrams === null) return BAD_GRAMS;
+  if (newGrams === from) return { ok: true };
+
+  const id = await storeId(supabase, name);
+  if (!id) {
+    return { ok: false, message: "이미 지워진 매장이에요. 새로고침해 주세요." };
+  }
+  const { data, error } = await supabase
+    .from("pack_sizes")
+    .update({ grams: newGrams })
+    .eq("store_id", id)
+    .eq("grams", from)
+    .select("id");
+  if (error) {
+    return error.code === DUPLICATE
+      ? { ok: false, message: "이미 등록된 규격이에요." }
+      : SAVE_FAILED;
+  }
+  if (!data?.length) {
+    return { ok: false, message: "이미 지워진 규격이에요. 새로고침해 주세요." };
+  }
+  refresh();
+  return { ok: true };
+}
+
+// 한 매장의 팩 규격을 지워요 (S26). 지난 납품 기록은 남아요 (D21).
+export async function deletePackSize(
+  store: string,
+  grams: number,
+): Promise<SaveResult> {
+  const supabase = await signedIn();
+  if (!supabase) return LOGGED_OUT;
+  const name = typeof store === "string" ? cleanStoreName(store) : null;
+  if (!name || !Number.isInteger(grams) || grams < 1 || grams > MAX_PACK_GRAMS) {
+    return CHECK;
   }
 
+  const id = await storeId(supabase, name);
+  if (!id) {
+    return { ok: false, message: "이미 지워진 매장이에요. 새로고침해 주세요." };
+  }
   const { error } = await supabase
     .from("pack_sizes")
     .delete()
+    .eq("store_id", id)
     .eq("grams", grams);
+  if (error) {
+    return { ok: false, message: "지우지 못했어요. 다시 시도해 주세요." };
+  }
+  refresh();
+  return { ok: true };
+}
+
+// 그날의 "그 밖의 양"(후숙·직접 배송·기타)을 적어요 (S28, D26). 서버에서 다시 검사해요.
+export async function saveOtherAmount(
+  day: string,
+  kind: string,
+  kg: string,
+): Promise<SaveResult> {
+  const supabase = await signedIn();
+  if (!supabase) return LOGGED_OUT;
+  if (
+    typeof day !== "string" ||
+    readDay(day, todayInKorea()) !== day ||
+    !isOtherKind(kind)
+  ) {
+    return CHECK;
+  }
+  const grams = typeof kg === "string" ? kgToGrams(kg) : null;
+  if (grams === null) {
+    return { ok: false, message: "숫자로 적어 주세요. 예: 3 또는 2.5" };
+  }
+  if (!inRange(grams)) {
+    return { ok: false, message: "0보다 크고 1,000kg 이하로 적어 주세요." };
+  }
+
+  const { error } = await supabase.rpc("set_other_amount", {
+    p_day: day,
+    p_kind: kind,
+    p_grams: grams,
+  });
+  if (error) return SAVE_FAILED;
+  refresh();
+  return { ok: true };
+}
+
+// 그 밖의 양 한 칸을 지워요 (S28).
+export async function deleteOtherAmount(
+  day: string,
+  kind: string,
+): Promise<SaveResult> {
+  const supabase = await signedIn();
+  if (!supabase) return LOGGED_OUT;
+  if (
+    typeof day !== "string" ||
+    readDay(day, todayInKorea()) !== day ||
+    !isOtherKind(kind)
+  ) {
+    return CHECK;
+  }
+
+  const { error } = await supabase.rpc("set_other_amount", {
+    p_day: day,
+    p_kind: kind,
+    p_grams: 0,
+  });
   if (error) {
     return { ok: false, message: "지우지 못했어요. 다시 시도해 주세요." };
   }
