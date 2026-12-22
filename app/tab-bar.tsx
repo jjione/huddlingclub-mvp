@@ -1,12 +1,13 @@
 import Link from "next/link";
 
 const TABS = [
-  { href: "/", name: "택배", icon: "truck" },
-  { href: "/settings", name: "설정", icon: "gear" },
+  { key: "parcel", href: "/", name: "택배", icon: "truck" },
+  { key: "delivery", href: "/delivery", name: "납품", icon: "box" },
+  { key: "settings", href: "/settings", name: "설정", icon: "gear" },
 ] as const;
 
-// 택배 트럭과 톱니바퀴 (굵기 2의 선 아이콘)
-export function TabIcon({ kind }: { kind: "truck" | "gear" }) {
+// 택배 트럭, 납품 상자, 톱니바퀴 (굵기 2의 선 아이콘)
+export function TabIcon({ kind }: { kind: "truck" | "box" | "gear" }) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -19,7 +20,13 @@ export function TabIcon({ kind }: { kind: "truck" | "gear" }) {
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      {kind === "truck" ? (
+      {kind === "box" ? (
+        <>
+          <path d="M21 8 12 3 3 8v8l9 5 9-5z" />
+          <path d="m3 8 9 5 9-5" />
+          <path d="M12 13v8" />
+        </>
+      ) : kind === "truck" ? (
         <>
           <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" />
           <path d="M15 18H9" />
@@ -38,7 +45,11 @@ export function TabIcon({ kind }: { kind: "truck" | "gear" }) {
 }
 
 // 화면 아래에 고정된 탭 바. "보낸 기록"은 택배 안의 화면이라 택배 탭이 선택돼요.
-export function TabBar({ current }: { current: "parcel" | "settings" }) {
+export function TabBar({
+  current,
+}: {
+  current: "parcel" | "delivery" | "settings";
+}) {
   return (
     <>
       {/* 탭 바에 가린 내용을 올려 볼 수 있게 아래를 비워 둬요. */}
@@ -47,9 +58,9 @@ export function TabBar({ current }: { current: "parcel" | "settings" }) {
         aria-label="화면 이동"
         className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-background"
       >
-        <div className="mx-auto grid h-[52px] max-w-xl grid-cols-2">
-          {TABS.map(({ href, name, icon }) => {
-            const active = (href === "/") === (current === "parcel");
+        <div className="mx-auto grid h-[52px] max-w-xl grid-cols-3">
+          {TABS.map(({ key, href, name, icon }) => {
+            const active = key === current;
             return (
               <Link
                 key={href}
