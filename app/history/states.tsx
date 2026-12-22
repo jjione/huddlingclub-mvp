@@ -34,10 +34,13 @@ export function LoadFailed({
     <div
       role="alert"
       data-list-failed={list || undefined}
-      className="flex flex-col gap-2 rounded-xl border border-line-strong p-4">
+      className="flex flex-col gap-2 rounded-xl border border-line-strong p-4"
+    >
       <p className="text-error">{message}</p>
       {/* 새로 불러와야 하므로 일반 링크를 써요. */}
-      <a href={href} className={`flex min-h-11 items-center gap-2 self-start font-semibold ${hideRetryIfListFailed ? "[main:has([data-list-failed])_&]:hidden" : ""}`}
+      <a
+        href={href}
+        className={`flex min-h-11 items-center gap-2 self-start font-semibold ${hideRetryIfListFailed ? "[main:has([data-list-failed])_&]:hidden" : ""}`}
       >
         <ReloadIcon />
         다시 불러오기

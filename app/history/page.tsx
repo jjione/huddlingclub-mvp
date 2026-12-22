@@ -5,11 +5,7 @@ import { Suspense } from "react";
 import { DayNav } from "@/app/day-nav";
 import { HistoryList } from "@/app/history/day-orders";
 import { ExportButton } from "@/app/history/export-button";
-import {
-  ListLoading,
-  LoadFailed,
-  TotalsLoading,
-} from "@/app/history/states";
+import { ListLoading, LoadFailed, TotalsLoading } from "@/app/history/states";
 import { LargeToggle } from "@/app/large-toggle";
 import { TabBar } from "@/app/tab-bar";
 import { monthOf, readDay, shiftDay, todayInKorea } from "@/lib/days";
@@ -17,6 +13,7 @@ import { formatPhone, formatWeight } from "@/lib/parse-orders";
 import { readAll } from "@/lib/read-all";
 import { createClient } from "@/lib/supabase/server";
 import { kgLabel, sumWeights } from "@/lib/totals";
+import { Icon } from "@/app/icons";
 
 type Row = {
   id: string;
@@ -43,9 +40,9 @@ export default function HistoryPage({
           <Link
             href="/"
             aria-label="주문 붙여넣기로 돌아가기"
-            className="-ml-2 flex size-11 items-center justify-center text-2xl"
+            className="-ml-2 flex size-11 items-center justify-center"
           >
-            ‹
+            <Icon name="left" />
           </Link>
           <h1 className="text-title font-bold">보낸 기록</h1>
         </div>
@@ -148,9 +145,7 @@ async function DayOrders({ day }: { day: string }) {
   // DB의 권한 규칙 때문에 로그인한 사람의 기록만 돌아와요.
   const { data, error } = await supabase
     .from("sent_orders")
-    .select(
-      "id, recipient_name, phone, address, postcode, weight, sender_name",
-    )
+    .select("id, recipient_name, phone, address, postcode, weight, sender_name")
     .gte("sent_at", `${day}T00:00:00+09:00`)
     .lt("sent_at", `${shiftDay(day, 1)}T00:00:00+09:00`)
     .order("sent_at", { ascending: false })

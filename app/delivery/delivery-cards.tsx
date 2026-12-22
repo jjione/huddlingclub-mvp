@@ -13,7 +13,8 @@ import {
   setSizePrice,
   type SaveResult,
 } from "@/app/delivery/actions";
-import { CARD, FIELD, PRIMARY, TEXT_BUTTON } from "@/app/ui";
+import { Icon } from "@/app/icons";
+import { CARD, CARD_BUTTON, FIELD, PRIMARY, TEXT_BUTTON } from "@/app/ui";
 import {
   MAX_PACK_COUNT,
   cleanStoreName,
@@ -43,11 +44,11 @@ type Saved = {
 const key = (store: string, grams: number) => `${store}\n${grams}`;
 const STEP = 100; // 팩 규격은 − + 로 100g씩 바꿔요
 const STEP_BUTTON =
-  "flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-line-strong text-xl disabled:opacity-40";
+  "flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-line-strong text-xl disabled:opacity-40";
 const SMALL_STEP =
-  "flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-line-strong text-base disabled:opacity-40";
+  "flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-line-strong text-base disabled:opacity-40";
 const DASHED =
-  "flex min-h-12 w-full cursor-pointer items-center justify-center gap-1 rounded-xl border border-dashed border-line-strong text-sub";
+  "flex min-h-12 w-full cursor-pointer items-center justify-center gap-1 rounded-lg border border-dashed border-line-strong text-sub";
 
 // 매장마다 카드를 만들고, 규격마다 "− 3 +"로 팩 수를 눌러서 적어요 (S24).
 // 매장과 규격은 카드 안에서 더하고, 고치고, 지워요 (S23, S26).
@@ -153,24 +154,7 @@ function useJob() {
 
 // 쓰레기통 모양 (규격 지우기 버튼용)
 function TrashIcon() {
-  return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M3 6h18" />
-      <path d="M8 6V4h8v2" />
-      <path d="M19 6l-1 14H6L5 6" />
-      <path d="M10 11v6M14 11v6" />
-    </svg>
-  );
+  return <Icon name="trash" className="size-6" />;
 }
 
 // 팩 하나 가격 칸 (수정 화면과 매장 추가 창에서 같이 써요). 숫자만, 세 자리마다 쉼표.
@@ -190,7 +174,7 @@ function PriceInput({
 }) {
   return (
     <div
-      className={`flex min-w-0 items-center gap-1 ${wide ? "relative w-full text-foreground" : "min-w-0 flex-1 text-small text-sub"}`}
+      className={`flex min-w-0 items-center gap-1 ${wide ? "relative w-full text-foreground" : "ml-3 min-w-0 flex-1 text-small text-sub"}`}
     >
       <input
         type="text"
@@ -224,17 +208,20 @@ function TrashButton({
   label,
   disabled,
   onClick,
+  small,
 }: {
   label?: string;
   disabled: boolean;
   onClick: () => void;
+  small?: boolean;
 }) {
-  if (!label) return <span className="size-10 shrink-0" aria-hidden="true" />;
+  const size = small ? "size-8" : "size-10";
+  if (!label) return <span className={`${size} shrink-0`} aria-hidden="true" />;
   return (
     <button
       type="button"
       aria-label={label}
-      className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-error disabled:opacity-40"
+      className={`flex ${size} shrink-0 cursor-pointer items-center justify-center rounded-lg text-error disabled:opacity-40`}
       disabled={disabled}
       onClick={onClick}
     >
@@ -300,7 +287,7 @@ function GramsField({
         disabled={disabled}
         className={
           compact
-            ? "h-9 w-14 min-w-0 shrink-0 rounded-lg border border-line-strong px-1 text-center"
+            ? "h-9 w-[4.5rem] min-w-0 shrink-0 rounded-lg border border-line-strong px-1 text-center text-small"
             : `${FIELD} min-h-12 min-w-0 flex-1`
         }
       />
@@ -352,15 +339,15 @@ function StoreCard({
         <div className="flex justify-end gap-2">
           <button
             type="button"
-            className={TEXT_BUTTON}
+            className={CARD_BUTTON}
             disabled={pending}
             onClick={() => setRemoving(false)}
           >
-            아니요
+            취소
           </button>
           <button
             type="button"
-            className={PRIMARY}
+            className={`${CARD_BUTTON} font-semibold text-error`}
             disabled={pending}
             onClick={() =>
               run(
@@ -369,7 +356,7 @@ function StoreCard({
               )
             }
           >
-            {pending ? "지우는 중 · · ·🫐" : "지울게요"}
+            삭제
           </button>
         </div>
       </div>
@@ -411,7 +398,7 @@ function StoreCard({
           <button
             type="button"
             aria-label={`${name} 수정`}
-            className={`${TEXT_BUTTON} rounded-xl bg-surface px-4 py-2`}
+            className={CARD_BUTTON}
             onClick={() => setEditing(true)}
           >
             수정
@@ -421,7 +408,7 @@ function StoreCard({
           <button
             type="button"
             aria-label={`${name} 이 날 기록 삭제`}
-            className={`${TEXT_BUTTON} rounded-xl bg-surface px-4 py-2 text-error`}
+            className={`${CARD_BUTTON} text-error`}
             onClick={() => setRemoving(true)}
           >
             삭제
@@ -453,12 +440,10 @@ function StoreCard({
       })}
       {total > 0 && (
         <div className="mt-1 flex flex-col gap-1 border-t border-line pt-3">
-          <p className="flex items-baseline justify-between text-strong">
-            <span>합계 {kgLabel(total)}</span>
+          <p className="flex items-baseline justify-between">
+            <span className="text-small text-sub">합계 {kgLabel(total)}</span>
             {money > 0 && (
-              <span className="text-number font-extrabold">
-                {wonLabel(money)}
-              </span>
+              <span className="text-strong font-bold">{wonLabel(money)}</span>
             )}
           </p>
         </div>
@@ -678,19 +663,19 @@ function CardEditor({
         <div className="flex justify-end gap-2">
           <button
             type="button"
-            className={TEXT_BUTTON}
+            className={CARD_BUTTON}
             disabled={pending}
             onClick={() => setConfirming(false)}
           >
-            아니요
+            취소
           </button>
           <button
             type="button"
-            className={PRIMARY}
+            className={`${CARD_BUTTON} font-semibold text-error`}
             disabled={pending}
             onClick={() => run(() => deleteStore(store.name, day), onDone)}
           >
-            {pending ? "지우는 중 · · ·🫐" : "지울게요"}
+            삭제
           </button>
         </div>
       </div>
@@ -758,7 +743,7 @@ function CardEditor({
                     ? "새 팩 종류 무게"
                     : `${packLabel(row.from)} 무게 고치기`
                 }
-                placeholder="무게 (예: 300)"
+                placeholder="예: 300"
                 autoFocus={row.from === null}
                 compact
               />
@@ -772,6 +757,7 @@ function CardEditor({
               />
             )}
             <TrashButton
+              small
               label={
                 row.from === null
                   ? "새 팩 종류 빼기"
@@ -964,11 +950,11 @@ function AddStoreCard({ day }: { day: string }) {
               <button
                 type="button"
                 aria-label="닫기"
-                className="-mr-2 flex size-12 cursor-pointer items-center justify-center rounded-xl text-2xl disabled:text-disabled-text"
+                className="-mr-2 flex size-12 cursor-pointer items-center justify-center rounded-lg disabled:text-disabled-text"
                 disabled={pending}
                 onClick={close}
               >
-                ×
+                <Icon name="close" />
               </button>
             </div>
             <div className="flex flex-col gap-1">

@@ -1,10 +1,11 @@
 import Link from "next/link";
+import { Icon } from "@/app/icons";
 import { DatePicker } from "@/app/date-picker";
 import { dayLabel, shiftDay } from "@/lib/days";
 
-const ARROW = "flex size-12 items-center justify-center text-2xl";
+const ARROW = "flex size-12 items-center justify-center";
 
-// < 날짜 📅 > 와 "오늘 보기". base는 "/history" 같은 화면 주소예요.
+// ‹ 날짜 달력 › 와 "오늘 보기". base는 "/history" 같은 화면 주소예요.
 export function DayNav({
   base,
   day,
@@ -22,7 +23,7 @@ export function DayNav({
           aria-label="전날"
           className={ARROW}
         >
-          ‹
+          <Icon name="left" />
         </Link>
         <DatePicker
           base={base}
@@ -36,11 +37,11 @@ export function DayNav({
             aria-label="다음 날"
             className={ARROW}
           >
-            ›
+            <Icon name="right" />
           </Link>
         ) : (
           <span aria-hidden="true" className={`${ARROW} text-disabled-text`}>
-            ›
+            <Icon name="right" />
           </span>
         )}
       </nav>

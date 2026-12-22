@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { Icon } from "@/app/icons";
 
 // 끝난 일의 결과를 화면 아래에 2.5초 보여 줘요.
 export function Toast({
@@ -36,20 +37,5 @@ export function Toast({
 
 // 끝난 일을 알리는 토스트 앞의 체크 표시
 export function CheckIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="20"
-      height="20"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className="shrink-0"
-    >
-      <path d="M5 12.5 10 17.5 19 7.5" />
-    </svg>
-  );
+  return <Icon name="check" className="size-5" />;
 }

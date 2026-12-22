@@ -6,6 +6,7 @@ import { LargeToggle } from "@/app/large-toggle";
 import { PasteBoard } from "@/app/paste-board";
 import { TabBar } from "@/app/tab-bar";
 import { createClient } from "@/lib/supabase/server";
+import { Icon } from "@/app/icons";
 
 export default function Home() {
   return (
@@ -29,7 +30,8 @@ function PasteLoading() {
             href="/history"
             className="flex min-h-11 items-center text-small text-sub"
           >
-            보낸 기록 ›
+            보낸 기록
+            <Icon name="right" className="size-5" />
           </Link>
           <LargeToggle />
         </span>
@@ -56,7 +58,8 @@ async function PasteScreen() {
             href="/history"
             className="flex min-h-11 items-center text-small text-sub"
           >
-            보낸 기록 ›
+            보낸 기록
+            <Icon name="right" className="size-5" />
           </Link>
           <LargeToggle />
         </span>

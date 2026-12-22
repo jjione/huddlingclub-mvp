@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { saveHarvest } from "@/app/delivery/actions";
-import { FIELD, PRIMARY, TEXT_BUTTON } from "@/app/ui";
+import { CARD_BUTTON, FIELD, PRIMARY, TEXT_BUTTON } from "@/app/ui";
 import { gramsToKgText } from "@/lib/harvest";
 import { kgLabel } from "@/lib/totals";
 
@@ -46,7 +46,7 @@ export function HarvestBox({
         <button
           type="button"
           aria-label="수확량 수정"
-          className={`${TEXT_BUTTON} rounded-xl bg-background px-4`}
+          className={CARD_BUTTON}
           onClick={() => {
             setText(grams === null ? "" : gramsToKgText(grams));
             setMessage("");

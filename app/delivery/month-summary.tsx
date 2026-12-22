@@ -1,3 +1,4 @@
+import { Icon } from "@/app/icons";
 import { LoadFailed } from "@/app/history/states";
 import { monthOf } from "@/lib/days";
 import { OTHER_KINDS, wonLabel } from "@/lib/delivery-setup";
@@ -119,7 +120,7 @@ export async function MonthSummary({ day }: { day: string }) {
             aria-hidden="true"
             className="text-sub transition-transform group-open:rotate-180"
           >
-            ▾
+            <Icon name="down" />
           </span>
         )}
       </summary>

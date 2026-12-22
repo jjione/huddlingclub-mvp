@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { Icon } from "@/app/icons";
 
 // 날짜를 누르면 휴대폰의 달력이 열려요. 지난해도 고를 수 있어요.
 export function DatePicker({
@@ -19,7 +20,7 @@ export function DatePicker({
   return (
     <div className="relative flex min-h-11 items-center gap-2">
       <h2 className="text-strong font-bold">{label}</h2>
-      <span aria-hidden="true">📅</span>
+      <Icon name="calendar" className="size-5" />
       {/* 글자 위에 투명한 날짜 칸을 덮어요. */}
       <input
         key={day}
