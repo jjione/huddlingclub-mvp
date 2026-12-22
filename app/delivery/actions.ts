@@ -8,6 +8,7 @@ import {
   cleanStoreName,
   isOtherKind,
   packGrams,
+  parsePrice,
 } from "@/lib/delivery-setup";
 import { inRange, kgToGrams } from "@/lib/harvest";
 import { createClient } from "@/lib/supabase/server";
@@ -181,14 +182,41 @@ export async function renameStore(
   return { ok: true };
 }
 
-// 매장을 지워요 (S26). 그 매장의 규격도 같이 지워지고, 지난 납품 기록은 남아요 (D21).
+// 매장을 지워요 (S26). 그 매장의 규격과, 모든 날짜의 납품 기록이 같이 지워져요 (D21 변경).
+// 그래서 월 합계에서도 사라져요.
 export async function deleteStore(name: string): Promise<SaveResult> {
   const supabase = await signedIn();
   if (!supabase) return LOGGED_OUT;
   const clean = typeof name === "string" ? cleanStoreName(name) : null;
   if (!clean) return CHECK;
 
+  // 납품 기록을 먼저 지워요. 매장 지우기가 실패해도 다시 눌러 끝낼 수 있어요.
+  const records = await supabase
+    .from("deliveries")
+    .delete()
+    .eq("store_name", clean);
+  if (records.error) {
+    return { ok: false, message: "지우지 못했어요. 다시 시도해 주세요." };
+  }
   const { error } = await supabase.from("stores").delete().eq("name", clean);
+  if (error) {
+    return { ok: false, message: "지우지 못했어요. 다시 시도해 주세요." };
+  }
+  refresh();
+  return { ok: true };
+}
+
+// 목록에서 이미 지운 매장에 남은 납품 기록을, 모든 날짜에서 지워요 (S26).
+export async function deleteStoreRecords(store: string): Promise<SaveResult> {
+  const supabase = await signedIn();
+  if (!supabase) return LOGGED_OUT;
+  const clean = typeof store === "string" ? cleanStoreName(store) : null;
+  if (!clean) return CHECK;
+
+  const { error } = await supabase
+    .from("deliveries")
+    .delete()
+    .eq("store_name", clean);
   if (error) {
     return { ok: false, message: "지우지 못했어요. 다시 시도해 주세요." };
   }
@@ -268,7 +296,12 @@ export async function deletePackSize(
   const supabase = await signedIn();
   if (!supabase) return LOGGED_OUT;
   const name = typeof store === "string" ? cleanStoreName(store) : null;
-  if (!name || !Number.isInteger(grams) || grams < 1 || grams > MAX_PACK_GRAMS) {
+  if (
+    !name ||
+    !Number.isInteger(grams) ||
+    grams < 1 ||
+    grams > MAX_PACK_GRAMS
+  ) {
     return CHECK;
   }
 
@@ -343,6 +376,48 @@ export async function deleteOtherAmount(
   });
   if (error) {
     return { ok: false, message: "지우지 못했어요. 다시 시도해 주세요." };
+  }
+  refresh();
+  return { ok: true };
+}
+
+// 그날 한 칸(매장+규격)의 팩 하나 가격을 적어요 (S29, D27). 빈칸이면 가격을 지워요.
+// 그 칸에 팩 수가 있어야 적을 수 있어요. 서버에서 다시 검사해요.
+export async function setPackPrice(
+  day: string,
+  store: string,
+  grams: number,
+  priceText: string,
+): Promise<SaveResult> {
+  const supabase = await signedIn();
+  if (!supabase) return LOGGED_OUT;
+  const name = typeof store === "string" ? cleanStoreName(store) : null;
+  if (
+    typeof day !== "string" ||
+    readDay(day, todayInKorea()) !== day ||
+    !name ||
+    !Number.isInteger(grams) ||
+    grams < 1 ||
+    grams > MAX_PACK_GRAMS ||
+    typeof priceText !== "string"
+  ) {
+    return CHECK;
+  }
+  const price = parsePrice(priceText);
+  if (price === undefined) {
+    return { ok: false, message: "가격은 숫자로 적어 주세요. 예: 12000" };
+  }
+
+  const { data, error } = await supabase
+    .from("deliveries")
+    .update({ pack_price: price })
+    .eq("delivery_date", day)
+    .eq("store_name", name)
+    .eq("pack_grams", grams)
+    .select("id");
+  if (error) return SAVE_FAILED;
+  if (!data?.length) {
+    return { ok: false, message: "팩 수를 먼저 적어 주세요." };
   }
   refresh();
   return { ok: true };

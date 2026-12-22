@@ -35,3 +35,19 @@ export type OtherKind = (typeof OTHER_KINDS)[number];
 export function isOtherKind(value: unknown): value is OtherKind {
   return OTHER_KINDS.includes(value as OtherKind);
 }
+
+// 팩 하나 가격 (S29, D27). 화면은 원 단위 정수, 저장도 정수예요.
+export const MAX_PACK_PRICE = 10_000_000; // (가정)
+
+// "12000", "12,000", "12,000원"을 숫자로. 빈칸이면 null(가격 지우기), 읽을 수 없으면 undefined예요.
+export function parsePrice(text: string): number | null | undefined {
+  const cleaned = text.trim().replace(/원$/, "").replace(/,/g, "").trim();
+  if (cleaned === "") return null;
+  if (!/^\d{1,8}$/.test(cleaned)) return undefined;
+  const price = Number(cleaned);
+  return price <= MAX_PACK_PRICE ? price : undefined;
+}
+
+export function wonLabel(price: number) {
+  return `${price.toLocaleString("ko-KR")}원`;
+}

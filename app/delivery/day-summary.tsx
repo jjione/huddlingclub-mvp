@@ -3,7 +3,7 @@ import { OtherAmounts, type OtherItem } from "@/app/delivery/other-amounts";
 import { kgLabel } from "@/lib/totals";
 
 // 그날 한눈에 (S25, D23): 수확량·택배·납품·남은 양.
-// 남은 양 = 수확량 − 택배 − 납품 − 그 밖의 양(후숙·직접 배송 등, D26). 수확량을 모르면 계산하지 않고 물어봐요.
+// 남은 양 = 수확량 − 택배 − 납품 − 그 밖의 양(후숙·직접 배송 등, D26). 수확량을 안 적었으면 계산하지 않고 "—"로 보여요.
 export function DaySummary({
   harvestGrams,
   parcelGrams,
@@ -33,18 +33,13 @@ export function DaySummary({
       className="flex flex-col gap-3 rounded-xl bg-surface px-4 py-3"
     >
       <div className="flex flex-col gap-1">
-        <p className="text-small text-sub">
-          {harvestGrams === null ? "오늘 딴 양은 얼마인가요?" : "수확"}
-        </p>
+        <p className="text-small text-sub">수확</p>
         {harvestBox}
       </div>
       <div className="grid grid-cols-3 gap-4">
         <Figure name="택배" text={kgLabel(parcelGrams)} />
         <Figure name="납품" text={kgLabel(deliveryGrams)} />
-        <Figure
-          name="남은 양"
-          text={left === null ? "—" : kgLabel(left)}
-        />
+        <Figure name="남은 양" text={left === null ? "—" : kgLabel(left)} />
       </div>
       <OtherAmounts key={day} day={day} items={others} />
       {parcelUnknown > 0 && (

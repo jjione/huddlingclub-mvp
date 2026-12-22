@@ -55,17 +55,17 @@ export function OtherAmounts({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
-        <p className="w-full text-small text-sub">
-          기타 (후숙·직접 배송 등)
-        </p>
+        <p className="w-full text-small text-sub">기타 (후숙·직접 배송 등)</p>
         {items.map((item) => (
           <button
             key={item.kind}
             type="button"
-            aria-label={`${item.kind} ${kgLabel(item.grams)} 고치기`}
+            aria-label={`${item.kind} ${kgLabel(item.grams)} 수정`}
             aria-pressed={picked?.kind === item.kind}
             className={`cursor-pointer rounded-full border bg-background px-3 py-1 ${
-              picked?.kind === item.kind ? "border-primary" : "border-line-strong"
+              picked?.kind === item.kind
+                ? "border-primary"
+                : "border-line-strong"
             }`}
             onClick={() => {
               setMessage("");
@@ -101,14 +101,20 @@ export function OtherAmounts({
           }}
         >
           {!picked.existing && (
-            <div className="flex flex-wrap gap-2" role="group" aria-label="종류">
+            <div
+              className="flex flex-wrap gap-2"
+              role="group"
+              aria-label="종류"
+            >
               {unused.map((kind) => (
                 <button
                   key={kind}
                   type="button"
                   aria-pressed={picked.kind === kind}
                   className={`cursor-pointer rounded-full border bg-background px-3 py-1 ${
-                    picked.kind === kind ? "border-primary" : "border-line-strong"
+                    picked.kind === kind
+                      ? "border-primary"
+                      : "border-line-strong"
                   }`}
                   onClick={() => setPicked({ kind, existing: false })}
                 >

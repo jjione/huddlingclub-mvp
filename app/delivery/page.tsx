@@ -58,32 +58,42 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
   const day = readDay((await searchParams).date, today);
 
   // DB의 권한 규칙 때문에 로그인한 사람의 기록만 돌아와요.
-  const [harvest, stores, sizes, deliveries, parcels, others] =
+  const [harvest, stores, sizes, deliveries, parcels, others, recent] =
     await Promise.all([
-    supabase
-      .from("harvests")
-      .select("grams")
-      .eq("harvest_date", day)
-      .maybeSingle(),
-    supabase.from("stores").select("id, name").order("created_at").order("id"),
-    supabase.from("pack_sizes").select("store_id, grams").order("grams"),
-    supabase
-      .from("deliveries")
-      .select("store_name, pack_grams, pack_count")
-      .eq("delivery_date", day),
-    // 택배 무게는 새로 적지 않고, 그날 보낸 기록을 읽기만 해요 (D23).
-    supabase
-      .from("sent_orders")
-      .select("weight")
-      .gte("sent_at", `${day}T00:00:00+09:00`)
-      .lt("sent_at", `${shiftDay(day, 1)}T00:00:00+09:00`),
-    // 후숙·직접 배송 등 그 밖의 양 (S28)
-    supabase
-      .from("other_amounts")
-      .select("kind, grams")
-      .eq("amount_date", day)
-      .order("created_at"),
-  ]);
+      supabase
+        .from("harvests")
+        .select("grams")
+        .eq("harvest_date", day)
+        .maybeSingle(),
+      supabase
+        .from("stores")
+        .select("id, name")
+        .order("created_at")
+        .order("id"),
+      supabase.from("pack_sizes").select("store_id, grams").order("grams"),
+      supabase
+        .from("deliveries")
+        .select("store_name, pack_grams, pack_count, pack_price")
+        .eq("delivery_date", day),
+      // 택배 무게는 새로 적지 않고, 그날 보낸 기록을 읽기만 해요 (D23).
+      supabase
+        .from("sent_orders")
+        .select("weight")
+        .gte("sent_at", `${day}T00:00:00+09:00`)
+        .lt("sent_at", `${shiftDay(day, 1)}T00:00:00+09:00`),
+      // 후숙·직접 배송 등 그 밖의 양 (S28)
+      supabase
+        .from("other_amounts")
+        .select("kind, grams")
+        .eq("amount_date", day)
+        .order("created_at"),
+      // 가격 칸에 보여 줄 "전날 기준 가격" (S29). 칸을 채우지는 않고 힌트로만 써요.
+      supabase
+        .from("deliveries")
+        .select("store_name, pack_grams, pack_price")
+        .not("pack_price", "is", null)
+        .eq("delivery_date", shiftDay(day, -1)),
+    ]);
   const { data, error: harvestError } = harvest;
   const error =
     harvestError || deliveries.error || parcels.error || others.error;
@@ -94,6 +104,23 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
       count: row.pack_count,
     })),
   );
+  // 매장·규격마다 전날 적은 가격
+  const lastPrices: { store: string; grams: number; price: number }[] = [];
+  for (const row of recent.data ?? []) {
+    if (
+      row.pack_price !== null &&
+      !lastPrices.some(
+        (item) =>
+          item.store === row.store_name && item.grams === row.pack_grams,
+      )
+    ) {
+      lastPrices.push({
+        store: row.store_name,
+        grams: row.pack_grams,
+        price: row.pack_price,
+      });
+    }
+  }
   const registryFailed = Boolean(stores.error || sizes.error);
 
   // 목록에서 지우거나 이름·무게를 바꾼 매장·규격도, 그날 기록이 있으면 카드에 보여요 (D21).
@@ -147,10 +174,10 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
             !deliveries.data?.length &&
             !parcels.data?.length &&
             !others.data?.length && (
-            <p className="py-6 text-center text-sub">
-              이 날 적은 기록이 없어요.
-            </p>
-          )}
+              <p className="py-6 text-center text-sub">
+                이 날 적은 기록이 없어요.
+              </p>
+            )}
           {registryFailed ? (
             <LoadFailed
               list
@@ -166,7 +193,9 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
                 store: row.store_name,
                 grams: row.pack_grams,
                 count: row.pack_count,
+                price: row.pack_price,
               }))}
+              lastPrices={lastPrices}
             />
           )}
         </>

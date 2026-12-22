@@ -6,7 +6,7 @@ import { FIELD, PRIMARY, TEXT_BUTTON } from "@/app/ui";
 import { gramsToKgText } from "@/lib/harvest";
 import { kgLabel } from "@/lib/totals";
 
-// 그날 수확량 한 칸 (D20). 적으면 "12.5kg"로 보이고, 고치기로 다시 적어요.
+// 그날 수확량 한 칸 (D20). 적으면 "12.5kg"로 보이고, 수정으로 다시 적어요. 적지 않은 날은 0kg으로 보여요.
 export function HarvestBox({
   day,
   grams,
@@ -36,21 +36,24 @@ export function HarvestBox({
     });
   }
 
-  // 적은 값이 있고 고치는 중이 아니면 값만 보여 줘요.
-  if (grams !== null && !editing) {
+  // 수정하는 중이 아니면 값(안 적었으면 0kg)과 "수정" 버튼만 보여 줘요.
+  if (!editing) {
     return (
-      <div className="flex items-center justify-between rounded-xl bg-surface px-4 py-2">
-        <strong className="text-number font-extrabold">{kgLabel(grams)}</strong>
+      <div className="flex items-center justify-between">
+        <strong className="text-number font-extrabold">
+          {kgLabel(grams ?? 0)}
+        </strong>
         <button
           type="button"
-          className={TEXT_BUTTON}
+          aria-label="수확량 수정"
+          className={`${TEXT_BUTTON} rounded-xl bg-background px-4`}
           onClick={() => {
-            setText(gramsToKgText(grams));
+            setText(grams === null ? "" : gramsToKgText(grams));
             setMessage("");
             setEditing(true);
           }}
         >
-          고치기
+          수정
         </button>
       </div>
     );
@@ -58,7 +61,7 @@ export function HarvestBox({
 
   return (
     <form
-      className="flex flex-col gap-2 rounded-xl bg-surface px-4 py-3"
+      className="flex flex-col gap-2"
       onSubmit={(event) => {
         event.preventDefault();
         save();
@@ -75,6 +78,7 @@ export function HarvestBox({
           value={text}
           onChange={(event) => setText(event.target.value)}
           disabled={pending}
+          autoFocus
           className={`${FIELD} min-h-12 min-w-0 flex-1 bg-background`}
         />
         <span>kg</span>
@@ -85,19 +89,17 @@ export function HarvestBox({
         </p>
       )}
       <div className="flex justify-end gap-2">
-        {grams !== null && (
-          <button
-            type="button"
-            className={TEXT_BUTTON}
-            disabled={pending}
-            onClick={() => {
-              setEditing(false);
-              setMessage("");
-            }}
-          >
-            취소
-          </button>
-        )}
+        <button
+          type="button"
+          className={TEXT_BUTTON}
+          disabled={pending}
+          onClick={() => {
+            setEditing(false);
+            setMessage("");
+          }}
+        >
+          취소
+        </button>
         <button
           type="submit"
           className={PRIMARY}
