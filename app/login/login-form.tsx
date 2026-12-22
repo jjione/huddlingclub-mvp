@@ -1,15 +1,24 @@
 "use client";
 
-import { useActionState, useRef } from "react";
+import { useActionState, useRef, useState } from "react";
 import { login } from "@/app/actions";
-import { FIELD, PRIMARY } from "@/app/ui";
+import { PRIMARY } from "@/app/ui";
 
 export function LoginForm() {
   const [state, formAction, pending] = useActionState(login, { error: "" });
   const form = useRef<HTMLFormElement>(null);
+  // 눌린 숫자 개수. 네모 칸에 점을 몇 개 찍을지만 알면 돼요. 번호 자체는 아래 입력칸에만 있어요.
+  const [count, setCount] = useState(0);
+  const [focused, setFocused] = useState(false);
 
   return (
-    <form ref={form} action={formAction} className="flex flex-col gap-3">
+    <form
+      ref={form}
+      action={formAction}
+      // 로그인이 끝나 입력칸이 비워지면 네모 칸도 같이 비워요.
+      onReset={() => setCount(0)}
+      className="flex flex-col gap-3"
+    >
       {/* 폰이 번호를 저장할 수 있게 이름 칸을 숨겨 두어요. 화면에는 보이지 않아요. */}
       <input
         type="text"
@@ -21,25 +30,45 @@ export function LoginForm() {
         aria-hidden="true"
         className="sr-only"
       />
-      <label className="flex flex-col gap-1">
-        비밀번호 6자리를 입력하세요
+      <label htmlFor="password">비밀번호 6자리를 입력하세요</label>
+      {/* 진짜 입력칸은 하나이고, 네모 6칸은 그 위에 보이는 모양이에요. 폰의 번호 저장·붙여넣기도 그대로 돼요. */}
+      <div className="relative">
+        <div className="flex gap-2" aria-hidden="true">
+          {Array.from({ length: 6 }, (_, index) => (
+            <div
+              key={index}
+              className={`flex h-14 min-w-0 flex-1 items-center justify-center rounded-lg text-title font-bold ${
+                focused && index === Math.min(count, 5)
+                  ? "border-2 border-foreground"
+                  : "border border-line-strong"
+              }`}
+            >
+              {index < count ? "•" : ""}
+            </div>
+          ))}
+        </div>
         <input
+          id="password"
           name="password"
           type="password"
           inputMode="numeric"
           pattern="[0-9]{6}"
           maxLength={6}
           autoComplete="current-password"
+          autoFocus
           required
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           // 숫자 6자리를 다 누르면 로그인 버튼을 누르지 않아도 바로 넘어가요.
           onChange={(event) => {
             const digits = event.target.value.replace(/\D/g, "");
             event.target.value = digits;
+            setCount(digits.length);
             if (digits.length === 6 && !pending) form.current?.requestSubmit();
           }}
-          className={FIELD}
+          className="absolute inset-0 size-full cursor-pointer opacity-0"
         />
-      </label>
+      </div>
       {state.error && !pending && (
         <p role="alert" className="text-error">
           {state.error}
