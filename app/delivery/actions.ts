@@ -2,7 +2,12 @@
 
 import { refresh } from "next/cache";
 import { readDay, todayInKorea } from "@/lib/days";
-import { cleanStoreName, packGrams } from "@/lib/delivery-setup";
+import {
+  MAX_PACK_COUNT,
+  MAX_PACK_GRAMS,
+  cleanStoreName,
+  packGrams,
+} from "@/lib/delivery-setup";
 import { inRange, kgToGrams } from "@/lib/harvest";
 import { createClient } from "@/lib/supabase/server";
 
@@ -104,5 +109,41 @@ export async function addPackSize(text: string): Promise<SaveResult> {
     };
   }
   refresh();
+  return { ok: true };
+}
+
+// 그날 한 매장의 한 규격 팩 수를 정해요. 0이면 그 칸을 지워요 (S24).
+export async function setDelivery(
+  day: string,
+  store: string,
+  grams: number,
+  count: number,
+): Promise<SaveResult> {
+  const supabase = await signedIn();
+  if (!supabase) return LOGGED_OUT;
+  const name = typeof store === "string" ? cleanStoreName(store) : null;
+  if (
+    typeof day !== "string" ||
+    readDay(day, todayInKorea()) !== day ||
+    !name ||
+    !Number.isInteger(grams) ||
+    grams < 1 ||
+    grams > MAX_PACK_GRAMS ||
+    !Number.isInteger(count) ||
+    count < 0 ||
+    count > MAX_PACK_COUNT
+  ) {
+    return { ok: false, message: "값을 확인해 주세요." };
+  }
+
+  const { error } = await supabase.rpc("set_delivery", {
+    p_day: day,
+    p_store: name,
+    p_grams: grams,
+    p_count: count,
+  });
+  if (error) {
+    return { ok: false, message: "저장하지 못했어요. 다시 시도해 주세요." };
+  }
   return { ok: true };
 }

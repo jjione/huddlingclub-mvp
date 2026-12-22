@@ -20,3 +20,10 @@ export function packGrams(text: string) {
 export function packLabel(grams: number) {
   return `${grams.toLocaleString("ko-KR")}g`;
 }
+
+export const MAX_PACK_COUNT = 999;
+
+// 매장 카드 하나의 합계(g) = 팩 무게 × 팩 수의 합 (S24)
+export function storeTotal(cells: { grams: number; count: number }[]) {
+  return cells.reduce((sum, cell) => sum + cell.grams * cell.count, 0);
+}

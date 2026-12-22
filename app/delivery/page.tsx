@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { DayNav } from "@/app/day-nav";
 import { HarvestBox } from "@/app/delivery/harvest-box";
+import { DeliveryCards } from "@/app/delivery/delivery-cards";
 import { Registry } from "@/app/delivery/registry";
 import { LoadFailed } from "@/app/history/states";
 import { LargeToggle } from "@/app/large-toggle";
@@ -54,7 +55,7 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
   const day = readDay((await searchParams).date, today);
 
   // DB의 권한 규칙 때문에 로그인한 사람의 기록만 돌아와요.
-  const [harvest, stores, sizes] = await Promise.all([
+  const [harvest, stores, sizes, deliveries] = await Promise.all([
     supabase
       .from("harvests")
       .select("grams")
@@ -62,8 +63,13 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
       .maybeSingle(),
     supabase.from("stores").select("name").order("created_at").order("id"),
     supabase.from("pack_sizes").select("grams").order("grams"),
+    supabase
+      .from("deliveries")
+      .select("store_name, pack_grams, pack_count")
+      .eq("delivery_date", day),
   ]);
-  const { data, error } = harvest;
+  const { data, error: harvestError } = harvest;
+  const error = harvestError || deliveries.error;
   const registryFailed = Boolean(stores.error || sizes.error);
 
   return (
@@ -79,7 +85,7 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
         <>
           {/* 날짜를 옮기면 적던 글이 남지 않게 key에 날짜를 둬요. */}
           <HarvestBox key={day} day={day} grams={data?.grams ?? null} />
-          {!data && (
+          {!data && !deliveries.data?.length && (
             <p className="py-6 text-center text-sub">
               이 날 적은 기록이 없어요.
             </p>
@@ -91,13 +97,26 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
               href={`/delivery?date=${day}`}
             />
           ) : (
-            <Registry
+            <>
+              <DeliveryCards
+                key={day}
+                day={day}
+                stores={(stores.data ?? []).map((store) => store.name)}
+                sizes={(sizes.data ?? []).map((size) => size.grams)}
+                saved={(deliveries.data ?? []).map((row) => ({
+                  store: row.store_name,
+                  grams: row.pack_grams,
+                  count: row.pack_count,
+                }))}
+              />
+              <Registry
               stores={(stores.data ?? []).map((store) => store.name)}
               sizes={(sizes.data ?? []).map((size) => ({
                 grams: size.grams,
                 label: packLabel(size.grams),
               }))}
-            />
+              />
+            </>
           )}
         </>
       )}
