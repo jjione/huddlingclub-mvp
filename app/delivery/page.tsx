@@ -58,7 +58,7 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
   const day = readDay((await searchParams).date, today);
 
   // DB의 권한 규칙 때문에 로그인한 사람의 기록만 돌아와요.
-  const [harvest, stores, sizes, deliveries, parcels, others, recent] =
+  const [harvest, stores, sizes, deliveries, parcels, others] =
     await Promise.all([
       supabase
         .from("harvests")
@@ -70,7 +70,10 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
         .select("id, name")
         .order("created_at")
         .order("id"),
-      supabase.from("pack_sizes").select("store_id, grams").order("grams"),
+      supabase
+        .from("pack_sizes")
+        .select("store_id, grams, pack_price")
+        .order("grams"),
       supabase
         .from("deliveries")
         .select("store_name, pack_grams, pack_count, pack_price")
@@ -87,12 +90,6 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
         .select("kind, grams")
         .eq("amount_date", day)
         .order("created_at"),
-      // 가격 칸에 보여 줄 "전날 기준 가격" (S29). 칸을 채우지는 않고 힌트로만 써요.
-      supabase
-        .from("deliveries")
-        .select("store_name, pack_grams, pack_price")
-        .not("pack_price", "is", null)
-        .eq("delivery_date", shiftDay(day, -1)),
     ]);
   const { data, error: harvestError } = harvest;
   const error =
@@ -104,23 +101,6 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
       count: row.pack_count,
     })),
   );
-  // 매장·규격마다 전날 적은 가격
-  const lastPrices: { store: string; grams: number; price: number }[] = [];
-  for (const row of recent.data ?? []) {
-    if (
-      row.pack_price !== null &&
-      !lastPrices.some(
-        (item) =>
-          item.store === row.store_name && item.grams === row.pack_grams,
-      )
-    ) {
-      lastPrices.push({
-        store: row.store_name,
-        grams: row.pack_grams,
-        price: row.pack_price,
-      });
-    }
-  }
   const registryFailed = Boolean(stores.error || sizes.error);
 
   // 목록에서 지우거나 이름·무게를 바꾼 매장·규격도, 그날 기록이 있으면 카드에 보여요 (D21).
@@ -130,7 +110,11 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
     registered: true,
     sizes: (sizes.data ?? [])
       .filter((size) => size.store_id === store.id)
-      .map((size) => ({ grams: size.grams, registered: true })),
+      .map((size) => ({
+        grams: size.grams,
+        registered: true,
+        price: size.pack_price,
+      })),
   }));
   for (const row of rows) {
     let card = cards.find((item) => item.name === row.store_name);
@@ -139,7 +123,11 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
       cards.push(card);
     }
     if (!card.sizes.some((size) => size.grams === row.pack_grams)) {
-      card.sizes.push({ grams: row.pack_grams, registered: false });
+      card.sizes.push({
+        grams: row.pack_grams,
+        registered: false,
+        price: row.pack_price,
+      });
     }
   }
   for (const card of cards) card.sizes.sort((a, b) => a.grams - b.grams);
@@ -195,7 +183,6 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
                 count: row.pack_count,
                 price: row.pack_price,
               }))}
-              lastPrices={lastPrices}
             />
           )}
         </>

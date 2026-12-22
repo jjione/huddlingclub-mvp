@@ -403,7 +403,7 @@ export async function deleteOtherAmount(
 
 // 그날 한 칸(매장+규격)의 팩 하나 가격을 적어요 (S29, D27). 빈칸이면 가격을 지워요.
 // 그 칸에 팩 수가 있어야 적을 수 있어요. 서버에서 다시 검사해요.
-export async function setPackPrice(
+export async function setSizePrice(
   day: string,
   store: string,
   grams: number,
@@ -428,17 +428,14 @@ export async function setPackPrice(
     return { ok: false, message: "가격은 숫자로 적어 주세요. 예: 12000" };
   }
 
-  const { data, error } = await supabase
-    .from("deliveries")
-    .update({ pack_price: price })
-    .eq("delivery_date", day)
-    .eq("store_name", name)
-    .eq("pack_grams", grams)
-    .select("id");
+  // 규격의 기본 가격을 정하고, 보고 있는 날에 이미 적은 팩의 가격도 같이 바꿔요 (D28).
+  const { error } = await supabase.rpc("set_size_price", {
+    p_day: day,
+    p_store: name,
+    p_grams: grams,
+    p_price: price,
+  });
   if (error) return SAVE_FAILED;
-  if (!data?.length) {
-    return { ok: false, message: "팩 수를 먼저 적어 주세요." };
-  }
   refresh();
   return { ok: true };
 }
