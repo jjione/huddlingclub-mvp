@@ -1,0 +1,43 @@
+"use server";
+
+import { refresh } from "next/cache";
+import { readDay, todayInKorea } from "@/lib/days";
+import { inRange, kgToGrams } from "@/lib/harvest";
+import { createClient } from "@/lib/supabase/server";
+
+export type SaveResult = { ok: true } | { ok: false; message: string };
+
+// 그날 수확량을 저장해요 (D20). 화면에서 읽은 값을 믿지 않고 서버에서 다시 검사해요.
+export async function saveHarvest(
+  day: string,
+  kg: string,
+): Promise<SaveResult> {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  if (!data?.claims) {
+    return { ok: false, message: "로그인이 풀렸어요. 새로고침해 주세요." };
+  }
+
+  // 실제 날짜이고 오늘보다 뒤가 아닐 때만 받아요.
+  if (typeof day !== "string" || readDay(day, todayInKorea()) !== day) {
+    return { ok: false, message: "날짜를 확인해 주세요." };
+  }
+  const grams = typeof kg === "string" ? kgToGrams(kg) : null;
+  if (grams === null) {
+    return { ok: false, message: "숫자로 적어 주세요. 예: 30 또는 12.5" };
+  }
+  if (!inRange(grams)) {
+    return { ok: false, message: "0보다 크고 1,000kg 이하로 적어 주세요." };
+  }
+
+  // DB의 권한 규칙 때문에 자기 기록에만 저장돼요.
+  const { error } = await supabase.rpc("save_harvest", {
+    p_day: day,
+    p_grams: grams,
+  });
+  if (error) {
+    return { ok: false, message: "저장하지 못했어요. 다시 시도해 주세요." };
+  }
+  refresh();
+  return { ok: true };
+}
