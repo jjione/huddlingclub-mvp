@@ -18,7 +18,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         {/* 저장된 "큰글"을 첫 화면부터 적용해요. 늦으면 작은 글자가 잠깐 보였다가 커져요. */}
         <Script id="large-text" strategy="beforeInteractive">
-          {'try{if(localStorage.getItem("large-text")==="1")document.documentElement.setAttribute("data-large","")}catch(e){}'}
+          {'try{if(localStorage.getItem("large-text")!=="0")document.documentElement.setAttribute("data-large","")}catch(e){}'}
         </Script>
         <link
           rel="stylesheet"

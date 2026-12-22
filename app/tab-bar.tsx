@@ -55,12 +55,12 @@ export function TabBar({ current }: { current: "parcel" | "settings" }) {
                 key={href}
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`relative flex flex-col items-center justify-center gap-0.5 pt-1.5 text-small ${active ? "font-extrabold text-foreground" : "text-sub"}`}
+                className={`relative flex flex-col items-center justify-center gap-0.5 pt-1.5 text-small ${active ? "font-semibold text-primary" : "text-sub"}`}
               >
                 {active && (
                   <span
                     aria-hidden="true"
-                    className="absolute inset-x-6 top-0 h-0.5 rounded-b bg-foreground"
+                    className="absolute inset-x-6 top-0 h-0.5 rounded-b bg-primary"
                   />
                 )}
                 <TabIcon kind={icon} />

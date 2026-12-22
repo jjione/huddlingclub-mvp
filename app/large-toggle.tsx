@@ -3,6 +3,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 
 // 고른 글자 크기는 이 휴대폰에만 기억해요. 고객 정보가 아니에요.
+// 한 번도 고르지 않았으면 큰글이 켜져 있어요. 끈 사람만 "0"으로 남아요.
 const KEY = "large-text";
 const listeners = new Set<() => void>();
 let current: boolean | null = null;
@@ -10,9 +11,9 @@ let current: boolean | null = null;
 function read() {
   if (current === null) {
     try {
-      current = window.localStorage.getItem(KEY) === "1";
+      current = window.localStorage.getItem(KEY) !== "0";
     } catch {
-      current = false;
+      current = true;
     }
   }
   return current;
