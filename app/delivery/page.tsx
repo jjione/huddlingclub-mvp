@@ -3,13 +3,15 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { DayNav } from "@/app/day-nav";
 import { HarvestBox } from "@/app/delivery/harvest-box";
+import { DaySummary } from "@/app/delivery/day-summary";
 import { DeliveryCards } from "@/app/delivery/delivery-cards";
 import { Registry } from "@/app/delivery/registry";
 import { LoadFailed } from "@/app/history/states";
 import { LargeToggle } from "@/app/large-toggle";
 import { TabBar } from "@/app/tab-bar";
-import { readDay, todayInKorea } from "@/lib/days";
-import { packLabel } from "@/lib/delivery-setup";
+import { readDay, shiftDay, todayInKorea } from "@/lib/days";
+import { packLabel, storeTotal } from "@/lib/delivery-setup";
+import { sumWeights } from "@/lib/totals";
 import { createClient } from "@/lib/supabase/server";
 
 type SearchParams = Promise<{ date?: string | string[] }>;
@@ -55,7 +57,7 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
   const day = readDay((await searchParams).date, today);
 
   // DB의 권한 규칙 때문에 로그인한 사람의 기록만 돌아와요.
-  const [harvest, stores, sizes, deliveries] = await Promise.all([
+  const [harvest, stores, sizes, deliveries, parcels] = await Promise.all([
     supabase
       .from("harvests")
       .select("grams")
@@ -67,9 +69,22 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
       .from("deliveries")
       .select("store_name, pack_grams, pack_count")
       .eq("delivery_date", day),
+    // 택배 무게는 새로 적지 않고, 그날 보낸 기록을 읽기만 해요 (D23).
+    supabase
+      .from("sent_orders")
+      .select("weight")
+      .gte("sent_at", `${day}T00:00:00+09:00`)
+      .lt("sent_at", `${shiftDay(day, 1)}T00:00:00+09:00`),
   ]);
   const { data, error: harvestError } = harvest;
-  const error = harvestError || deliveries.error;
+  const error = harvestError || deliveries.error || parcels.error;
+  const parcel = sumWeights((parcels.data ?? []).map((row) => row.weight));
+  const deliveryGrams = storeTotal(
+    (deliveries.data ?? []).map((row) => ({
+      grams: row.pack_grams,
+      count: row.pack_count,
+    })),
+  );
   const registryFailed = Boolean(stores.error || sizes.error);
 
   return (
@@ -84,8 +99,16 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
       ) : (
         <>
           {/* 날짜를 옮기면 적던 글이 남지 않게 key에 날짜를 둬요. */}
-          <HarvestBox key={day} day={day} grams={data?.grams ?? null} />
-          {!data && !deliveries.data?.length && (
+          <DaySummary
+            harvestGrams={data?.grams ?? null}
+            parcelGrams={parcel.grams}
+            parcelUnknown={parcel.unknown}
+            deliveryGrams={deliveryGrams}
+            harvestBox={
+              <HarvestBox key={day} day={day} grams={data?.grams ?? null} />
+            }
+          />
+          {!data && !deliveries.data?.length && !parcels.data?.length && (
             <p className="py-6 text-center text-sub">
               이 날 적은 기록이 없어요.
             </p>

@@ -145,5 +145,7 @@ export async function setDelivery(
   if (error) {
     return { ok: false, message: "저장하지 못했어요. 다시 시도해 주세요." };
   }
+  // 위쪽 합계(납품·남은 양)가 새 값으로 바뀌게 해요.
+  refresh();
   return { ok: true };
 }
