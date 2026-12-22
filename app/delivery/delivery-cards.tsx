@@ -190,7 +190,7 @@ function PriceInput({
 }) {
   return (
     <div
-      className={`flex min-w-0 items-center gap-1 ${wide ? "relative w-full text-foreground" : "text-small text-sub"}`}
+      className={`flex min-w-0 items-center gap-1 ${wide ? "relative w-full text-foreground" : "min-w-0 flex-1 text-small text-sub"}`}
     >
       <input
         type="text"
@@ -207,7 +207,7 @@ function PriceInput({
         className={
           wide
             ? `${FIELD} min-h-12 w-full min-w-0 pr-10 text-right`
-            : "h-9 w-[4.5rem] min-w-0 rounded-lg border border-line-strong px-1.5 text-right text-foreground"
+            : "h-9 w-full min-w-0 rounded-lg border border-line-strong px-1.5 text-right text-foreground"
         }
       />
       <span
@@ -276,7 +276,9 @@ function GramsField({
     onChange(String(Math.min(MAX_PACK_GRAMS, Math.max(STEP, now + delta))));
   }
   return (
-    <div className={`flex items-center ${compact ? "gap-1.5" : "gap-2"}`}>
+    <div
+      className={`flex items-center ${compact ? "shrink-0 gap-1.5" : "gap-2"}`}
+    >
       <button
         type="button"
         aria-label={`${STEP}g 줄이기`}
@@ -298,7 +300,7 @@ function GramsField({
         disabled={disabled}
         className={
           compact
-            ? "h-9 w-16 min-w-0 rounded-lg border border-line-strong px-1 text-center"
+            ? "h-9 w-14 min-w-0 shrink-0 rounded-lg border border-line-strong px-1 text-center"
             : `${FIELD} min-h-12 min-w-0 flex-1`
         }
       />
