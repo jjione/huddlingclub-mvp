@@ -394,7 +394,10 @@ function StoreCard({
   return (
     <div className={`${CARD} flex flex-col gap-2`}>
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-strong">{name}</h2>
+        <h2 className="flex min-w-0 items-center gap-2 text-strong">
+          <Icon name="store" className="size-5 text-sub" />
+          <span className="min-w-0 break-words">{name}</span>
+        </h2>
         {store.registered && (
           <button
             type="button"
