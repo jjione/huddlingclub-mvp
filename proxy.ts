@@ -44,7 +44,8 @@ export async function proxy(request: NextRequest) {
   }
 
   const target =
-    !loggedIn && ["/history", "/delivery", "/settings"].includes(pathname)
+    !loggedIn &&
+    ["/history", "/delivery", "/stats", "/settings"].includes(pathname)
       ? "/login"
       : loggedIn && pathname === "/login"
         ? "/"
@@ -58,5 +59,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/login", "/history", "/delivery", "/settings"],
+  matcher: ["/", "/login", "/history", "/delivery", "/stats", "/settings"],
 };

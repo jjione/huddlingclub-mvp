@@ -4,6 +4,7 @@ import { Icon } from "@/app/icons";
 const TABS = [
   { key: "parcel", href: "/", name: "택배", icon: "truck" },
   { key: "delivery", href: "/delivery", name: "납품", icon: "store" },
+  { key: "stats", href: "/stats", name: "통계", icon: "chart" },
   { key: "settings", href: "/settings", name: "설정", icon: "gear" },
 ] as const;
 
@@ -11,7 +12,7 @@ const TABS = [
 export function TabBar({
   current,
 }: {
-  current: "parcel" | "delivery" | "settings";
+  current: "parcel" | "delivery" | "stats" | "settings";
 }) {
   return (
     <>
@@ -21,7 +22,7 @@ export function TabBar({
         aria-label="화면 이동"
         className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-background"
       >
-        <div className="mx-auto grid h-[52px] max-w-xl grid-cols-3">
+        <div className="mx-auto grid h-[52px] max-w-xl grid-cols-4">
           {TABS.map(({ key, href, name, icon }) => {
             const active = key === current;
             return (
