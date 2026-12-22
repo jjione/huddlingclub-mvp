@@ -56,9 +56,12 @@ export function DeliveryCards({
   day,
   stores,
   saved,
+  onlyAdd = false,
 }: {
   day: string;
   stores: CardStore[];
+  // 기록이 없는 날: 매장 카드는 숨기고 "+ 매장 추가하기"만 보여요.
+  onlyAdd?: boolean;
   saved: Saved[];
 }) {
   // 눌러서 바꾼 값. 없으면 서버에 저장된 값을 써요.
@@ -96,12 +99,12 @@ export function DeliveryCards({
 
   return (
     <section aria-label="그날 납품" className="flex flex-col gap-3 pb-3">
-      {stores.length === 0 && (
+      {!onlyAdd && stores.length === 0 && (
         <p className="text-small text-sub">
           아래 버튼을 눌러 납품하는 매장을 등록해 주세요.
         </p>
       )}
-      {stores.map((store) => (
+      {(onlyAdd ? [] : stores).map((store) => (
         <StoreCard
           key={store.name}
           day={day}

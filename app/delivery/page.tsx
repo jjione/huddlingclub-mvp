@@ -101,6 +101,12 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
       count: row.pack_count,
     })),
   );
+  // 수확도 택배도 납품도 기타도 없는 날
+  const empty =
+    !data &&
+    !deliveries.data?.length &&
+    !parcels.data?.length &&
+    !others.data?.length;
   const registryFailed = Boolean(stores.error || sizes.error);
 
   // 목록에서 지우거나 이름·무게를 바꾼 매장·규격도, 그날 기록이 있으면 카드에 보여요 (D21).
@@ -158,14 +164,11 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
               <HarvestBox key={day} day={day} grams={data?.grams ?? null} />
             }
           />
-          {!data &&
-            !deliveries.data?.length &&
-            !parcels.data?.length &&
-            !others.data?.length && (
-              <p className="py-6 text-center text-sub">
-                이 날 적은 기록이 없어요.
-              </p>
-            )}
+          {empty && (
+            <p className="py-6 text-center text-sub">
+              이 날 적은 기록이 없어요.
+            </p>
+          )}
           {registryFailed ? (
             <LoadFailed
               list
@@ -176,6 +179,8 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
             <DeliveryCards
               key={day}
               day={day}
+              // 기록이 없는 날은 매장 카드를 숨기고 "+ 매장 추가하기"만 보여요.
+              onlyAdd={empty}
               stores={cards}
               saved={rows.map((row) => ({
                 store: row.store_name,

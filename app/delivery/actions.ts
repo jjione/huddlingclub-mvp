@@ -30,6 +30,18 @@ export async function saveHarvest(
   if (typeof day !== "string" || readDay(day, todayInKorea()) !== day) {
     return { ok: false, message: "날짜를 확인해 주세요." };
   }
+  // 칸을 비우고 저장하면 그날 수확 기록을 지워요.
+  if (typeof kg === "string" && kg.trim() === "") {
+    const { error } = await supabase
+      .from("harvests")
+      .delete()
+      .eq("harvest_date", day);
+    if (error) {
+      return { ok: false, message: "지우지 못했어요. 다시 시도해 주세요." };
+    }
+    refresh();
+    return { ok: true };
+  }
   const grams = typeof kg === "string" ? kgToGrams(kg) : null;
   if (grams === null) {
     return { ok: false, message: "숫자로 적어 주세요. 예: 30 또는 12.5" };

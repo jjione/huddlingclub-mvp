@@ -73,8 +73,7 @@ export function HarvestBox({
           type="text"
           inputMode="decimal"
           autoComplete="off"
-          aria-label="그날 딴 양 (kg)"
-          placeholder="그날 딴 양 (예: 30 또는 12.5)"
+          aria-label="수확량 (kg)"
           value={text}
           onChange={(event) => setText(event.target.value)}
           disabled={pending}
@@ -103,7 +102,7 @@ export function HarvestBox({
         <button
           type="submit"
           className={PRIMARY}
-          disabled={pending || text.trim() === ""}
+          disabled={pending || (text.trim() === "" && grams === null)}
         >
           {pending ? "저장 중 · · ·🫐" : "저장"}
         </button>
