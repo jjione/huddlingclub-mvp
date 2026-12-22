@@ -30,8 +30,10 @@ export async function saveHarvest(
   if (typeof day !== "string" || readDay(day, todayInKorea()) !== day) {
     return { ok: false, message: "날짜를 확인해 주세요." };
   }
-  // 칸을 비우고 저장하면 그날 수확 기록을 지워요.
-  if (typeof kg === "string" && kg.trim() === "") {
+  // 칸을 비우거나 0을 적고 저장하면 그날 수확 기록을 지워요 (기록 없는 날).
+  const text = typeof kg === "string" ? kg.trim() : null;
+  const grams = text === null || text === "" ? null : kgToGrams(text);
+  if (text === "" || grams === 0) {
     const { error } = await supabase
       .from("harvests")
       .delete()
@@ -42,12 +44,11 @@ export async function saveHarvest(
     refresh();
     return { ok: true };
   }
-  const grams = typeof kg === "string" ? kgToGrams(kg) : null;
   if (grams === null) {
     return { ok: false, message: "숫자로 적어 주세요. 예: 30 또는 12.5" };
   }
   if (!inRange(grams)) {
-    return { ok: false, message: "0보다 크고 1,000kg 이하로 적어 주세요." };
+    return { ok: false, message: "1,000kg 이하의 숫자로 적어 주세요." };
   }
 
   // DB의 권한 규칙 때문에 자기 기록에만 저장돼요.
@@ -376,7 +377,7 @@ export async function saveOtherAmount(
     return { ok: false, message: "숫자로 적어 주세요. 예: 3 또는 2.5" };
   }
   if (!inRange(grams)) {
-    return { ok: false, message: "0보다 크고 1,000kg 이하로 적어 주세요." };
+    return { ok: false, message: "1,000kg 이하의 숫자로 적어 주세요." };
   }
 
   const { error } = await supabase.rpc("set_other_amount", {
