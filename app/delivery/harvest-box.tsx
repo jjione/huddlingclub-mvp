@@ -39,15 +39,8 @@ export function HarvestBox({
   // 적은 값이 있고 고치는 중이 아니면 값만 보여 줘요.
   if (grams !== null && !editing) {
     return (
-      <div className="flex items-center justify-between rounded-xl bg-surface px-4 py-3">
-        <div>
-          <p className="text-small text-sub">수확량</p>
-          <p>
-            <strong className="text-number font-extrabold">
-              {kgLabel(grams)}
-            </strong>
-          </p>
-        </div>
+      <div className="flex items-center justify-between rounded-xl bg-surface px-4 py-2">
+        <strong className="text-number font-extrabold">{kgLabel(grams)}</strong>
         <button
           type="button"
           className={TEXT_BUTTON}
@@ -71,16 +64,14 @@ export function HarvestBox({
         save();
       }}
     >
-      <label htmlFor="harvest-kg" className="text-small text-sub">
-        그날 딴 양
-      </label>
       <div className="flex items-center gap-2">
         <input
           id="harvest-kg"
           type="text"
           inputMode="decimal"
           autoComplete="off"
-          placeholder="예: 30 또는 12.5"
+          aria-label="그날 딴 양 (kg)"
+          placeholder="그날 딴 양 (예: 30 또는 12.5)"
           value={text}
           onChange={(event) => setText(event.target.value)}
           disabled={pending}
