@@ -3,12 +3,12 @@ import { Landing } from "./landing";
 
 const TITLE = "택배 주문 전달";
 const DESCRIPTION =
-  "받은 주문 문자를 붙여넣으면 택배기사님께 보낼 같은 모양의 문자가 되고, 보낸 기록은 저절로 쌓여요.";
+  "문자로 직접 주문받는 농장과 소상공인을 위한 서비스. 일일이 정리하던 주문 문자, 붙여넣기로 한 번에.";
 
 // 로그인하지 않은 사람이 "/"를 열면 proxy.ts가 이 화면을 보여 줘요. 주소는 "/"로 남아요.
 // 링크를 공유할 때 보이는 미리보기 이미지 (public/og.png)
 const IMAGE = "/og.png";
-const ALT = "택배 주문 전달 — 받은 주문 문자를 붙여넣으면 택배기사님께 보낼 문자가 돼요.";
+const ALT = "택배 주문 전달 — 일일이 정리하던 주문 문자, 붙여넣기로 한 번에.";
 
 export const metadata: Metadata = {
   title: TITLE,

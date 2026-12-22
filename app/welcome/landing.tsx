@@ -50,9 +50,9 @@ export function Landing() {
           문자로 직접 주문받는 농장과 소상공인을 위한 서비스
         </p>
         <p className="max-w-xl break-keep text-number font-extrabold">
-          주문은 받은 그대로,
+          일일이 정리하던 주문 문자,
           <br />
-          택배 문자는 깔끔하게.
+          붙여넣기로 한 번에.
         </p>
         <Link href="/login" className={`${START} mt-3`}>
           시작하기
