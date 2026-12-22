@@ -2,6 +2,7 @@
 
 import { refresh } from "next/cache";
 import { readDay, todayInKorea } from "@/lib/days";
+import { cleanStoreName, packGrams } from "@/lib/delivery-setup";
 import { inRange, kgToGrams } from "@/lib/harvest";
 import { createClient } from "@/lib/supabase/server";
 
@@ -37,6 +38,70 @@ export async function saveHarvest(
   });
   if (error) {
     return { ok: false, message: "저장하지 못했어요. 다시 시도해 주세요." };
+  }
+  refresh();
+  return { ok: true };
+}
+
+// 같은 이름·같은 무게를 두 번 넣으면 DB가 막아요 (코드 23505).
+const DUPLICATE = "23505";
+
+async function signedIn() {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  return data?.claims ? supabase : null;
+}
+
+const LOGGED_OUT: SaveResult = {
+  ok: false,
+  message: "로그인이 풀렸어요. 새로고침해 주세요.",
+};
+
+// 매장을 "+"로 등록해요 (S23).
+export async function addStore(name: string): Promise<SaveResult> {
+  const supabase = await signedIn();
+  if (!supabase) return LOGGED_OUT;
+  const clean = typeof name === "string" ? cleanStoreName(name) : null;
+  if (!clean) {
+    return { ok: false, message: "매장 이름을 1~20글자로 적어 주세요." };
+  }
+
+  // DB의 권한 규칙 때문에 자기 기록에만 저장돼요.
+  const { error } = await supabase.from("stores").insert({ name: clean });
+  if (error) {
+    return {
+      ok: false,
+      message:
+        error.code === DUPLICATE
+          ? "이미 등록된 매장이에요."
+          : "저장하지 못했어요. 다시 시도해 주세요.",
+    };
+  }
+  refresh();
+  return { ok: true };
+}
+
+// 팩 규격을 "+"로 등록해요. 모든 매장이 같이 쓰는 한 목록이에요 (D22).
+export async function addPackSize(text: string): Promise<SaveResult> {
+  const supabase = await signedIn();
+  if (!supabase) return LOGGED_OUT;
+  const grams = typeof text === "string" ? packGrams(text) : null;
+  if (grams === null) {
+    return {
+      ok: false,
+      message: "1~10,000 사이의 숫자(g)로 적어 주세요. 예: 300",
+    };
+  }
+
+  const { error } = await supabase.from("pack_sizes").insert({ grams });
+  if (error) {
+    return {
+      ok: false,
+      message:
+        error.code === DUPLICATE
+          ? "이미 등록된 규격이에요."
+          : "저장하지 못했어요. 다시 시도해 주세요.",
+    };
   }
   refresh();
   return { ok: true };

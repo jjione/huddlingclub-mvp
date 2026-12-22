@@ -3,15 +3,17 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { DayNav } from "@/app/day-nav";
 import { HarvestBox } from "@/app/delivery/harvest-box";
+import { Registry } from "@/app/delivery/registry";
 import { LoadFailed } from "@/app/history/states";
 import { LargeToggle } from "@/app/large-toggle";
 import { TabBar } from "@/app/tab-bar";
 import { readDay, todayInKorea } from "@/lib/days";
+import { packLabel } from "@/lib/delivery-setup";
 import { createClient } from "@/lib/supabase/server";
 
 type SearchParams = Promise<{ date?: string | string[] }>;
 
-// 납품 탭 (S21, S22). 날짜를 고르면 그날 화면이 열리고, 그날 수확량을 적어요.
+// 납품 탭 (S21~S23). 날짜를 고르면 그날 화면이 열리고, 그날 수확량과 등록한 매장·규격을 보여 줘요.
 export default function DeliveryPage({
   searchParams,
 }: {
@@ -52,11 +54,17 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
   const day = readDay((await searchParams).date, today);
 
   // DB의 권한 규칙 때문에 로그인한 사람의 기록만 돌아와요.
-  const { data, error } = await supabase
-    .from("harvests")
-    .select("grams")
-    .eq("harvest_date", day)
-    .maybeSingle();
+  const [harvest, stores, sizes] = await Promise.all([
+    supabase
+      .from("harvests")
+      .select("grams")
+      .eq("harvest_date", day)
+      .maybeSingle(),
+    supabase.from("stores").select("name").order("created_at").order("id"),
+    supabase.from("pack_sizes").select("grams").order("grams"),
+  ]);
+  const { data, error } = harvest;
+  const registryFailed = Boolean(stores.error || sizes.error);
 
   return (
     <>
@@ -72,9 +80,24 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
           {/* 날짜를 옮기면 적던 글이 남지 않게 key에 날짜를 둬요. */}
           <HarvestBox key={day} day={day} grams={data?.grams ?? null} />
           {!data && (
-            <p className="py-8 text-center text-sub">
+            <p className="py-6 text-center text-sub">
               이 날 적은 기록이 없어요.
             </p>
+          )}
+          {registryFailed ? (
+            <LoadFailed
+              list
+              message="매장과 규격을 불러오지 못했어요. 다시 확인해 주세요."
+              href={`/delivery?date=${day}`}
+            />
+          ) : (
+            <Registry
+              stores={(stores.data ?? []).map((store) => store.name)}
+              sizes={(sizes.data ?? []).map((size) => ({
+                grams: size.grams,
+                label: packLabel(size.grams),
+              }))}
+            />
           )}
         </>
       )}
