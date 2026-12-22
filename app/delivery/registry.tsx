@@ -3,6 +3,9 @@
 import { useState, useTransition } from "react";
 import { addPackSize, addStore, type SaveResult } from "@/app/delivery/actions";
 import { FIELD, PRIMARY, TEXT_BUTTON } from "@/app/ui";
+import { MAX_PACK_GRAMS, packGrams } from "@/lib/delivery-setup";
+
+const STEP = 100; // 팩 규격은 − + 로 100g씩 바꿔요
 
 // 매장과 팩 규격을 "+"로 등록하는 칸 (S23). 지우기와 이름 바꾸기는 S26에서 만들어요.
 export function Registry({
@@ -51,6 +54,14 @@ function Group({
   const [text, setText] = useState("");
   const [message, setMessage] = useState("");
   const [pending, startTransition] = useTransition();
+
+  // 적힌 무게(없으면 0)에 100을 더하거나 빼요. 1~10,000 안에서만 움직여요.
+  function step(delta: number) {
+    const now = packGrams(text) ?? 0;
+    const next = Math.min(MAX_PACK_GRAMS, Math.max(STEP, now + delta));
+    setMessage("");
+    setText(String(next));
+  }
 
   function save() {
     setMessage("");
@@ -110,6 +121,17 @@ function Group({
           }}
         >
           <div className="flex items-center gap-2">
+            {numeric && (
+              <button
+                type="button"
+                aria-label={`${STEP}g 줄이기`}
+                className="flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-line-strong text-xl"
+                disabled={pending}
+                onClick={() => step(-STEP)}
+              >
+                −
+              </button>
+            )}
             <input
               type="text"
               inputMode={numeric ? "numeric" : "text"}
@@ -123,6 +145,17 @@ function Group({
               className={`${FIELD} min-h-12 min-w-0 flex-1`}
             />
             {unit && <span>{unit}</span>}
+            {numeric && (
+              <button
+                type="button"
+                aria-label={`${STEP}g 늘리기`}
+                className="flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-line-strong text-xl"
+                disabled={pending}
+                onClick={() => step(STEP)}
+              >
+                +
+              </button>
+            )}
           </div>
           {message && (
             <p role="alert" className="text-small text-error">
