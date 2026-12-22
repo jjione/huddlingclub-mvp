@@ -87,6 +87,21 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
   );
   const registryFailed = Boolean(stores.error || sizes.error);
 
+  // 목록에서 지우거나 이름을 바꾼 매장·규격도, 그날 기록이 있으면 카드에 보여요 (D21).
+  const rows = deliveries.data ?? [];
+  const shownStores = [
+    ...new Set([
+      ...(stores.data ?? []).map((store) => store.name),
+      ...rows.map((row) => row.store_name),
+    ]),
+  ];
+  const shownSizes = [
+    ...new Set([
+      ...(sizes.data ?? []).map((size) => size.grams),
+      ...rows.map((row) => row.pack_grams),
+    ]),
+  ].sort((a, b) => a - b);
+
   return (
     <>
       <DayNav base="/delivery" day={day} today={today} />
@@ -124,8 +139,8 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
               <DeliveryCards
                 key={day}
                 day={day}
-                stores={(stores.data ?? []).map((store) => store.name)}
-                sizes={(sizes.data ?? []).map((size) => size.grams)}
+                stores={shownStores}
+                sizes={shownSizes}
                 saved={(deliveries.data ?? []).map((row) => ({
                   store: row.store_name,
                   grams: row.pack_grams,

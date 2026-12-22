@@ -149,3 +149,73 @@ export async function setDelivery(
   refresh();
   return { ok: true };
 }
+
+// 매장 이름을 고쳐요 (S26). 지난 납품 기록의 이름은 바꾸지 않아요 (D21).
+export async function renameStore(
+  from: string,
+  to: string,
+): Promise<SaveResult> {
+  const supabase = await signedIn();
+  if (!supabase) return LOGGED_OUT;
+  const oldName = typeof from === "string" ? cleanStoreName(from) : null;
+  const newName = typeof to === "string" ? cleanStoreName(to) : null;
+  if (!oldName) return { ok: false, message: "값을 확인해 주세요." };
+  if (!newName) {
+    return { ok: false, message: "매장 이름을 1~20글자로 적어 주세요." };
+  }
+  if (newName === oldName) return { ok: true };
+
+  const { data, error } = await supabase
+    .from("stores")
+    .update({ name: newName })
+    .eq("name", oldName)
+    .select("id");
+  if (error) {
+    return {
+      ok: false,
+      message:
+        error.code === DUPLICATE
+          ? "이미 등록된 매장이에요."
+          : "저장하지 못했어요. 다시 시도해 주세요.",
+    };
+  }
+  if (!data?.length) {
+    return { ok: false, message: "이미 지워진 매장이에요. 새로고침해 주세요." };
+  }
+  refresh();
+  return { ok: true };
+}
+
+// 매장을 목록에서 지워요 (S26). 지난 납품 기록은 그대로 남아요 (D21).
+export async function deleteStore(name: string): Promise<SaveResult> {
+  const supabase = await signedIn();
+  if (!supabase) return LOGGED_OUT;
+  const clean = typeof name === "string" ? cleanStoreName(name) : null;
+  if (!clean) return { ok: false, message: "값을 확인해 주세요." };
+
+  const { error } = await supabase.from("stores").delete().eq("name", clean);
+  if (error) {
+    return { ok: false, message: "지우지 못했어요. 다시 시도해 주세요." };
+  }
+  refresh();
+  return { ok: true };
+}
+
+// 팩 규격을 목록에서 지워요 (S26). 지난 납품 기록은 그대로 남아요 (D21).
+export async function deletePackSize(grams: number): Promise<SaveResult> {
+  const supabase = await signedIn();
+  if (!supabase) return LOGGED_OUT;
+  if (!Number.isInteger(grams) || grams < 1 || grams > MAX_PACK_GRAMS) {
+    return { ok: false, message: "값을 확인해 주세요." };
+  }
+
+  const { error } = await supabase
+    .from("pack_sizes")
+    .delete()
+    .eq("grams", grams);
+  if (error) {
+    return { ok: false, message: "지우지 못했어요. 다시 시도해 주세요." };
+  }
+  refresh();
+  return { ok: true };
+}
