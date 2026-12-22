@@ -381,8 +381,9 @@ function StoreCard({
   );
   // 금액 합계 = 팩 수 × 팩 하나 가격. 가격을 안 적은 칸은 뺍니다.
   // 팩을 적은 날은 그날 기록의 가격, 아직 기록이 없으면 규격의 기본 가격을 써요.
+  // 0원도 "가격 없음"으로 봐요 (팩에 값이 없는 경우는 없으니까요).
   const priceFor = (grams: number, base: number | null) =>
-    priceOf(name, grams) ?? base;
+    priceOf(name, grams) || base || null;
   let money = 0;
   for (const { grams, price: base } of store.sizes) {
     const count = countOf(name, grams);
@@ -422,7 +423,7 @@ function StoreCard({
       )}
       {store.sizes.map(({ grams, price }) => {
         const count = countOf(name, grams);
-        const shown = count > 0 ? priceFor(grams, price) : price;
+        const shown = count > 0 ? priceFor(grams, price) : price || null;
         return (
           <SizeRow
             key={grams}
@@ -484,10 +485,10 @@ function SizeRow({
             <button
               type="button"
               aria-label={`${store} ${packLabel(grams)} 가격 정하기`}
-              className="cursor-pointer text-small text-sub underline"
+              className="cursor-pointer text-small text-sub"
               onClick={onEdit}
             >
-              × 가격 없음
+              × <span className="underline">가격 없음</span>
             </button>
           ) : (
             <span className="text-small text-sub">× 가격 없음</span>
