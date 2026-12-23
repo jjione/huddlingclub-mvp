@@ -167,10 +167,10 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
           .order("id")
           .range(from, to),
       ),
-      readAll<{ grams: number }>((from, to) =>
+      readAll<{ grams: number; amount_date: string }>((from, to) =>
         supabase
           .from("other_amounts")
-          .select("grams")
+          .select("grams, amount_date")
           .gte("amount_date", first)
           .lt("amount_date", until)
           .order("id")
@@ -312,11 +312,14 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
     .at(-1);
   // 펼쳤을 때 보여 줄 계산식 (글 대신 숫자로)
   const parcelLines = [
-    `보낸 주문 ${orders.length - parcel.unknown}건 = ${kgLabel(parcel.grams)}`,
-    ...(parcel.unknown > 0
-      ? [`무게를 못 읽은 ${parcel.unknown}건은 빠졌어요.`]
-      : []),
+    `${orders.length - parcel.unknown}건`,
+    ...(parcel.unknown > 0 ? [`못 읽음 ${parcel.unknown}건`] : []),
   ];
+  // 기타 양을 누르면 가장 최근에 적은 날로 가요
+  const otherDay = others
+    .map((row) => row.amount_date)
+    .sort()
+    .at(-1);
   const packTotals = new Map<number, number>();
   for (const row of deliveries) {
     packTotals.set(
@@ -324,15 +327,20 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
       (packTotals.get(row.pack_grams) ?? 0) + row.pack_count,
     );
   }
-  const deliveryLines = [
+  const deliveryLines: Line[] = [
     ...[...packTotals]
       .sort((a, b) => a[0] - b[0])
-      .map(
-        ([grams, count]) =>
-          `${grams}g × ${count}팩 = ${kgLabel(grams * count)}`,
-      ),
+      .map(([grams, count]) => `${grams}g × ${count}팩`),
     ...(otherGrams > 0
-      ? [`후숙·직접 배송 등 기타 ${kgLabel(otherGrams)}은 넣지 않았어요.`]
+      ? [
+          {
+            before: "기타",
+            count: kgLabel(otherGrams),
+            after: " 제외",
+            href: `/delivery?date=${otherDay}&other=1`,
+            go: "적은 날 보기",
+          },
+        ]
       : []),
   ];
   const priceTotals = new Map<string, number>();
@@ -444,9 +452,7 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
               <Row
                 name="배송비"
                 value={`−${wonLabel(shipping)}`}
-                lines={[
-                  `${freeShipped}건 × ${wonLabel(SHIPPING_PER_ORDER)}`,
-                ]}
+                lines={[`${freeShipped}건 × ${wonLabel(SHIPPING_PER_ORDER)}`]}
               />
             )}
           </ul>
@@ -457,20 +463,13 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
         무게{" "}
         <span className="text-small font-normal text-sub">{shortRange}</span>
       </h2>
-      <ul aria-label="무게" className="flex flex-col">
+      <GroupTitle name="판매" value={kgLabel(total)} />
+      <ul aria-label="무게" className="flex flex-col pl-3">
         <Row name="택배" value={kgLabel(parcel.grams)} lines={parcelLines} />
         <Row
           name="로컬 매장"
           value={kgLabel(deliveryGrams)}
           lines={deliveryLines}
-        />
-        <Row
-          name="합계"
-          value={kgLabel(total)}
-          strong
-          lines={[
-            `${kgLabel(parcel.grams)} + ${kgLabel(deliveryGrams)} = ${kgLabel(total)}`,
-          ]}
         />
       </ul>
     </>
@@ -492,19 +491,15 @@ function Row({
   name,
   value,
   lines,
-  strong = false,
 }: {
   name: string;
   value: string;
   lines: Line[];
-  strong?: boolean;
 }) {
   return (
     <li className="border-t border-line">
       <details className="group">
-        <summary
-          className={`flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden ${strong ? "font-bold" : ""}`}
-        >
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
           <span>{name}</span>
           <span className="flex items-center gap-1">
             {value}
@@ -519,9 +514,9 @@ function Row({
             typeof line === "string" ? (
               <p key={line}>{line}</p>
             ) : (
-              // 누르면 안 적은 곳으로 가요
+              // 빨간 글씨를 누르면 그날 화면으로 가요
               <p key={line.count}>
-                {line.before} {/* 빨간 건수를 누르면 안 적은 곳으로 가요 */}
+                {line.before}{" "}
                 <Link
                   href={line.href}
                   aria-label={`${line.count}, ${line.go}`}

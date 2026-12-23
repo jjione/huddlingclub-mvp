@@ -1,6 +1,19 @@
 import Link from "next/link";
 import { Icon } from "@/app/icons";
 
+// 다음 날로 가는 넓은 버튼
+export function NextDay({ href, label }: { href: string; label: string }) {
+  return (
+    <Link
+      href={href}
+      className="flex min-h-12 items-center justify-center gap-1 rounded-lg border border-line-strong font-semibold"
+    >
+      {label}
+      <Icon name="right" className="size-5" />
+    </Link>
+  );
+}
+
 // 통계에서 "안 적은 곳"을 눌러 왔을 때, 이 날을 다 적었으면 다음 날짜로 안내해요.
 export function NextMissing({
   href,
@@ -17,13 +30,5 @@ export function NextMissing({
       </p>
     );
   }
-  return (
-    <Link
-      href={href}
-      className="flex min-h-12 items-center justify-center gap-1 rounded-lg border border-line-strong font-semibold"
-    >
-      다음 안 적은 날
-      <Icon name="right" className="size-5" />
-    </Link>
-  );
+  return <NextDay href={href} label="다음 안 적은 날" />;
 }

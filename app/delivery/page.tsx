@@ -9,7 +9,7 @@ import { DeliveryCards, type CardStore } from "@/app/delivery/delivery-cards";
 import { MonthSummary } from "@/app/delivery/month-summary";
 import { LoadFailed, TotalsLoading } from "@/app/history/states";
 import { LargeToggle } from "@/app/large-toggle";
-import { NextMissing } from "@/app/next-missing";
+import { NextDay, NextMissing } from "@/app/next-missing";
 import { TabBar } from "@/app/tab-bar";
 import { readDay, shiftDay, todayInKorea } from "@/lib/days";
 import { storeTotal } from "@/lib/delivery-setup";
@@ -20,6 +20,8 @@ import { createClient } from "@/lib/supabase/server";
 type SearchParams = Promise<{
   date?: string | string[];
   fix?: string | string[];
+  // other=1은 통계에서 "기타"를 눌러 온 경우예요.
+  other?: string | string[];
 }>;
 
 // 납품 탭 (S21~S23). 날짜를 고르면 그날 화면이 열리고, 그날 수확량과 등록한 매장·규격을 보여 줘요.
@@ -63,6 +65,7 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
   const query = await searchParams;
   const day = readDay(query.date, today);
   const fix = query.fix === "1";
+  const fromOther = query.other === "1";
 
   // DB의 권한 규칙 때문에 로그인한 사람의 기록만 돌아와요.
   const [harvest, stores, sizes, deliveries, parcels, others] =
@@ -147,6 +150,17 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
 
   // 이 날 가격을 다 적었으면, 가격이 없는 가장 최근 날을 찾아 안내해요.
   let next: string | null = null;
+  // 통계에서 기타를 눌러 왔으면, 그 전에 기타를 적은 날로 이어서 갈 수 있게 해요.
+  let olderOther: string | null = null;
+  if (fromOther) {
+    const { data } = await supabase
+      .from("other_amounts")
+      .select("amount_date")
+      .lt("amount_date", day)
+      .order("amount_date", { ascending: false })
+      .limit(1);
+    olderOther = data?.[0]?.amount_date ?? null;
+  }
   const done = fix && !error && !rows.some((row) => !row.pack_price);
   if (done) {
     const missing = await supabase
@@ -213,6 +227,17 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
             />
           )}
           {done && <NextMissing href={next} what="가격" />}
+          {fromOther &&
+            (olderOther ? (
+              <NextDay
+                href={`/delivery?date=${olderOther}&other=1`}
+                label="이전 기타 적은 날"
+              />
+            ) : (
+              <p role="status" className="py-2 text-center text-sub">
+                기타를 적은 날을 모두 봤어요.
+              </p>
+            ))}
         </>
       )}
     </>
