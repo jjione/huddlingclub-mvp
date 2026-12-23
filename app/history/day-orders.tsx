@@ -11,10 +11,17 @@ import { kgLabel } from "@/lib/totals";
 export function HistoryList({
   orders,
   total,
+  fix = false,
 }: {
   orders: { id: string; order: Order; amount: number | null }[];
   total: { grams: number; unknown: number };
+  // 통계에서 금액을 적으러 온 경우
+  fix?: boolean;
 }) {
+  // 금액이 없는 첫 주문은 펼친 채로 보여 줘요.
+  const firstMissing = fix
+    ? orders.find(({ amount }) => amount === null)?.id
+    : undefined;
   const selection = useSelection(orders.map(({ id }) => id));
   // 수정·삭제가 끝났다는 알림
   const [notice, setNotice] = useState("");
@@ -55,6 +62,8 @@ export function HistoryList({
             id={id}
             order={order}
             amount={amount}
+            needsAmount={fix && amount === null}
+            startOpen={id === firstMissing}
             label={`${index + 1}번째 주문 ${order.name}`}
             checked={selection.has(id)}
             onToggle={() => selection.toggle(id)}

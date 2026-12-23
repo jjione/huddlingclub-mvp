@@ -23,8 +23,10 @@ type SearchParams = Promise<{
   day?: string | string[];
 }>;
 
-// 펼친 설명의 한 줄. 링크가 있으면 눌러서 고치러 갈 수 있어요.
-type Line = string | { text: string; href: string; go: string };
+// 펼친 설명의 한 줄. 객체면 가운데의 건수를 눌러서 고치러 갈 수 있어요.
+type Line =
+  | string
+  | { before: string; count: string; after: string; href: string; go: string };
 
 const RANGES = ["week", "month", "half", "custom"] as const;
 type Range = (typeof RANGES)[number];
@@ -336,8 +338,10 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
     ...(unpricedPacks > 0
       ? [
           {
-            text: `가격을 안 적은 ${unpricedPacks}칸은 빠졌어요.`,
-            href: `/delivery?date=${unpricedDay}`,
+            before: "가격을 안 적은",
+            count: `${unpricedPacks}칸`,
+            after: "은 빠졌어요.",
+            href: `/delivery?date=${unpricedDay}&fix=1`,
             go: "가격 적으러 가기",
           },
         ]
@@ -348,8 +352,10 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
     ...(noAmountOrders > 0
       ? [
           {
-            text: `금액을 안 적은 ${noAmountOrders}건은 빠졌어요.`,
-            href: `/history?date=${missingAmountDay}`,
+            before: "금액을 안 적은",
+            count: `${noAmountOrders}건`,
+            after: "은 빠졌어요.",
+            href: `/history?date=${missingAmountDay}&fix=1`,
             go: "금액 적으러 가기",
           },
         ]
@@ -490,16 +496,17 @@ function Row({
               <p key={line}>{line}</p>
             ) : (
               // 누르면 안 적은 곳으로 가요
-              <div key={line.text} className="flex flex-col">
-                <p>{line.text}</p>
+              <p key={line.count}>
+                {line.before} {/* 빨간 건수를 누르면 안 적은 곳으로 가요 */}
                 <Link
                   href={line.href}
-                  className="flex min-h-11 items-center justify-end"
+                  aria-label={`${line.count}, ${line.go}`}
+                  className="inline-flex min-h-10 items-center font-semibold text-error underline underline-offset-4"
                 >
-                  {line.go}
-                  <Icon name="right" className="size-5" />
+                  {line.count}
                 </Link>
-              </div>
+                {line.after}
+              </p>
             ),
           )}
         </div>

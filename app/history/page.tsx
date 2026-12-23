@@ -4,11 +4,18 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { DayNav } from "@/app/day-nav";
 import { HistoryList } from "@/app/history/day-orders";
+import { NextMissing } from "@/app/next-missing";
 import { ExportButton } from "@/app/history/export-button";
 import { ListLoading, LoadFailed, TotalsLoading } from "@/app/history/states";
 import { LargeToggle } from "@/app/large-toggle";
 import { TabBar } from "@/app/tab-bar";
-import { monthOf, readDay, shiftDay, todayInKorea } from "@/lib/days";
+import {
+  dayInKorea,
+  monthOf,
+  readDay,
+  shiftDay,
+  todayInKorea,
+} from "@/lib/days";
 import { formatPhone, formatWeight } from "@/lib/parse-orders";
 import { readAll } from "@/lib/read-all";
 import { createClient } from "@/lib/supabase/server";
@@ -26,7 +33,11 @@ type Row = {
   sale_amount: number | null;
 };
 
-type SearchParams = Promise<{ date?: string | string[] }>;
+// fix=1은 통계에서 "금액 안 적은 주문"을 눌러 온 경우예요.
+type SearchParams = Promise<{
+  date?: string | string[];
+  fix?: string | string[];
+}>;
 
 export default function HistoryPage({
   searchParams,
@@ -69,7 +80,9 @@ async function History({ searchParams }: { searchParams: SearchParams }) {
 
   // 주소창에는 날짜만 담아요. 고객 정보는 넣지 않아요.
   const today = todayInKorea();
-  const day = readDay((await searchParams).date, today);
+  const query = await searchParams;
+  const day = readDay(query.date, today);
+  const fix = query.fix === "1";
 
   return (
     <>
@@ -79,7 +92,7 @@ async function History({ searchParams }: { searchParams: SearchParams }) {
       </Suspense>
       <DayNav base="/history" day={day} today={today} />
       <Suspense key={day} fallback={<ListLoading />}>
-        <DayOrders day={day} />
+        <DayOrders day={day} fix={fix} />
       </Suspense>
     </>
   );
@@ -141,7 +154,7 @@ async function MonthTotals({ day }: { day: string }) {
   );
 }
 
-async function DayOrders({ day }: { day: string }) {
+async function DayOrders({ day, fix }: { day: string; fix: boolean }) {
   const supabase = await createClient();
   // DB의 권한 규칙 때문에 로그인한 사람의 기록만 돌아와요.
   const { data, error } = await supabase
@@ -167,10 +180,25 @@ async function DayOrders({ day }: { day: string }) {
   // 비어 있는 모양도 HistoryList가 그려요. 마지막 기록을 지워도 알림이 남아요.
   const rows = data as Row[];
 
+  // 이 날을 다 적었으면, 금액이 없는 가장 최근 날을 찾아 안내해요.
+  let next: string | null = null;
+  const done = fix && !rows.some((row) => row.sale_amount === null);
+  if (done) {
+    const missing = await supabase
+      .from("sent_orders")
+      .select("sent_at")
+      .is("sale_amount", null)
+      .order("sent_at", { ascending: false })
+      .limit(1);
+    const sentAt = missing.data?.[0]?.sent_at;
+    next = sentAt ? `/history?date=${dayInKorea(sentAt)}&fix=1` : null;
+  }
+
   // 날짜를 옮기면 체크한 것이 남지 않게 key에 날짜를 둬요.
-  return (
+  const list = (
     <HistoryList
       key={day}
+      fix={fix}
       total={sumWeights(rows.map((row) => row.weight))}
       orders={rows.map((row) => ({
         id: row.id,
@@ -185,5 +213,11 @@ async function DayOrders({ day }: { day: string }) {
         },
       }))}
     />
+  );
+  return (
+    <>
+      {list}
+      {done && <NextMissing href={next} what="금액" />}
+    </>
   );
 }

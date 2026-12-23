@@ -9,13 +9,18 @@ import { DeliveryCards, type CardStore } from "@/app/delivery/delivery-cards";
 import { MonthSummary } from "@/app/delivery/month-summary";
 import { LoadFailed, TotalsLoading } from "@/app/history/states";
 import { LargeToggle } from "@/app/large-toggle";
+import { NextMissing } from "@/app/next-missing";
 import { TabBar } from "@/app/tab-bar";
 import { readDay, shiftDay, todayInKorea } from "@/lib/days";
 import { storeTotal } from "@/lib/delivery-setup";
 import { sumWeights } from "@/lib/totals";
 import { createClient } from "@/lib/supabase/server";
 
-type SearchParams = Promise<{ date?: string | string[] }>;
+// fix=1은 통계에서 "가격 안 적은 칸"을 눌러 온 경우예요.
+type SearchParams = Promise<{
+  date?: string | string[];
+  fix?: string | string[];
+}>;
 
 // 납품 탭 (S21~S23). 날짜를 고르면 그날 화면이 열리고, 그날 수확량과 등록한 매장·규격을 보여 줘요.
 export default function DeliveryPage({
@@ -55,7 +60,9 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
 
   // 주소창에는 날짜만 담아요.
   const today = todayInKorea();
-  const day = readDay((await searchParams).date, today);
+  const query = await searchParams;
+  const day = readDay(query.date, today);
+  const fix = query.fix === "1";
 
   // DB의 권한 규칙 때문에 로그인한 사람의 기록만 돌아와요.
   const [harvest, stores, sizes, deliveries, parcels, others] =
@@ -138,6 +145,20 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
   }
   for (const card of cards) card.sizes.sort((a, b) => a.grams - b.grams);
 
+  // 이 날 가격을 다 적었으면, 가격이 없는 가장 최근 날을 찾아 안내해요.
+  let next: string | null = null;
+  const done = fix && !error && !rows.some((row) => !row.pack_price);
+  if (done) {
+    const missing = await supabase
+      .from("deliveries")
+      .select("delivery_date")
+      .or("pack_price.is.null,pack_price.eq.0")
+      .order("delivery_date", { ascending: false })
+      .limit(1);
+    const date = missing.data?.[0]?.delivery_date;
+    next = date ? `/delivery?date=${date}&fix=1` : null;
+  }
+
   return (
     <>
       <Suspense key={day.slice(0, 7)} fallback={<TotalsLoading />}>
@@ -179,6 +200,7 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
             <DeliveryCards
               key={day}
               day={day}
+              fix={fix}
               // 기록이 없는 날은 매장 카드를 숨기고 "+ 매장 추가하기"만 보여요.
               onlyAdd={empty}
               stores={cards}
@@ -190,6 +212,7 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
               }))}
             />
           )}
+          {done && <NextMissing href={next} what="가격" />}
         </>
       )}
     </>

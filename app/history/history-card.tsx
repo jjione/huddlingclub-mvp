@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { OrderCheckbox } from "@/app/copy-bar";
 import {
   deleteSentOrder,
@@ -34,6 +34,8 @@ export function HistoryCard({
   id,
   order,
   amount,
+  needsAmount = false,
+  startOpen = false,
   label,
   checked,
   onToggle,
@@ -43,22 +45,33 @@ export function HistoryCard({
   order: Order;
   // 택배 금액(원). 없으면 null (D29)
   amount: number | null;
+  // 금액을 적어야 하는 카드 (빨간 테두리)
+  needsAmount?: boolean;
+  // 처음부터 금액 칸까지 펼쳐요
+  startOpen?: boolean;
   label: string;
   checked: boolean;
   onToggle: () => void;
   // 수정·삭제가 끝나면 알릴 말
   onDone: (message: string) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
   // 수정 중이면 그 글, 아니면 null
   const [editing, setEditing] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
   // 금액을 고치는 중이면 그 글, 아니면 null
-  const [amountText, setAmountText] = useState<string | null>(null);
+  const [amountText, setAmountText] = useState<string | null>(
+    startOpen ? "" : null,
+  );
   const [failed, setFailed] = useState("");
   // 삭제를 누르면 바로 사라진 것처럼 보여 줘요. 실패하면 다시 나타나요.
   const [gone, setGone] = useState(false);
   const [pending, startTransition] = useTransition();
+  // 고칠 첫 카드는 화면 가운데로 옮겨 줘요.
+  const card = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (startOpen) card.current?.scrollIntoView({ block: "center" });
+  }, [startOpen]);
   // 펼쳤을 때는 이름과 무게 줄을 빼고 보여 줘요 (둘 다 윗줄에 있어요).
   const details = orderLines({ ...order, name: "", weight: "" });
   // 접었을 때는 시·구까지만 보여서 누구인지 알아보게 해요.
@@ -104,7 +117,10 @@ export function HistoryCard({
   if (gone) return null;
 
   return (
-    <li className="flex flex-col gap-2 rounded-xl border border-line-strong px-4 py-2">
+    <li
+      ref={card}
+      className={`flex flex-col gap-2 rounded-xl border px-4 py-2 ${needsAmount ? "fix-blink border-error" : "border-line-strong"}`}
+    >
       {editing === null ? (
         <>
           <div className="flex gap-3 [&>label]:self-center">
@@ -118,9 +134,10 @@ export function HistoryCard({
               aria-expanded={open}
               onClick={() => {
                 setOpen(!open);
+                // 금액을 적어야 하는 카드는 펼치면 바로 금액 칸이 나와요.
                 // 접으면 삭제 확인은 없던 것으로 해요.
                 setAsking(false);
-                setAmountText(null);
+                setAmountText(!open && needsAmount ? "" : null);
                 setFailed("");
               }}
               className="flex min-h-11 min-w-0 flex-1 cursor-pointer flex-wrap content-center items-baseline gap-x-3 text-left leading-relaxed"
@@ -134,6 +151,9 @@ export function HistoryCard({
               <span className="shrink-0">{order.weight}</span>
             </button>
           </div>
+          {needsAmount && (
+            <p className="text-small text-error">금액을 적어 주세요.</p>
+          )}
           {open && (
             <p className="whitespace-pre-wrap break-words leading-relaxed">
               {details.join("\n")}

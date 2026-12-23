@@ -65,3 +65,20 @@ body {
 input[type="checkbox"] {
   accent-color: var(--foreground);
 }
+
+/* 고칠 곳 표시: 도착했을 때 두 번만 부드럽게 깜빡여요. 움직임 줄이기를 켜면 깜빡이지 않아요. */
+@media (prefers-reduced-motion: no-preference) {
+  .fix-blink {
+    animation: fix-blink 0.9s ease-in-out 2;
+  }
+}
+
+@keyframes fix-blink {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  50% {
+    box-shadow: 0 0 0 5px var(--error-bg);
+  }
+}

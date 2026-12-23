@@ -58,11 +58,14 @@ export function DeliveryCards({
   stores,
   saved,
   onlyAdd = false,
+  fix = false,
 }: {
   day: string;
   stores: CardStore[];
   // 기록이 없는 날: 매장 카드는 숨기고 "+ 매장 추가하기"만 보여요.
   onlyAdd?: boolean;
+  // 통계에서 가격을 적으러 온 경우
+  fix?: boolean;
   saved: Saved[];
 }) {
   // 눌러서 바꾼 값. 없으면 서버에 저장된 값을 써요.
@@ -113,6 +116,16 @@ export function DeliveryCards({
           countOf={countOf}
           priceOf={priceOf}
           change={change}
+          // 저장된 기록에 가격이 없는 칸이 있는 매장
+          needsPrice={
+            fix &&
+            saved.some(
+              (row) =>
+                row.store === store.name &&
+                !row.price &&
+                countOf(row.store, row.grams) > 0,
+            )
+          }
           cleared={(name, grams) =>
             setEdits((all) => ({ ...all, [key(name, grams)]: 0 }))
           }
@@ -312,6 +325,7 @@ function StoreCard({
   priceOf,
   change,
   cleared,
+  needsPrice,
 }: {
   day: string;
   store: CardStore;
@@ -319,11 +333,17 @@ function StoreCard({
   priceOf: (store: string, grams: number) => number | null;
   change: (store: string, grams: number, next: number) => void;
   cleared: (store: string, grams: number) => void;
+  needsPrice: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const [removing, setRemoving] = useState(false);
   const { message, pending, run } = useJob();
   const { name } = store;
+  // 고칠 카드는 화면 가운데로 옮겨 줘요.
+  const card = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (needsPrice) card.current?.scrollIntoView({ block: "center" });
+  }, [needsPrice]);
 
   // 목록에서 이미 지운 매장은 수정 대신 "삭제"로 그날 기록을 지워요.
   if (removing) {
@@ -392,7 +412,15 @@ function StoreCard({
     if (price !== null) money += price * count;
   }
   return (
-    <div className={`${CARD} flex flex-col gap-2`}>
+    <div
+      ref={card}
+      className={`${CARD} flex flex-col gap-2 ${needsPrice ? "fix-blink !border-error" : ""}`}
+    >
+      {needsPrice && (
+        <p className="text-small text-error">
+          가격을 적어 주세요. 수정을 눌러 가격을 적어요.
+        </p>
+      )}
       <div className="flex items-center justify-between gap-2">
         <h2 className="flex min-w-0 items-center gap-2 text-strong">
           <Icon name="store" className="size-5 text-sub" />
