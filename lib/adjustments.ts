@@ -1,0 +1,47 @@
+// 로컬 매장의 회수·할인 (D31). 안 팔려 가져온 것(회수)은 팩 값 전체를,
+// 값을 낮춘 것(할인)은 깎은 만큼만 매출에서 빼요.
+
+export type Adjustment = {
+  adjust_date: string;
+  store_name: string;
+  pack_grams: number;
+  discard_count: number;
+  discount_count: number;
+  discount_price: number | null;
+};
+
+type Delivered = {
+  delivery_date: string;
+  store_name: string;
+  pack_grams: number;
+  pack_price: number | null;
+};
+
+// 원래 가격: 정리한 날보다 먼저 가져다 놓은 것 중 가장 최근 가격이에요.
+// 없으면 같은 날 가져다 놓은 가격을 써요. 따로 저장하지 않고 볼 때 찾아요.
+export function originalPrice(deliveries: Delivered[], item: Adjustment) {
+  let found: Delivered | null = null;
+  for (const row of deliveries) {
+    if (
+      row.store_name !== item.store_name ||
+      row.pack_grams !== item.pack_grams ||
+      !row.pack_price ||
+      row.delivery_date > item.adjust_date
+    ) {
+      continue;
+    }
+    const earlier = row.delivery_date < item.adjust_date;
+    const foundEarlier =
+      found !== null && found.delivery_date < item.adjust_date;
+    if (
+      !found ||
+      (earlier && !foundEarlier) ||
+      (earlier === foundEarlier && row.delivery_date > found.delivery_date)
+    ) {
+      found = row;
+    }
+  }
+  return found
+    ? { price: found.pack_price as number, date: found.delivery_date }
+    : null;
+}

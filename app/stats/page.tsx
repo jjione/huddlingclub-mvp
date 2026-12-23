@@ -7,6 +7,7 @@ import { Icon } from "@/app/icons";
 import { LargeToggle } from "@/app/large-toggle";
 import { PeriodPicker } from "@/app/stats/period-picker";
 import { TabBar } from "@/app/tab-bar";
+import { originalPrice, type Adjustment } from "@/lib/adjustments";
 import { dayInKorea, shiftDay, todayInKorea } from "@/lib/days";
 import { wonLabel } from "@/lib/delivery-setup";
 import { readAll } from "@/lib/read-all";
@@ -134,7 +135,7 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
   const until = shiftDay(last, 1);
 
   // DB의 권한 규칙 때문에 로그인한 사람의 기록만 돌아와요.
-  const [orders, deliveries, others] = await Promise.all([
+  const [orders, delivered, others, adjustments] = await Promise.all([
     readAll<{
       sent_at: string;
       weight: string | null;
@@ -160,7 +161,8 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
       supabase
         .from("deliveries")
         .select("delivery_date, store_name, pack_grams, pack_count, pack_price")
-        .gte("delivery_date", first)
+        // 회수·할인의 원래 가격을 찾으려고 2주 전 것부터 읽어요.
+        .gte("delivery_date", shiftDay(first, -14))
         .lt("delivery_date", until)
         .order("id")
         .range(from, to),
@@ -177,6 +179,17 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
         .select("*")
         .gte("amount_date", first)
         .lt("amount_date", until)
+        .order("id")
+        .range(from, to),
+    ),
+    readAll<Adjustment>((from, to) =>
+      supabase
+        .from("delivery_adjustments")
+        .select(
+          "adjust_date, store_name, pack_grams, discard_count, discount_count, discount_price",
+        )
+        .gte("adjust_date", first)
+        .lt("adjust_date", until)
         .order("id")
         .range(from, to),
     ),
@@ -198,7 +211,7 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
       text={rangeText(first, last)}
     />
   );
-  if (!orders || !deliveries || !others) {
+  if (!orders || !delivered || !others || !adjustments) {
     return (
       <>
         {picker}
@@ -211,9 +224,30 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
   }
 
   const parcel = sumWeights(orders.map((row) => row.weight));
-  const deliveryGrams = deliveries.reduce(
-    (sum, row) => sum + row.pack_grams * row.pack_count,
+  const deliveries = delivered.filter((row) => row.delivery_date >= first);
+  // 회수·할인 (D31): 원래 가격은 그 전에 가져다 놓은 기록에서 찾아요.
+  const leftovers = adjustments.map((row) => {
+    const original = originalPrice(delivered, row);
+    const lost = original ? original.price * row.discard_count : 0;
+    const off =
+      original && row.discount_price !== null
+        ? Math.max(0, original.price - row.discount_price) * row.discount_count
+        : 0;
+    return { ...row, lost, off, soldDate: original?.date ?? row.adjust_date };
+  });
+  const discardGrams = leftovers.reduce(
+    (sum, row) => sum + row.pack_grams * row.discard_count,
     0,
+  );
+  const lostSales = leftovers.reduce((sum, row) => sum + row.lost + row.off, 0);
+  // 회수한 것은 팔린 양이 아니에요.
+  const deliveryGrams = Math.max(
+    0,
+    deliveries.reduce((sum, row) => sum + row.pack_grams * row.pack_count, 0) -
+      discardGrams,
+  );
+  const unpricedDiscounts = leftovers.filter(
+    (row) => row.discount_count > 0 && row.discount_price === null,
   );
   // 직접 배송은 돈을 받으니 판매예요. 후숙·기타는 판매에 넣지 않아요.
   const direct = others.filter((row) => row.kind === "직접 배송");
@@ -226,10 +260,11 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
 
   // 금액 (D29): 납품 매출 = 팩 수 × 팩 가격, 택배 매출 = 주문마다 적은 금액.
   // 적지 않은 것은 더하지 않고 개수를 알려 줘요.
-  const deliverySales = deliveries.reduce(
-    (sum, row) => sum + (row.pack_price ?? 0) * row.pack_count,
-    0,
-  );
+  const deliverySales =
+    deliveries.reduce(
+      (sum, row) => sum + (row.pack_price ?? 0) * row.pack_count,
+      0,
+    ) - lostSales;
   const unpricedPacks = deliveries.filter(
     (row) => row.pack_count > 0 && !row.pack_price,
   ).length;
@@ -267,6 +302,13 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
     const percent = rateOn(rates, "fee", row.delivery_date, baseFee);
     salesByPercent.set(percent, (salesByPercent.get(percent) ?? 0) + amount);
   }
+  // 회수·할인으로 덜 받은 만큼은 수수료도 안 떼요.
+  for (const row of leftovers) {
+    const amount = row.lost + row.off;
+    if (amount === 0) continue;
+    const percent = rateOn(rates, "fee", row.soldDate, baseFee);
+    salesByPercent.set(percent, (salesByPercent.get(percent) ?? 0) - amount);
+  }
   const fee = Math.round(
     [...salesByPercent].reduce(
       (sum, [percent, amount]) => sum + (amount * percent) / 100,
@@ -275,7 +317,12 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
   );
   const profit = sales - fee - shipping;
 
-  if (total === 0 && otherGrams === 0 && sales === 0) {
+  if (
+    total === 0 &&
+    otherGrams === 0 &&
+    sales === 0 &&
+    leftovers.length === 0
+  ) {
     return (
       <>
         {picker}
@@ -341,31 +388,92 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
     }
     stores.set(row.store_name, store);
   }
+  // 회수·할인은 그 매장에서 빼고, 펼친 줄에 따로 적어요.
+  const cuts = new Map<
+    string,
+    {
+      discard: number;
+      discardGrams: number;
+      discount: number;
+      lost: number;
+      off: number;
+    }
+  >();
+  for (const row of leftovers) {
+    const cut = cuts.get(row.store_name) ?? {
+      discard: 0,
+      discardGrams: 0,
+      discount: 0,
+      lost: 0,
+      off: 0,
+    };
+    cut.discard += row.discard_count;
+    cut.discardGrams += row.pack_grams * row.discard_count;
+    cut.discount += row.discount_count;
+    cut.lost += row.lost;
+    cut.off += row.off;
+    cuts.set(row.store_name, cut);
+    if (!stores.has(row.store_name)) {
+      stores.set(row.store_name, { grams: 0, sales: 0, packs: new Map() });
+    }
+  }
   const storeList = [...stores].sort(([a], [b]) => a.localeCompare(b, "ko"));
   const deliveryLines: Line[] = [
     ...storeList.map(([name, store]) => ({
       name,
-      value: kgLabel(store.grams),
+      value: kgLabel(store.grams - (cuts.get(name)?.discardGrams ?? 0)),
       details: [],
     })),
   ];
+  const discardLines: Line[] = storeList
+    .filter(([name]) => (cuts.get(name)?.discard ?? 0) > 0)
+    .map(([name]) => ({
+      name,
+      value: kgLabel(cuts.get(name)!.discardGrams),
+      details: [`${cuts.get(name)!.discard}팩`],
+    }));
   const deliverySalesLines: Line[] = [
     ...storeList
-      .filter(([, store]) => store.packs.size > 0)
-      .map(([name, store]) => ({
-        name,
-        value: wonLabel(store.sales),
-        details: [...store.packs]
-          .map(([key, count]) => {
-            const [grams, price] = key.split("|").map(Number);
-            return { grams, price, count };
-          })
-          .sort((a, b) => a.grams - b.grams || a.price - b.price)
-          .map(
-            ({ grams, price, count }) =>
-              `${grams}g · ${wonLabel(price)} × ${count}팩`,
-          ),
-      })),
+      .filter(([name, store]) => store.packs.size > 0 || cuts.has(name))
+      .map(([name, store]) => {
+        const cut = cuts.get(name);
+        return {
+          name,
+          value: wonLabel(store.sales - (cut ? cut.lost + cut.off : 0)),
+          details: [
+            ...[...store.packs]
+              .map(([key, count]) => {
+                const [grams, price] = key.split("|").map(Number);
+                return { grams, price, count };
+              })
+              .sort((a, b) => a.grams - b.grams || a.price - b.price)
+              .map(
+                ({ grams, price, count }) =>
+                  `${grams}g · ${wonLabel(price)} × ${count}팩`,
+              ),
+            ...(cut && cut.lost > 0
+              ? [`회수 ${cut.discard}팩 −${wonLabel(cut.lost)}`]
+              : []),
+            ...(cut && cut.off > 0
+              ? [`할인 ${cut.discount}팩 −${wonLabel(cut.off)}`]
+              : []),
+          ],
+        };
+      }),
+    ...(unpricedDiscounts.length > 0
+      ? [
+          {
+            before: "미기재 할인가",
+            count: `${unpricedDiscounts.length}건`,
+            after: "",
+            href: `/delivery?date=${unpricedDiscounts
+              .map((row) => row.adjust_date)
+              .sort()
+              .at(-1)}${back}`,
+            go: "할인 가격 적으러 가기",
+          },
+        ]
+      : []),
     ...(unpricedPacks > 0
       ? [
           {
@@ -477,6 +585,19 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
           />
         )}
       </ul>
+      {discardGrams > 0 && (
+        <ul
+          aria-label="회수"
+          className="flex flex-col border-t border-line-strong"
+        >
+          <Row
+            strong
+            name="회수"
+            value={kgLabel(discardGrams)}
+            lines={discardLines}
+          />
+        </ul>
+      )}
       {otherGrams > 0 && (
         <ul
           aria-label="기타"

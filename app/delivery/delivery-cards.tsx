@@ -14,6 +14,7 @@ import {
   type SaveResult,
 } from "@/app/delivery/actions";
 import { Icon } from "@/app/icons";
+import { Leftover, type LeftoverValue } from "@/app/delivery/leftover";
 import { CARD, CARD_BUTTON, FIELD, PRIMARY, TEXT_BUTTON } from "@/app/ui";
 import {
   MAX_PACK_COUNT,
@@ -59,8 +60,11 @@ export function DeliveryCards({
   saved,
   onlyAdd = false,
   fix = false,
+  leftovers,
 }: {
   day: string;
+  // 이 날 적은 회수·할인. 표를 아직 못 읽으면 null이라 칸을 숨겨요.
+  leftovers: LeftoverValue[] | null;
   stores: CardStore[];
   // 기록이 없는 날: 매장 카드는 숨기고 "+ 매장 추가하기"만 보여요.
   onlyAdd?: boolean;
@@ -113,6 +117,9 @@ export function DeliveryCards({
           key={store.name}
           day={day}
           store={store}
+          leftovers={
+            leftovers?.filter((item) => item.store === store.name) ?? null
+          }
           countOf={countOf}
           priceOf={priceOf}
           change={change}
@@ -330,8 +337,10 @@ function StoreCard({
   change,
   cleared,
   needsPrice,
+  leftovers,
 }: {
   day: string;
+  leftovers: LeftoverValue[] | null;
   store: CardStore;
   countOf: (store: string, grams: number) => number;
   priceOf: (store: string, grams: number) => number | null;
@@ -489,6 +498,14 @@ function StoreCard({
             )}
           </p>
         </div>
+      )}
+      {leftovers !== null && store.sizes.length > 0 && (
+        <Leftover
+          day={day}
+          store={name}
+          sizes={store.sizes.map(({ grams }) => grams)}
+          saved={leftovers}
+        />
       )}
     </div>
   );

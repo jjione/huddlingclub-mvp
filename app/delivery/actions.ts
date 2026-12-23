@@ -221,6 +221,15 @@ export async function deleteStore(
   if (records.error) {
     return { ok: false, message: "지우지 못했어요. 다시 시도해 주세요." };
   }
+  const adjusted = await supabase
+    .from("delivery_adjustments")
+    .delete()
+    .eq("adjust_date", day)
+    .eq("store_name", clean);
+  // 표를 만드는 SQL 전이면 지울 것도 없어요.
+  if (adjusted.error && adjusted.error.code !== "PGRST205") {
+    return { ok: false, message: "지우지 못했어요. 다시 시도해 주세요." };
+  }
   const { error } = await supabase.from("stores").delete().eq("name", clean);
   if (error) {
     return { ok: false, message: "지우지 못했어요. 다시 시도해 주세요." };
@@ -245,6 +254,14 @@ export async function deleteDayRecords(
     return CHECK;
   }
 
+  const adjusted = await supabase
+    .from("delivery_adjustments")
+    .delete()
+    .eq("adjust_date", day)
+    .eq("store_name", clean);
+  if (adjusted.error && adjusted.error.code !== "PGRST205") {
+    return { ok: false, message: "지우지 못했어요. 다시 시도해 주세요." };
+  }
   const { error } = await supabase
     .from("deliveries")
     .delete()
@@ -472,6 +489,52 @@ export async function setSizePrice(
     p_store: name,
     p_grams: grams,
     p_price: price,
+  });
+  if (error) return SAVE_FAILED;
+  refresh();
+  return { ok: true };
+}
+
+// 지난 것 정리: 그날 한 매장 한 규격의 회수·할인 (D31). 둘 다 0이면 그 칸을 지워요.
+export async function saveAdjustment(
+  day: string,
+  store: string,
+  grams: number,
+  discard: number,
+  discount: number,
+  priceText: string,
+): Promise<SaveResult> {
+  const supabase = await signedIn();
+  if (!supabase) return LOGGED_OUT;
+  const name = typeof store === "string" ? cleanStoreName(store) : null;
+  const countOk = (value: number) =>
+    Number.isInteger(value) && value >= 0 && value <= MAX_PACK_COUNT;
+  if (
+    typeof day !== "string" ||
+    readDay(day, todayInKorea()) !== day ||
+    !name ||
+    !Number.isInteger(grams) ||
+    grams < 1 ||
+    grams > MAX_PACK_GRAMS ||
+    !countOk(discard) ||
+    !countOk(discount) ||
+    typeof priceText !== "string"
+  ) {
+    return CHECK;
+  }
+  const price = parsePrice(priceText);
+  if (price === undefined) {
+    return { ok: false, message: "가격은 숫자로 적어 주세요. 예: 10000" };
+  }
+
+  // DB의 권한 규칙 때문에 자기 기록에만 저장돼요. 둘 다 0이면 DB가 그 칸을 지워요.
+  const { error } = await supabase.rpc("set_adjustment", {
+    p_day: day,
+    p_store: name,
+    p_grams: grams,
+    p_discard: discard,
+    p_discount: discount,
+    p_price: discount === 0 ? null : price,
   });
   if (error) return SAVE_FAILED;
   refresh();

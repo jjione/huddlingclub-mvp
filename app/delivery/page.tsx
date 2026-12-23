@@ -82,7 +82,7 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
   const backHref = statsHref(query.back);
 
   // DB의 권한 규칙 때문에 로그인한 사람의 기록만 돌아와요.
-  const [harvest, stores, sizes, deliveries, parcels, others] =
+  const [harvest, stores, sizes, deliveries, parcels, others, adjusted] =
     await Promise.all([
       supabase
         .from("harvests")
@@ -114,6 +114,13 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
         .select("*")
         .eq("amount_date", day)
         .order("created_at"),
+      // 그날 정리한 회수·할인 (D31)
+      supabase
+        .from("delivery_adjustments")
+        .select(
+          "store_name, pack_grams, discard_count, discount_count, discount_price",
+        )
+        .eq("adjust_date", day),
     ]);
   const { data, error: harvestError } = harvest;
   const error =
@@ -130,7 +137,8 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
     !data &&
     !deliveries.data?.length &&
     !parcels.data?.length &&
-    !others.data?.length;
+    !others.data?.length &&
+    !adjusted.data?.length;
   const registryFailed = Boolean(stores.error || sizes.error);
 
   // 목록에서 지우거나 이름·무게를 바꾼 매장·규격도, 그날 기록이 있으면 카드에 보여요 (D21).
@@ -157,6 +165,21 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
         grams: row.pack_grams,
         registered: false,
         price: row.pack_price,
+      });
+    }
+  }
+  // 지난 것 정리만 남은 매장·규격도 카드에 보여요.
+  for (const row of adjusted.data ?? []) {
+    let card = cards.find((item) => item.name === row.store_name);
+    if (!card) {
+      card = { name: row.store_name, registered: false, sizes: [] };
+      cards.push(card);
+    }
+    if (!card.sizes.some((size) => size.grams === row.pack_grams)) {
+      card.sizes.push({
+        grams: row.pack_grams,
+        registered: false,
+        price: null,
       });
     }
   }
@@ -246,6 +269,17 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
               key={day}
               day={day}
               fix={fix}
+              leftovers={
+                adjusted.error
+                  ? null
+                  : (adjusted.data ?? []).map((row) => ({
+                      store: row.store_name,
+                      grams: row.pack_grams,
+                      discard: row.discard_count,
+                      discount: row.discount_count,
+                      price: row.discount_price,
+                    }))
+              }
               // 지난 날 중 기록이 없는 날만 매장 카드를 숨겨요. 오늘은 바로 적을 수 있어야 해요.
               onlyAdd={empty && day !== today}
               stores={cards}
