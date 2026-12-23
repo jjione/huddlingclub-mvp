@@ -177,6 +177,7 @@ function PriceInput({
   disabled,
   label,
   wide = false,
+  autoFocus = false,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -184,6 +185,7 @@ function PriceInput({
   label: string;
   // 넓게: 매장 이름 칸처럼 한 줄을 다 쓰는 입력칸 (매장 추가 창)
   wide?: boolean;
+  autoFocus?: boolean;
 }) {
   return (
     <div
@@ -195,6 +197,8 @@ function PriceInput({
         autoComplete="off"
         aria-label={label}
         placeholder="가격"
+        autoFocus={autoFocus}
+        onFocus={(event) => event.target.select()}
         value={value}
         disabled={disabled}
         onChange={(event) => {
@@ -336,6 +340,8 @@ function StoreCard({
   needsPrice: boolean;
 }) {
   const [editing, setEditing] = useState(false);
+  // "가격 없음"을 눌러 연 경우 그 팩의 가격 칸부터 적어요.
+  const [priceGrams, setPriceGrams] = useState<number | null>(null);
   const [removing, setRemoving] = useState(false);
   const { message, pending, run } = useJob();
   const { name } = store;
@@ -391,7 +397,11 @@ function StoreCard({
         store={store}
         countOf={countOf}
         cleared={cleared}
-        onDone={() => setEditing(false)}
+        priceGrams={priceGrams}
+        onDone={() => {
+          setEditing(false);
+          setPriceGrams(null);
+        }}
       />
     );
   }
@@ -416,11 +426,6 @@ function StoreCard({
       ref={card}
       className={`${CARD} flex flex-col gap-2 ${needsPrice ? "fix-blink !border-error" : ""}`}
     >
-      {needsPrice && (
-        <p className="text-small text-error">
-          가격을 적어 주세요. 수정을 눌러 가격을 적어요.
-        </p>
-      )}
       <div className="flex items-center justify-between gap-2">
         <h2 className="flex min-w-0 items-center gap-2 text-strong">
           <Icon name="store" className="size-5 text-sub" />
@@ -463,9 +468,14 @@ function StoreCard({
             count={count}
             // 팩을 적은 날은 그날 기록의 가격, 아니면 규격의 기본 가격
             price={shown}
-            // 팩은 적었는데 가격이 없으면 알려 줘요.
-            missing={count > 0 && shown === null}
-            onEdit={store.registered ? () => setEditing(true) : undefined}
+            onEdit={
+              store.registered
+                ? () => {
+                    setPriceGrams(grams);
+                    setEditing(true);
+                  }
+                : undefined
+            }
             change={(next) => change(name, grams, next)}
           />
         );
@@ -491,7 +501,6 @@ function SizeRow({
   grams,
   count,
   price,
-  missing,
   onEdit,
   change,
 }: {
@@ -499,7 +508,6 @@ function SizeRow({
   grams: number;
   count: number;
   price: number | null;
-  missing: boolean;
   onEdit?: () => void;
   change: (next: number) => void;
 }) {
@@ -519,10 +527,15 @@ function SizeRow({
               className="cursor-pointer text-small text-sub"
               onClick={onEdit}
             >
-              × <span className="underline">가격 없음</span>
+              ×{" "}
+              <span className={`underline ${count > 0 ? "text-error" : ""}`}>
+                가격 없음
+              </span>
             </button>
           ) : (
-            <span className="text-small text-sub">× 가격 없음</span>
+            <span className="text-small text-sub">
+              × <span className={count > 0 ? "text-error" : ""}>가격 없음</span>
+            </span>
           )}
         </div>
         <div className="flex shrink-0 items-center gap-3">
@@ -552,11 +565,6 @@ function SizeRow({
           </button>
         </div>
       </div>
-      {missing && (
-        <p role="alert" className="text-small text-error">
-          가격을 확인해 주세요.
-        </p>
-      )}
     </div>
   );
 }
@@ -581,12 +589,15 @@ function CardEditor({
   store,
   countOf,
   cleared,
+  priceGrams,
   onDone,
 }: {
   day: string;
   store: CardStore;
   countOf: (store: string, grams: number) => number;
   cleared: (store: string, grams: number) => void;
+  // 처음에 입력할 가격 칸의 팩 무게. 없으면 매장 이름 칸
+  priceGrams: number | null;
   onDone: () => void;
 }) {
   const [name, setName] = useState(store.name);
@@ -726,7 +737,7 @@ function CardEditor({
       <input
         type="text"
         autoComplete="off"
-        autoFocus
+        autoFocus={priceGrams === null}
         aria-label="매장 이름"
         value={name}
         onChange={(event) => {
@@ -782,6 +793,7 @@ function CardEditor({
             )}
             {row.registered && (
               <PriceInput
+                autoFocus={priceGrams !== null && row.from === priceGrams}
                 value={row.priceText}
                 onChange={(value) => update(index, { priceText: value })}
                 disabled={pending}

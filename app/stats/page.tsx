@@ -357,8 +357,8 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
     ...(unpricedPacks > 0
       ? [
           {
-            before: "안 적음",
-            count: `${unpricedPacks}칸`,
+            before: "미기재 가격",
+            count: `${unpricedPacks}건`,
             after: "",
             href: `/delivery?date=${unpricedDay}&fix=1`,
             go: "가격 적으러 가기",
@@ -373,7 +373,7 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
     ...(noAmountOrders > 0
       ? [
           {
-            before: "안 적음",
+            before: "미기재 금액",
             count: `${noAmountOrders}건`,
             after: "",
             href: `/history?date=${missingAmountDay}&fix=1`,

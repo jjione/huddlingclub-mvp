@@ -148,18 +148,20 @@ export function HistoryCard({
               <span className="min-w-0 flex-1 truncate text-small text-sub">
                 {open ? "" : area}
               </span>
+              {needsAmount && (
+                <span className="shrink-0 text-small text-error underline">
+                  금액 없음
+                </span>
+              )}
               <span className="shrink-0">{order.weight}</span>
             </button>
           </div>
-          {needsAmount && (
-            <p className="text-small text-error">금액을 적어 주세요.</p>
-          )}
           {open && (
             <p className="whitespace-pre-wrap break-words leading-relaxed">
               {details.join("\n")}
             </p>
           )}
-          {open && amountText === null && (
+          {open && amountText === null && !needsAmount && (
             <p className="text-small text-sub">
               금액 {amount === null ? "없음" : wonLabel(amount)}
             </p>
