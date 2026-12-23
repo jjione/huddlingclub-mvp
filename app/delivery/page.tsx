@@ -165,7 +165,6 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
     const { data } = await supabase
       .from("other_amounts")
       .select("amount_date")
-      .neq("kind", "직접 배송")
       .lt("amount_date", day)
       .order("amount_date", { ascending: false })
       .limit(1);

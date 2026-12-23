@@ -25,7 +25,10 @@ type SearchParams = Promise<{
 type Line =
   | string
   // 매장 한 곳: 이름은 왼쪽, 합은 오른쪽, 아래에 계산식
-  | { name: string; value: string; details: string[] }
+  // "1건 ›"처럼 글자 바로 옆에 화살표가 있는 링크
+  | { label: string; href: string }
+  // href가 있으면 줄 전체를 눌러 그날로 가요.
+  | { name: string; value: string; details: string[]; href?: string }
   | { before: string; count: string; after: string; href: string; go: string };
 
 const RANGES = ["week", "month", "half", "custom"] as const;
@@ -300,33 +303,21 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
     `${orders.length - parcel.unknown}건`,
     ...(parcel.unknown > 0 ? [`못 읽음 ${parcel.unknown}건`] : []),
   ];
-  // 기타 양을 누르면 가장 최근에 적은 날로 가요
-  const otherDay = rest
-    .map((row) => row.amount_date)
-    .sort()
-    .at(-1);
-  const otherLines: Line[] = [
-    ...["후숙", "기타"]
-      .map((kind) => ({
-        name: kind,
-        grams: rest
-          .filter((row) => row.kind === kind)
-          .reduce((sum, row) => sum + row.grams, 0),
-      }))
-      .filter((item) => item.grams > 0)
-      .map((item) => ({
-        name: item.name,
-        value: kgLabel(item.grams),
-        details: [],
-      })),
-    {
-      before: "적은 날 보기",
-      count: kgLabel(otherGrams),
-      after: "",
-      href: `/delivery?date=${otherDay}&other=1`,
-      go: "적은 날 보기",
-    },
-  ];
+  // 종류를 누르면 그 종류를 가장 최근에 적은 날로 가요.
+  const otherLines: Line[] = ["후숙", "기타"].flatMap((kind) => {
+    const rows = rest.filter((row) => row.kind === kind);
+    if (rows.length === 0) return [];
+    const day = rows
+      .map((row) => row.amount_date)
+      .sort()
+      .at(-1);
+    return {
+      name: kind,
+      value: kgLabel(rows.reduce((sum, row) => sum + row.grams, 0)),
+      details: [],
+      href: `/delivery?date=${day}&other=1`,
+    };
+  });
   // 매장별로 나눠요. 같은 규격·가격은 팩 수를 더해요.
   const stores = new Map<
     string,
@@ -400,13 +391,22 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
         ]
       : []),
   ];
+  // 직접 배송은 그 밖의 양에 적으므로, 가장 최근에 적은 날로 가요.
+  const directDay = direct
+    .map((row) => row.amount_date)
+    .sort()
+    .at(-1);
+  const directLink = (count: number): Line => ({
+    label: `${count}건`,
+    href: `/delivery?date=${directDay}&other=1`,
+  });
   const noAmountDirectDay = noAmountDirect
     .map((row) => row.amount_date)
     .sort()
     .at(-1);
   const directSalesLines: Line[] = [
     ...(direct.length > noAmountDirect.length
-      ? [`${direct.length - noAmountDirect.length}건`]
+      ? [directLink(direct.length - noAmountDirect.length)]
       : []),
     ...(noAmountDirect.length > 0
       ? [
@@ -470,7 +470,7 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
           <Row
             name="직접 배송"
             value={kgLabel(directGrams)}
-            lines={[`${direct.length}건`]}
+            lines={[directLink(direct.length)]}
           />
         )}
       </ul>
@@ -482,7 +482,6 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
           <Row
             strong
             name="기타"
-            note="판매에 안 넣음"
             value={kgLabel(otherGrams)}
             lines={otherLines}
           />
@@ -574,14 +573,11 @@ function Row({
   name,
   value,
   lines,
-  note,
   strong = false,
 }: {
   name: string;
   value: string;
   lines: Line[];
-  // 이름 옆의 작은 설명
-  note?: string;
   // 묶음 제목처럼 굵게 (위의 선은 목록이 그려요)
   strong?: boolean;
 }) {
@@ -589,14 +585,7 @@ function Row({
     <li className={strong ? "font-bold" : "border-t border-line"}>
       <details className="group">
         <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
-          <span>
-            {name}
-            {note && (
-              <span className="ml-2 text-small font-normal text-sub">
-                {note}
-              </span>
-            )}
-          </span>
+          <span>{name}</span>
           <span className="flex items-center gap-1">
             {value}
             <Icon
@@ -609,6 +598,30 @@ function Row({
           {lines.map((line) =>
             typeof line === "string" ? (
               <p key={line}>{line}</p>
+            ) : "label" in line ? (
+              <Link
+                key={line.label}
+                href={line.href}
+                aria-label={`${line.label}, 적은 날 보기`}
+                className="flex min-h-11 items-center gap-1 self-start pr-3 text-foreground"
+              >
+                {line.label}
+                <Icon name="right" className="size-5 text-sub" />
+              </Link>
+            ) : "name" in line && line.href ? (
+              // › 는 위 줄의 ∨ 와 같은 자리예요.
+              <Link
+                key={line.name}
+                href={line.href}
+                aria-label={`${line.name} ${line.value}, 적은 날 보기`}
+                className="flex min-h-11 items-center justify-between gap-2 text-foreground"
+              >
+                <span>{line.name}</span>
+                <span className="flex items-center gap-1">
+                  {line.value}
+                  <Icon name="right" className="size-5 text-sub" />
+                </span>
+              </Link>
             ) : "name" in line ? (
               // 오른쪽 여백은 위 줄의 ∨ 자리만큼이에요.
               <div key={line.name} className="pr-6">
