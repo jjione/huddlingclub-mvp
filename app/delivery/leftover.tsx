@@ -7,7 +7,7 @@ import {
   type SaveResult,
 } from "@/app/delivery/actions";
 import { Icon } from "@/app/icons";
-import { CARD_BUTTON, FIELD, PRIMARY, TEXT_BUTTON } from "@/app/ui";
+import { CARD_BUTTON, FIELD, PRIMARY } from "@/app/ui";
 import { MAX_PACK_COUNT, packLabel, wonLabel } from "@/lib/delivery-setup";
 
 export type LeftoverValue = {
@@ -42,11 +42,12 @@ export function Leftover({
   const dialog = useRef<HTMLDialogElement>(null);
   const [kind, setKind] = useState<Kind>("회수");
   const [grams, setGrams] = useState(sizes[0]);
-  const [count, setCount] = useState(1);
+  // 0에서 시작해요. 눌러 둔 것이 있으면 "추가" 전이라는 뜻이에요.
+  const [count, setCount] = useState(0);
   const [price, setPrice] = useState("");
   const [message, setMessage] = useState("");
   const [pending, startTransition] = useTransition();
-  // 할인가를 적고 "추가"를 안 누른 채 닫으려 한 적이 있는지
+  // 적던 것을 "추가"하지 않고 닫으려 한 적이 있는지
   const [warned, setWarned] = useState(false);
 
   const discarded = saved.reduce((sum, item) => sum + item.discard, 0);
@@ -72,15 +73,15 @@ export function Leftover({
     });
   }
 
-  // 적던 할인가가 있으면 한 번은 알리고, 다시 누르면 버리고 닫아요.
+  // 적던 것이 있으면 한 번은 알리고, 다시 누르면 버리고 닫아요.
   function close() {
-    if (kind === "할인" && price !== "" && !warned) {
+    if ((count > 0 || price !== "") && !warned) {
       setWarned(true);
       setMessage('"추가"를 눌러야 저장돼요.');
       return;
     }
     setPrice("");
-    setCount(1);
+    setCount(0);
     setMessage("");
     setWarned(false);
     dialog.current?.close();
@@ -118,7 +119,7 @@ export function Leftover({
         className="mx-auto mb-6 mt-auto max-h-[85dvh] w-[calc(100%-40px)] max-w-xl flex-col gap-3 overflow-y-auto rounded-xl bg-background p-4 text-foreground outline-none backdrop:bg-[rgb(0_17_20/0.4)] open:flex"
       >
         <div className="flex items-center justify-between gap-2">
-          <h2 className="font-bold">{store} · 회수·할인</h2>
+          <h2 className="font-bold">{store}에서 회수·할인한 팩</h2>
           <button
             type="button"
             aria-label="닫기"
@@ -136,7 +137,7 @@ export function Leftover({
             run(
               () => addAdjustment(day, store, grams, kind, count, price),
               () => {
-                setCount(1);
+                setCount(0);
                 setPrice("");
                 setWarned(false);
               },
@@ -179,8 +180,12 @@ export function Leftover({
                 type="button"
                 aria-label="팩 수 줄이기"
                 className={STEP}
-                disabled={count <= 1}
-                onClick={() => setCount(count - 1)}
+                disabled={count <= 0}
+                onClick={() => {
+                  setCount(count - 1);
+                  setWarned(false);
+                  setMessage("");
+                }}
               >
                 −
               </button>
@@ -192,7 +197,11 @@ export function Leftover({
                 aria-label="팩 수 늘리기"
                 className={STEP}
                 disabled={count >= MAX_PACK_COUNT}
-                onClick={() => setCount(count + 1)}
+                onClick={() => {
+                  setCount(count + 1);
+                  setWarned(false);
+                  setMessage("");
+                }}
               >
                 +
               </button>
@@ -227,8 +236,9 @@ export function Leftover({
           )}
           <button
             type="submit"
-            className={PRIMARY}
-            disabled={pending || (kind === "할인" && price === "")}
+            // 팝업의 마무리는 "완료"라서, "추가"는 테두리 버튼이에요.
+            className="min-h-12 cursor-pointer rounded-lg border border-line-strong bg-background px-4 font-semibold disabled:cursor-default disabled:text-disabled-text"
+            disabled={pending || count < 1 || (kind === "할인" && price === "")}
           >
             {pending ? "저장 중 · · ·🫐" : "추가"}
           </button>
@@ -263,11 +273,7 @@ export function Leftover({
           </div>
         )}
 
-        <button
-          type="button"
-          className={`${TEXT_BUTTON} self-center`}
-          onClick={close}
-        >
+        <button type="button" className={PRIMARY} onClick={close}>
           완료
         </button>
       </dialog>

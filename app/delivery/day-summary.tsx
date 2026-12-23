@@ -56,7 +56,7 @@ export function DaySummary({
         {left === null ? (
           <span className="text-sub">-</span>
         ) : (
-          <strong className="text-number font-extrabold">
+          <strong className="text-strong font-bold">
             {kgLabel(Math.abs(left))}
           </strong>
         )}

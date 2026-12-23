@@ -26,11 +26,11 @@ type SearchParams = Promise<{
 // 펼친 설명의 한 줄. 객체면 가운데의 건수를 눌러서 고치러 갈 수 있어요.
 type Line =
   | string
-  // 매장 한 곳: 이름은 왼쪽, 합은 오른쪽, 아래에 계산식
+  // 매장 한 곳: 이름은 왼쪽, 합은 오른쪽. 아래 내역도 [계산식, 금액] 두 칸이에요.
   // "1건 ›"처럼 글자 바로 옆에 화살표가 있는 링크
   | { label: string; href: string }
   // href가 있으면 줄 전체를 눌러 그날로 가요.
-  | { name: string; value: string; details: string[]; href?: string }
+  | { name: string; value: string; details: [string, string][]; href?: string }
   | { before: string; count: string; after: string; href: string; go: string };
 
 const RANGES = ["week", "month", "half", "custom"] as const;
@@ -235,14 +235,6 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
         : 0;
     return { ...row, lost, off, soldDate: original?.date ?? row.adjust_date };
   });
-  const discardPacks = leftovers.reduce(
-    (sum, row) => sum + row.discard_count,
-    0,
-  );
-  const discardGrams = leftovers.reduce(
-    (sum, row) => sum + row.pack_grams * row.discard_count,
-    0,
-  );
   const lostSales = leftovers.reduce((sum, row) => sum + row.lost + row.off, 0);
   // 회수한 것은 팔린 양이 아니에요.
   // 매장별로 가져다 놓은 양에서 회수를 빼요. 가져다 놓은 것이 이 기간 밖이면
@@ -366,6 +358,17 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
     .map((row) => row.delivery_date)
     .sort()
     .at(-1);
+  // 금액이 하나도 없을 때 카드에서 바로 적으러 갈 곳
+  const missingHref = missingAmountDay
+    ? `/history?date=${missingAmountDay}&fix=1${back}`
+    : unpricedDay
+      ? `/delivery?date=${unpricedDay}&fix=1${back}`
+      : noAmountDirect.length > 0
+        ? `/delivery?date=${noAmountDirect
+            .map((row) => row.amount_date)
+            .sort()
+            .at(-1)}&direct=1${back}`
+        : null;
   // 펼쳤을 때 보여 줄 계산식 (글 대신 숫자로)
   const parcelLines = [
     `${orders.length - parcel.unknown}건`,
@@ -411,7 +414,6 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
     string,
     {
       discard: number;
-      discardGrams: number;
       discount: number;
       lost: number;
       off: number;
@@ -420,13 +422,11 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
   for (const row of leftovers) {
     const cut = cuts.get(row.store_name) ?? {
       discard: 0,
-      discardGrams: 0,
       discount: 0,
       lost: 0,
       off: 0,
     };
     cut.discard += row.discard_count;
-    cut.discardGrams += row.pack_grams * row.discard_count;
     cut.discount += row.discount_count;
     cut.lost += row.lost;
     cut.off += row.off;
@@ -443,27 +443,6 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
       details: [],
     })),
   ];
-  // 회수는 "300g 2팩"처럼 팩 수로 보여 줘요.
-  const discardLines: Line[] = storeList
-    .filter(([name]) => (cuts.get(name)?.discard ?? 0) > 0)
-    .map(([name]) => {
-      const packs = new Map<number, number>();
-      for (const row of leftovers) {
-        if (row.store_name !== name || row.discard_count === 0) continue;
-        packs.set(
-          row.pack_grams,
-          (packs.get(row.pack_grams) ?? 0) + row.discard_count,
-        );
-      }
-      return {
-        name,
-        value: [...packs]
-          .sort(([a], [b]) => a - b)
-          .map(([grams, count]) => `${grams}g ${count}팩`)
-          .join(" · "),
-        details: [],
-      };
-    });
   const deliverySalesLines: Line[] = [
     ...storeList
       .filter(([name, store]) => store.packs.size > 0 || cuts.has(name))
@@ -479,15 +458,16 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
                 return { grams, price, count };
               })
               .sort((a, b) => a.grams - b.grams || a.price - b.price)
-              .map(
-                ({ grams, price, count }) =>
-                  `${grams}g · ${wonLabel(price)} × ${count}팩`,
-              ),
-            ...(cut && cut.lost > 0
-              ? [`회수 ${cut.discard}팩 −${wonLabel(cut.lost)}`]
+              .map(({ grams, price, count }): [string, string] => [
+                `${grams}g · ${wonLabel(price)} × ${count}팩`,
+                wonLabel(price * count),
+              ]),
+            ...(cut && cut.discard > 0
+              ? [[`회수 ${cut.discard}팩`, minus(cut.lost)] as [string, string]]
               : []),
-            ...(cut && cut.off > 0
-              ? [`할인 ${cut.discount}팩 −${wonLabel(cut.off)}`]
+            // 빠지는 금액이 없어도(할인가를 안 적었거나 더 비쌈) 팩 수는 보여 줘요.
+            ...(cut && cut.discount > 0
+              ? [[`할인 ${cut.discount}팩`, minus(cut.off)] as [string, string]]
               : []),
           ],
         };
@@ -588,10 +568,7 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
             </p>
           </>
         ) : (
-          <p className="text-sub">
-            금액을 적으면 여기에 보여요. 택배는 보낼 때 1kg 가격을 적고, 로컬
-            매장은 팩 가격을 적어요.
-          </p>
+          <MissingAmount href={missingHref} />
         )}
       </section>
 
@@ -617,19 +594,6 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
           />
         )}
       </ul>
-      {discardGrams > 0 && (
-        <ul
-          aria-label="회수"
-          className="flex flex-col border-t border-line-strong"
-        >
-          <Row
-            strong
-            name="회수"
-            value={`${discardPacks}팩`}
-            lines={discardLines}
-          />
-        </ul>
-      )}
       {otherGrams > 0 && (
         <ul
           aria-label="기타"
@@ -715,6 +679,23 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
 }
 
 // 금액 묶음의 제목과 합. 오른쪽 여백은 아래 줄의 ∨ 자리만큼이에요.
+// 금액이 없을 때는 설명 대신 적으러 가는 한 줄만 보여요.
+function MissingAmount({ href }: { href: string | null }) {
+  if (!href) return <p className="text-sub">아직 판매 금액이 없어요</p>;
+  return (
+    <Link
+      href={href}
+      className="flex min-h-11 items-center gap-1 font-semibold"
+    >
+      금액 적으러 가기
+      <Icon name="right" className="size-5" />
+    </Link>
+  );
+}
+
+const minus = (amount: number) =>
+  amount > 0 ? `−${wonLabel(amount)}` : wonLabel(0);
+
 function GroupTitle({ name, value }: { name: string; value: string }) {
   return (
     <p className="-mb-3 flex min-h-12 items-center justify-between border-t border-line-strong pr-6 font-bold">
@@ -780,13 +761,22 @@ function Row({
               </Link>
             ) : "name" in line ? (
               // 오른쪽 여백은 위 줄의 ∨ 자리만큼이에요.
-              <div key={line.name} className="pr-6">
-                <p className="flex justify-between gap-2 text-foreground">
+              <div
+                key={line.name}
+                // 내역이 있는 매장끼리는 선으로 나눠요.
+                className={`pr-6 ${line.details.length > 0 ? "border-t border-line pt-2 first:border-t-0 first:pt-0" : ""}`}
+              >
+                <p
+                  className={`flex justify-between gap-2 text-foreground ${line.details.length > 0 ? "font-semibold" : ""}`}
+                >
                   <span>{line.name}</span>
                   <span>{line.value}</span>
                 </p>
-                {line.details.map((detail) => (
-                  <p key={detail}>{detail}</p>
+                {line.details.map(([text, amount]) => (
+                  <p key={text} className="flex justify-between gap-2 pl-3">
+                    <span>{text}</span>
+                    <span className="shrink-0 tabular-nums">{amount}</span>
+                  </p>
                 ))}
               </div>
             ) : (
