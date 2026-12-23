@@ -55,6 +55,7 @@ async function PasteScreen() {
         <h1 className="text-title font-bold">주문 붙여넣기</h1>
         <span className="flex items-center gap-3">
           <Link
+            data-coach="history"
             href="/history"
             className="flex min-h-11 items-center text-small text-sub"
           >

@@ -86,3 +86,37 @@ input[type="checkbox"] {
     box-shadow: 0 0 0 5px var(--error-bg);
   }
 }
+
+/* 처음 사용 안내가 뜬 동안에는, 안내 글과 겹치는 것을 잠깐 숨겨요. */
+body:has(dialog[data-coach-open][open]) [role="switch"],
+body:has(dialog[data-coach-open][open]) h1,
+body:has(dialog[data-coach-open][open]) [data-coach-hide] {
+  visibility: hidden;
+}
+
+/* 안내에서 누를 곳: 잠깐 흔들리고 쉬기를 반복해요. 움직임 줄이기를 켜면 가만히 있어요. */
+@media (prefers-reduced-motion: no-preference) {
+  .coach-wiggle {
+    animation: coach-wiggle 1.8s ease-in-out 0.3s infinite;
+  }
+}
+
+@keyframes coach-wiggle {
+  0%,
+  40%,
+  100% {
+    transform: translateX(0);
+  }
+  8% {
+    transform: translateX(-4px);
+  }
+  16% {
+    transform: translateX(4px);
+  }
+  24% {
+    transform: translateX(-3px);
+  }
+  32% {
+    transform: translateX(2px);
+  }
+}
