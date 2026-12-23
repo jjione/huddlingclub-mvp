@@ -445,7 +445,7 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
                 name="배송비"
                 value={`−${wonLabel(shipping)}`}
                 lines={[
-                  `무료배송 ${freeShipped}건 × ${wonLabel(SHIPPING_PER_ORDER)}`,
+                  `${freeShipped}건 × ${wonLabel(SHIPPING_PER_ORDER)}`,
                 ]}
               />
             )}

@@ -311,17 +311,6 @@ export function HistoryCard({
                 type="button"
                 onClick={() => {
                   setFailed("");
-                  setEditing(orderLines(order).join("\n"));
-                }}
-                aria-label={`${label} 수정`}
-                className={CARD_BUTTON}
-              >
-                수정
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setFailed("");
                   setAmountText(
                     amount === null ? "" : formatDigits(String(amount)),
                   );
@@ -330,6 +319,17 @@ export function HistoryCard({
                 className={CARD_BUTTON}
               >
                 금액
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setFailed("");
+                  setEditing(orderLines(order).join("\n"));
+                }}
+                aria-label={`${label} 수정`}
+                className={CARD_BUTTON}
+              >
+                수정
               </button>
               <button
                 type="button"
