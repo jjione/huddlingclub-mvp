@@ -104,11 +104,16 @@ const NOT_NAMES = new Set([
   "추가",
 ]);
 
+// "한박스", "선불", "송금완료"처럼 수량·돈 얘기는 성으로 시작해도 이름이 아니에요.
+const NOT_NAME_WORD =
+  /(?:박스|상자|완료)$|^(?:선불|착불|후불|외상|송금|입금|결제|계좌|현금)/;
+
 function isName(text: string) {
   return (
     /^[가-힣]{2,5}$/.test(text) &&
     SURNAMES.includes(text[0]) &&
     !NOT_NAMES.has(text) &&
+    !NOT_NAME_WORD.test(text) &&
     // "할게요", "합니다"처럼 말끝이 붙은 것은 이름이 아니에요.
     !/(?:요|니다)$/.test(text)
   );

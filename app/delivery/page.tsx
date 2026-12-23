@@ -230,7 +230,7 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
               <HarvestBox key={day} day={day} grams={data?.grams ?? null} />
             }
           />
-          {empty && (
+          {empty && day !== today && (
             <p className="py-6 text-center text-sub">
               이 날 적은 기록이 없어요.
             </p>
@@ -246,8 +246,8 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
               key={day}
               day={day}
               fix={fix}
-              // 기록이 없는 날은 매장 카드를 숨기고 "+ 매장 추가하기"만 보여요.
-              onlyAdd={empty}
+              // 지난 날 중 기록이 없는 날만 매장 카드를 숨겨요. 오늘은 바로 적을 수 있어야 해요.
+              onlyAdd={empty && day !== today}
               stores={cards}
               saved={rows.map((row) => ({
                 store: row.store_name,
