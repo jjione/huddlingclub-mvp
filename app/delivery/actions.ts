@@ -495,20 +495,18 @@ export async function setSizePrice(
   return { ok: true };
 }
 
-// 지난 것 정리: 그날 한 매장 한 규격의 회수·할인 (D31). 둘 다 0이면 그 칸을 지워요.
-export async function saveAdjustment(
+// 회수·할인 한 건을 더해요 (D31). 같은 무게라도 할인 가격이 다르면 따로 적어요.
+export async function addAdjustment(
   day: string,
   store: string,
   grams: number,
-  discard: number,
-  discount: number,
+  kind: "회수" | "할인",
+  count: number,
   priceText: string,
 ): Promise<SaveResult> {
   const supabase = await signedIn();
   if (!supabase) return LOGGED_OUT;
   const name = typeof store === "string" ? cleanStoreName(store) : null;
-  const countOk = (value: number) =>
-    Number.isInteger(value) && value >= 0 && value <= MAX_PACK_COUNT;
   if (
     typeof day !== "string" ||
     readDay(day, todayInKorea()) !== day ||
@@ -516,27 +514,46 @@ export async function saveAdjustment(
     !Number.isInteger(grams) ||
     grams < 1 ||
     grams > MAX_PACK_GRAMS ||
-    !countOk(discard) ||
-    !countOk(discount) ||
+    (kind !== "회수" && kind !== "할인") ||
+    !Number.isInteger(count) ||
+    count < 1 ||
+    count > MAX_PACK_COUNT ||
     typeof priceText !== "string"
   ) {
     return CHECK;
   }
-  const price = parsePrice(priceText);
-  if (price === undefined) {
-    return { ok: false, message: "가격은 숫자로 적어 주세요. 예: 10000" };
+  const price = kind === "할인" ? parsePrice(priceText) : null;
+  if (price === undefined || (kind === "할인" && price === null)) {
+    return { ok: false, message: "할인가를 숫자로 적어 주세요. 예: 10000" };
   }
 
-  // DB의 권한 규칙 때문에 자기 기록에만 저장돼요. 둘 다 0이면 DB가 그 칸을 지워요.
-  const { error } = await supabase.rpc("set_adjustment", {
-    p_day: day,
-    p_store: name,
-    p_grams: grams,
-    p_discard: discard,
-    p_discount: discount,
-    p_price: discount === 0 ? null : price,
+  // DB의 권한 규칙 때문에 자기 기록에만 저장돼요.
+  const { error } = await supabase.from("delivery_adjustments").insert({
+    adjust_date: day,
+    store_name: name,
+    pack_grams: grams,
+    discard_count: kind === "회수" ? count : 0,
+    discount_count: kind === "할인" ? count : 0,
+    discount_price: price,
   });
   if (error) return SAVE_FAILED;
+  refresh();
+  return { ok: true };
+}
+
+// 잘못 적은 한 건을 지워요.
+export async function deleteAdjustment(id: string): Promise<SaveResult> {
+  const supabase = await signedIn();
+  if (!supabase) return LOGGED_OUT;
+  if (typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id)) return CHECK;
+
+  const { error } = await supabase
+    .from("delivery_adjustments")
+    .delete()
+    .eq("id", id);
+  if (error) {
+    return { ok: false, message: "지우지 못했어요. 다시 시도해 주세요." };
+  }
   refresh();
   return { ok: true };
 }

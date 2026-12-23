@@ -1,11 +1,17 @@
 "use client";
 
-import { useState } from "react";
-import { saveAdjustment } from "@/app/delivery/actions";
+import { useRef, useState, useTransition } from "react";
+import {
+  addAdjustment,
+  deleteAdjustment,
+  type SaveResult,
+} from "@/app/delivery/actions";
 import { Icon } from "@/app/icons";
-import { MAX_PACK_COUNT, packLabel } from "@/lib/delivery-setup";
+import { CARD_BUTTON, FIELD, PRIMARY, TEXT_BUTTON } from "@/app/ui";
+import { MAX_PACK_COUNT, packLabel, wonLabel } from "@/lib/delivery-setup";
 
 export type LeftoverValue = {
+  id: string;
   store: string;
   grams: number;
   discard: number;
@@ -13,15 +19,15 @@ export type LeftoverValue = {
   price: number | null;
 };
 
-type Value = { discard: number; discount: number; price: string };
+type Kind = "회수" | "할인";
 
-const priceText = (price: number | null) =>
-  price === null ? "" : price.toLocaleString("ko-KR");
-const SMALL =
-  "flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-line-strong bg-background text-lg disabled:opacity-40";
+const CHIP = "min-h-11 cursor-pointer rounded-lg border bg-background px-4";
+const chip = (on: boolean) =>
+  `${CHIP} ${on ? "border-primary font-semibold" : "border-line-strong"}`;
+const STEP =
+  "flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-line-strong text-xl disabled:opacity-40";
 
-// 지난 것 정리 (D31): 다음에 매장에 간 날, 회수한 팩과 할인 스티커를 붙인 팩을 적어요.
-// 평소에는 접혀 있고, 그날 적은 것이 있으면 펼쳐져 있어요.
+// 회수·할인 (D31): 카드에는 버튼 한 줄만 두고, 팝업에서 한 건씩 적어요.
 export function Leftover({
   day,
   store,
@@ -33,172 +39,238 @@ export function Leftover({
   sizes: number[];
   saved: LeftoverValue[];
 }) {
-  const [open, setOpen] = useState(saved.length > 0);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [kind, setKind] = useState<Kind>("회수");
+  const [grams, setGrams] = useState(sizes[0]);
+  const [count, setCount] = useState(1);
+  const [price, setPrice] = useState("");
+  const [message, setMessage] = useState("");
+  const [pending, startTransition] = useTransition();
+  // 할인가를 적고 "추가"를 안 누른 채 닫으려 한 적이 있는지
+  const [warned, setWarned] = useState(false);
+
+  const discarded = saved.reduce((sum, item) => sum + item.discard, 0);
+  const discounted = saved.reduce((sum, item) => sum + item.discount, 0);
+  const summary = [
+    discarded > 0 ? `회수 ${discarded}팩` : "",
+    discounted > 0 ? `할인 ${discounted}팩` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  function run(job: () => Promise<SaveResult>, done?: () => void) {
+    setMessage("");
+    startTransition(async () => {
+      try {
+        const result = await job();
+        if (result.ok) done?.();
+        else setMessage(result.message);
+      } catch {
+        // 인터넷이 끊긴 경우 등
+        setMessage("저장하지 못했어요. 다시 시도해 주세요.");
+      }
+    });
+  }
+
+  // 적던 할인가가 있으면 한 번은 알리고, 다시 누르면 버리고 닫아요.
+  function close() {
+    if (kind === "할인" && price !== "" && !warned) {
+      setWarned(true);
+      setMessage('"추가"를 눌러야 저장돼요.');
+      return;
+    }
+    setPrice("");
+    setCount(1);
+    setMessage("");
+    setWarned(false);
+    dialog.current?.close();
+  }
 
   return (
     <div className="border-t border-line">
       <button
         type="button"
-        aria-expanded={open}
-        aria-label={`${store} 지난 것 정리`}
-        className="-mb-2 flex min-h-11 w-full cursor-pointer items-center justify-between text-small text-sub"
-        onClick={() => setOpen(!open)}
+        aria-label={`${store} 회수·할인 ${summary}`}
+        className="-mb-2 flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 text-small text-sub"
+        onClick={() => {
+          setMessage("");
+          dialog.current?.showModal();
+          // ✕가 눌린 것처럼 보이지 않게 상자에 초점을 둬요.
+          dialog.current?.focus();
+        }}
       >
-        지난 것 정리
-        <Icon
-          name="down"
-          className={`size-5 transition-transform ${open ? "rotate-180" : ""}`}
-        />
+        회수·할인
+        <span className="flex items-center gap-1 text-foreground">
+          {summary}
+          <Icon name="right" className="size-5 text-sub" />
+        </span>
       </button>
-      {open && (
-        <div className="flex flex-col gap-3 pt-3">
-          {sizes.map((grams) => (
-            <LeftoverRow
-              key={grams}
-              day={day}
-              store={store}
-              grams={grams}
-              saved={saved.find((item) => item.grams === grams)}
-            />
-          ))}
+
+      <dialog
+        ref={dialog}
+        tabIndex={-1}
+        aria-label={`${store} 회수·할인`}
+        // Esc나 뒤로 가기도 같은 규칙으로 닫아요.
+        onCancel={(event) => {
+          event.preventDefault();
+          close();
+        }}
+        className="mx-auto mb-6 mt-auto max-h-[85dvh] w-[calc(100%-40px)] max-w-xl flex-col gap-3 overflow-y-auto rounded-xl bg-background p-4 text-foreground outline-none backdrop:bg-[rgb(0_17_20/0.4)] open:flex"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-bold">{store} · 회수·할인</h2>
+          <button
+            type="button"
+            aria-label="닫기"
+            className="-mr-2 -mt-2 flex size-11 shrink-0 cursor-pointer items-center justify-center"
+            onClick={close}
+          >
+            <Icon name="close" className="size-6" />
+          </button>
         </div>
-      )}
-    </div>
-  );
-}
 
-function LeftoverRow({
-  day,
-  store,
-  grams,
-  saved,
-}: {
-  day: string;
-  store: string;
-  grams: number;
-  saved?: LeftoverValue;
-}) {
-  const [value, setValue] = useState<Value>({
-    discard: saved?.discard ?? 0,
-    discount: saved?.discount ?? 0,
-    price: priceText(saved?.price ?? null),
-  });
-  const [message, setMessage] = useState("");
-  const label = `${store} ${packLabel(grams)}`;
+        <form
+          className="flex flex-col gap-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            run(
+              () => addAdjustment(day, store, grams, kind, count, price),
+              () => {
+                setCount(1);
+                setPrice("");
+                setWarned(false);
+              },
+            );
+          }}
+        >
+          <div className="flex gap-2" role="group" aria-label="종류">
+            {(["회수", "할인"] as const).map((item) => (
+              <button
+                key={item}
+                type="button"
+                aria-pressed={kind === item}
+                className={`${chip(kind === item)} flex-1`}
+                onClick={() => {
+                  setKind(item);
+                  setMessage("");
+                }}
+              >
+                {item}
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="팩">
+            {sizes.map((size) => (
+              <button
+                key={size}
+                type="button"
+                aria-pressed={grams === size}
+                className={chip(grams === size)}
+                onClick={() => setGrams(size)}
+              >
+                {packLabel(size)}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <span>팩 수</span>
+            <span className="flex items-center gap-2">
+              <button
+                type="button"
+                aria-label="팩 수 줄이기"
+                className={STEP}
+                disabled={count <= 1}
+                onClick={() => setCount(count - 1)}
+              >
+                −
+              </button>
+              <span className="w-12 text-center text-number font-extrabold">
+                {count}
+              </span>
+              <button
+                type="button"
+                aria-label="팩 수 늘리기"
+                className={STEP}
+                disabled={count >= MAX_PACK_COUNT}
+                onClick={() => setCount(count + 1)}
+              >
+                +
+              </button>
+            </span>
+          </div>
+          {kind === "할인" && (
+            <label className="flex items-center gap-2">
+              <span className="shrink-0">할인가</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                aria-label="할인가 (원)"
+                value={price}
+                onChange={(event) => {
+                  const digits = event.target.value
+                    .replace(/\D/g, "")
+                    .slice(0, 8);
+                  setPrice(digits && Number(digits).toLocaleString("ko-KR"));
+                  setWarned(false);
+                  setMessage("");
+                }}
+                className={`${FIELD} min-h-12 min-w-0 flex-1 text-right`}
+              />
+              <span>원</span>
+            </label>
+          )}
+          {message && (
+            <p role="alert" className="text-small text-error">
+              {message}
+            </p>
+          )}
+          <button
+            type="submit"
+            className={PRIMARY}
+            disabled={pending || (kind === "할인" && price === "")}
+          >
+            {pending ? "저장 중 · · ·🫐" : "추가"}
+          </button>
+        </form>
 
-  async function save(next: Value) {
-    const before = value;
-    setValue(next);
-    setMessage("");
-    try {
-      const result = await saveAdjustment(
-        day,
-        store,
-        grams,
-        next.discard,
-        next.discount,
-        next.price,
-      );
-      if (result.ok) return;
-      setMessage(result.message);
-    } catch {
-      setMessage("저장하지 못했어요. 다시 시도해 주세요.");
-    }
-    setValue(before);
-  }
-
-  return (
-    <div className="flex flex-col gap-1">
-      <p>{packLabel(grams)}</p>
-      <Counter
-        name="회수"
-        label={`${label} 회수`}
-        count={value.discard}
-        onChange={(discard) => save({ ...value, discard })}
-      />
-      <div className="flex items-center gap-2">
-        <Counter
-          name="할인"
-          label={`${label} 할인`}
-          count={value.discount}
-          onChange={(discount) => save({ ...value, discount })}
-        />
-        {value.discount > 0 && (
-          <label className="ml-auto flex min-w-0 items-center gap-1 text-small text-sub">
-            <input
-              type="text"
-              inputMode="numeric"
-              autoComplete="off"
-              aria-label={`${label} 할인 가격`}
-              placeholder="가격"
-              value={value.price}
-              onChange={(event) => {
-                const digits = event.target.value
-                  .replace(/\D/g, "")
-                  .slice(0, 8);
-                setValue({
-                  ...value,
-                  price: digits && Number(digits).toLocaleString("ko-KR"),
-                });
-              }}
-              onBlur={() => {
-                if (value.price !== priceText(saved?.price ?? null)) {
-                  save(value);
-                }
-              }}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") event.currentTarget.blur();
-              }}
-              className={`h-10 w-20 min-w-0 rounded-lg border bg-background px-1.5 text-right text-foreground ${value.price ? "border-line-strong" : "border-error"}`}
-            />
-            원
-          </label>
+        {saved.length > 0 && (
+          <div className="border-t border-line pt-3">
+            <h3 className="text-small text-sub">저장된 것</h3>
+            <ul aria-label="저장된 것">
+              {saved.map((item) => {
+                const name = item.discard > 0 ? "회수" : "할인";
+                const text = `${name} ${packLabel(item.grams)} ${item.discard || item.discount}팩${item.price === null ? "" : ` × ${wonLabel(item.price)}`}`;
+                return (
+                  <li
+                    key={item.id}
+                    className="flex min-h-11 items-center justify-between gap-2 border-b border-line"
+                  >
+                    <span>{text}</span>
+                    <button
+                      type="button"
+                      aria-label={`${text} 삭제`}
+                      className={CARD_BUTTON}
+                      disabled={pending}
+                      onClick={() => run(() => deleteAdjustment(item.id))}
+                    >
+                      삭제
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         )}
-      </div>
-      {message && (
-        <p role="alert" className="text-small text-error">
-          {message}
-        </p>
-      )}
-    </div>
-  );
-}
 
-function Counter({
-  name,
-  label,
-  count,
-  onChange,
-}: {
-  name: string;
-  label: string;
-  count: number;
-  onChange: (next: number) => void;
-}) {
-  return (
-    <div className="flex items-center gap-2">
-      <span className="text-small text-sub">{name}</span>
-      <button
-        type="button"
-        aria-label={`${label} 줄이기`}
-        className={SMALL}
-        disabled={count === 0}
-        onClick={() => onChange(count - 1)}
-      >
-        −
-      </button>
-      <span aria-label={`${label} 팩 수`} className="w-7 text-center font-bold">
-        {count}
-      </span>
-      <button
-        type="button"
-        aria-label={`${label} 늘리기`}
-        className={SMALL}
-        disabled={count >= MAX_PACK_COUNT}
-        onClick={() => onChange(count + 1)}
-      >
-        +
-      </button>
+        <button
+          type="button"
+          className={`${TEXT_BUTTON} self-center`}
+          onClick={close}
+        >
+          완료
+        </button>
+      </dialog>
     </div>
   );
 }

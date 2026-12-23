@@ -235,16 +235,34 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
         : 0;
     return { ...row, lost, off, soldDate: original?.date ?? row.adjust_date };
   });
+  const discardPacks = leftovers.reduce(
+    (sum, row) => sum + row.discard_count,
+    0,
+  );
   const discardGrams = leftovers.reduce(
     (sum, row) => sum + row.pack_grams * row.discard_count,
     0,
   );
   const lostSales = leftovers.reduce((sum, row) => sum + row.lost + row.off, 0);
   // 회수한 것은 팔린 양이 아니에요.
-  const deliveryGrams = Math.max(
+  // 매장별로 가져다 놓은 양에서 회수를 빼요. 가져다 놓은 것이 이 기간 밖이면
+  // 마이너스가 되므로 0에서 멈추고, 합계는 매장별 값을 더해 서로 맞춰요.
+  const netGrams = new Map<string, number>();
+  for (const row of deliveries) {
+    netGrams.set(
+      row.store_name,
+      (netGrams.get(row.store_name) ?? 0) + row.pack_grams * row.pack_count,
+    );
+  }
+  for (const row of leftovers) {
+    netGrams.set(
+      row.store_name,
+      (netGrams.get(row.store_name) ?? 0) - row.pack_grams * row.discard_count,
+    );
+  }
+  const deliveryGrams = [...netGrams.values()].reduce(
+    (sum, grams) => sum + Math.max(0, grams),
     0,
-    deliveries.reduce((sum, row) => sum + row.pack_grams * row.pack_count, 0) -
-      discardGrams,
   );
   const unpricedDiscounts = leftovers.filter(
     (row) => row.discount_count > 0 && row.discount_price === null,
@@ -421,17 +439,31 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
   const deliveryLines: Line[] = [
     ...storeList.map(([name, store]) => ({
       name,
-      value: kgLabel(store.grams - (cuts.get(name)?.discardGrams ?? 0)),
+      value: kgLabel(Math.max(0, netGrams.get(name) ?? store.grams)),
       details: [],
     })),
   ];
+  // 회수는 "300g 2팩"처럼 팩 수로 보여 줘요.
   const discardLines: Line[] = storeList
     .filter(([name]) => (cuts.get(name)?.discard ?? 0) > 0)
-    .map(([name]) => ({
-      name,
-      value: kgLabel(cuts.get(name)!.discardGrams),
-      details: [`${cuts.get(name)!.discard}팩`],
-    }));
+    .map(([name]) => {
+      const packs = new Map<number, number>();
+      for (const row of leftovers) {
+        if (row.store_name !== name || row.discard_count === 0) continue;
+        packs.set(
+          row.pack_grams,
+          (packs.get(row.pack_grams) ?? 0) + row.discard_count,
+        );
+      }
+      return {
+        name,
+        value: [...packs]
+          .sort(([a], [b]) => a - b)
+          .map(([grams, count]) => `${grams}g ${count}팩`)
+          .join(" · "),
+        details: [],
+      };
+    });
   const deliverySalesLines: Line[] = [
     ...storeList
       .filter(([name, store]) => store.packs.size > 0 || cuts.has(name))
@@ -593,7 +625,7 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
           <Row
             strong
             name="회수"
-            value={kgLabel(discardGrams)}
+            value={`${discardPacks}팩`}
             lines={discardLines}
           />
         </ul>

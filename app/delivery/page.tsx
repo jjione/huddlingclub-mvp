@@ -118,9 +118,10 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
       supabase
         .from("delivery_adjustments")
         .select(
-          "store_name, pack_grams, discard_count, discount_count, discount_price",
+          "id, store_name, pack_grams, discard_count, discount_count, discount_price",
         )
-        .eq("adjust_date", day),
+        .eq("adjust_date", day)
+        .order("created_at"),
     ]);
   const { data, error: harvestError } = harvest;
   const error =
@@ -273,6 +274,7 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
                 adjusted.error
                   ? null
                   : (adjusted.data ?? []).map((row) => ({
+                      id: row.id,
                       store: row.store_name,
                       grams: row.pack_grams,
                       discard: row.discard_count,
