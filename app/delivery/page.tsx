@@ -231,11 +231,11 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
             (olderOther ? (
               <NextDay
                 href={`/delivery?date=${olderOther}&other=1`}
-                label="이전 기타 적은 날"
+                label="지난 기타 보기"
               />
             ) : (
               <p role="status" className="py-2 text-center text-sub">
-                기타를 적은 날을 모두 봤어요.
+                기타를 모두 봤어요.
               </p>
             ))}
         </>

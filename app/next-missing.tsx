@@ -1,16 +1,23 @@
 import Link from "next/link";
 import { Icon } from "@/app/icons";
 
-// 다음 날로 가는 넓은 버튼
+// 다음 날로 가는 버튼. 탭 바 바로 위에 떠 있어요.
 export function NextDay({ href, label }: { href: string; label: string }) {
   return (
-    <Link
-      href={href}
-      className="flex min-h-12 items-center justify-center gap-1 rounded-lg border border-line-strong font-semibold"
-    >
-      {label}
-      <Icon name="right" className="size-5" />
-    </Link>
+    <>
+      {/* 끝까지 내렸을 때 마지막 내용이 버튼에 가리지 않게 비워 둬요. */}
+      <div aria-hidden="true" className="h-14 shrink-0" />
+      {/* 알림 글(z-10)이 뜨면 그 아래로 가요. */}
+      <div className="pointer-events-none fixed inset-x-0 bottom-16 z-[9] flex justify-center px-5">
+        <Link
+          href={href}
+          className="pointer-events-auto flex min-h-12 items-center gap-1 rounded-lg border border-line-strong bg-background pr-4 pl-5 font-semibold shadow-lg"
+        >
+          {label}
+          <Icon name="right" className="size-5" />
+        </Link>
+      </div>
+    </>
   );
 }
 
@@ -30,5 +37,5 @@ export function NextMissing({
       </p>
     );
   }
-  return <NextDay href={href} label="다음 안 적은 날" />;
+  return <NextDay href={href} label={`다음 빈 ${what}`} />;
 }
