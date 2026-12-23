@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { getPastOrders } from "@/app/actions";
 import { Icon } from "@/app/icons";
 import { ReloadIcon } from "@/app/reload-icon";
@@ -52,6 +52,7 @@ export function PastOrders({
   const [list, setList] = useState<PastOrder[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [query, setQuery] = useState("");
+  const input = useRef<HTMLInputElement>(null);
 
   async function load() {
     setFailed(false);
@@ -73,6 +74,7 @@ export function PastOrders({
     <div className="flex flex-col gap-2">
       <div className="flex min-h-12 items-center gap-2 rounded-lg border border-line-strong px-3 focus-within:border-foreground">
         <input
+          ref={input}
           type="search"
           value={query}
           // 새로 찾기 시작할 때마다 불러와서, 고치거나 삭제한 기록이 남지 않게 해요.
@@ -83,8 +85,22 @@ export function PastOrders({
           aria-label="지난 주문 검색"
           placeholder="이름, 주소, 연락처 검색"
           autoComplete="off"
-          className="min-w-0 flex-1 bg-transparent py-3 outline-none placeholder:text-sub"
+          // 브라우저의 파란 X는 숨기고, 아래에 같은 모양의 X를 둬요.
+          className="min-w-0 flex-1 bg-transparent py-3 outline-none placeholder:text-sub [&::-webkit-search-cancel-button]:appearance-none"
         />
+        {query && (
+          <button
+            type="button"
+            aria-label="검색어 지우기"
+            onClick={() => {
+              setQuery("");
+              input.current?.focus();
+            }}
+            className="-mr-2 flex size-11 shrink-0 cursor-pointer items-center justify-center"
+          >
+            <Icon name="close" className="size-5" />
+          </button>
+        )}
         <Icon name="search" className="size-5" />
       </div>
 
