@@ -20,15 +20,12 @@ export function PeriodPicker({
   last,
   today,
   text,
-  keep,
 }: {
   first: string;
   last: string;
   today: string;
   // 예: "2026년 12월 16일 ~ 12월 22일"
   text: string;
-  // 다이어리 달·날짜 (기간을 바꿔도 그대로 두려고 주소에 붙여요)
-  keep: string;
 }) {
   const router = useRouter();
   const ref = useRef<HTMLDialogElement>(null);
@@ -46,7 +43,7 @@ export function PeriodPicker({
     if (from < "2000-01-01" || to < "2000-01-01") return;
     const [start, end] = from <= to ? [from, to] : [to, from];
     ref.current?.close();
-    router.push(`/stats?${keep}range=custom&from=${start}&to=${end}`);
+    router.push(`/stats?range=custom&from=${start}&to=${end}`);
   }
 
   return (

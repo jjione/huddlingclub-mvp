@@ -34,7 +34,7 @@ function byDay(orders: OrderRow[], deliveries: DeliveryRow[]) {
   return days;
 }
 
-// 다이어리 (통계 맨 위): 한 달 달력에 기록이 있는 날을 점으로 보여 주고,
+// 다이어리 (통계의 달력 화면): 한 달 달력에 기록이 있는 날을 점으로 보여 주고,
 // 날짜를 누르면 그날의 택배·납품으로 갈 수 있어요.
 export function Diary({
   month,
@@ -42,15 +42,12 @@ export function Diary({
   today,
   orders,
   deliveries,
-  rest,
 }: {
   month: string;
   day: string | null;
   today: string;
   orders: OrderRow[];
   deliveries: DeliveryRow[];
-  // 기간 요약의 주소 값 (달을 넘겨도 그대로 두려고 붙여요)
-  rest: string;
 }) {
   const { first, until, label } = monthOf(`${month}-01`);
   const days = byDay(orders, deliveries);
@@ -68,7 +65,7 @@ export function Diary({
   );
 
   const link = (target: string, pickDay?: string) =>
-    `/stats?month=${target}${pickDay ? `&day=${pickDay}` : ""}${rest}`;
+    `/stats/calendar?month=${target}${pickDay ? `&day=${pickDay}` : ""}`;
 
   const picked = day ? days.get(day) : undefined;
   const pickedWeights = picked ? sumWeights(picked.weights) : null;

@@ -5,13 +5,13 @@ import { Suspense } from "react";
 import { LoadFailed } from "@/app/history/states";
 import { Icon } from "@/app/icons";
 import { LargeToggle } from "@/app/large-toggle";
-import { Diary } from "@/app/stats/diary";
 import { PeriodPicker } from "@/app/stats/period-picker";
 import { TabBar } from "@/app/tab-bar";
-import { dayInKorea, monthOf, shiftDay, todayInKorea } from "@/lib/days";
+import { dayInKorea, shiftDay, todayInKorea } from "@/lib/days";
 import { wonLabel } from "@/lib/delivery-setup";
 import { readAll } from "@/lib/read-all";
-import { freeShippingCount, SHIPPING_PER_ORDER } from "@/lib/sale-price";
+import { BASE_FEE_PERCENT, rateOn, type Rate } from "@/lib/rates";
+import { freeShippingDays, SHIPPING_PER_ORDER } from "@/lib/sale-price";
 import { createClient } from "@/lib/supabase/server";
 import { kgLabel, sumWeights } from "@/lib/totals";
 
@@ -19,8 +19,6 @@ type SearchParams = Promise<{
   range?: string | string[];
   from?: string | string[];
   to?: string | string[];
-  month?: string | string[];
-  day?: string | string[];
 }>;
 
 // 펼친 설명의 한 줄. 객체면 가운데의 건수를 눌러서 고치러 갈 수 있어요.
@@ -85,7 +83,16 @@ export default function StatsPage({
         <h1 className="flex min-h-11 items-center text-title font-bold">
           통계
         </h1>
-        <LargeToggle />
+        <span className="flex items-center gap-3">
+          <Link
+            href="/stats/calendar"
+            className="flex min-h-11 items-center text-small text-sub"
+          >
+            달력 보기
+            <Icon name="right" className="size-5" />
+          </Link>
+          <LargeToggle />
+        </span>
       </header>
       <Suspense
         fallback={
@@ -118,95 +125,55 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
   // 끝날 다음 날 0시까지 (끝은 포함하지 않는 날짜)
   const until = shiftDay(last, 1);
 
-  // 다이어리 달과 고른 날. 이상한 값이면 이번 달·오늘로 보여 줘요.
-  const thisMonth = today.slice(0, 7);
-  const month =
-    typeof query.month === "string" &&
-    /^\d{4}-(0[1-9]|1[0-2])$/.test(query.month) &&
-    query.month <= thisMonth
-      ? query.month
-      : thisMonth;
-  const day =
-    isDay(query.day) && query.day.startsWith(month) && query.day <= today
-      ? query.day
-      : month === thisMonth
-        ? today
-        : null;
-  const diaryMonth = monthOf(`${month}-01`);
-  const rest = `&range=${range}&from=${first}&to=${last}`;
-
   // DB의 권한 규칙 때문에 로그인한 사람의 기록만 돌아와요.
-  const [orders, deliveries, others, monthOrders, monthDeliveries] =
-    await Promise.all([
-      readAll<{
-        sent_at: string;
-        weight: string | null;
-        sale_amount: number | null;
-        sender_name: string | null;
-        phone: string | null;
-      }>((from, to) =>
-        supabase
-          .from("sent_orders")
-          .select("sent_at, weight, sale_amount, sender_name, phone")
-          .gte("sent_at", `${first}T00:00:00+09:00`)
-          .lt("sent_at", `${until}T00:00:00+09:00`)
-          .order("id")
-          .range(from, to),
-      ),
-      readAll<{
-        delivery_date: string;
-        pack_grams: number;
-        pack_count: number;
-        pack_price: number | null;
-      }>((from, to) =>
-        supabase
-          .from("deliveries")
-          .select("delivery_date, pack_grams, pack_count, pack_price")
-          .gte("delivery_date", first)
-          .lt("delivery_date", until)
-          .order("id")
-          .range(from, to),
-      ),
-      readAll<{ grams: number; amount_date: string }>((from, to) =>
-        supabase
-          .from("other_amounts")
-          .select("grams, amount_date")
-          .gte("amount_date", first)
-          .lt("amount_date", until)
-          .order("id")
-          .range(from, to),
-      ),
-      // 다이어리: 고른 달의 보낸 시각·무게와 납품
-      readAll<{ sent_at: string; weight: string | null }>((from, to) =>
-        supabase
-          .from("sent_orders")
-          .select("sent_at, weight")
-          .gte("sent_at", `${diaryMonth.first}T00:00:00+09:00`)
-          .lt("sent_at", `${diaryMonth.until}T00:00:00+09:00`)
-          .order("id")
-          .range(from, to),
-      ),
-      readAll<{
-        delivery_date: string;
-        pack_grams: number;
-        pack_count: number;
-      }>((from, to) =>
-        supabase
-          .from("deliveries")
-          .select("delivery_date, pack_grams, pack_count")
-          .gte("delivery_date", diaryMonth.first)
-          .lt("delivery_date", diaryMonth.until)
-          .order("id")
-          .range(from, to),
-      ),
-    ]);
+  const [orders, deliveries, others] = await Promise.all([
+    readAll<{
+      sent_at: string;
+      weight: string | null;
+      sale_amount: number | null;
+      sender_name: string | null;
+      phone: string | null;
+    }>((from, to) =>
+      supabase
+        .from("sent_orders")
+        .select("sent_at, weight, sale_amount, sender_name, phone")
+        .gte("sent_at", `${first}T00:00:00+09:00`)
+        .lt("sent_at", `${until}T00:00:00+09:00`)
+        .order("id")
+        .range(from, to),
+    ),
+    readAll<{
+      delivery_date: string;
+      pack_grams: number;
+      pack_count: number;
+      pack_price: number | null;
+    }>((from, to) =>
+      supabase
+        .from("deliveries")
+        .select("delivery_date, pack_grams, pack_count, pack_price")
+        .gte("delivery_date", first)
+        .lt("delivery_date", until)
+        .order("id")
+        .range(from, to),
+    ),
+    readAll<{ grams: number; amount_date: string }>((from, to) =>
+      supabase
+        .from("other_amounts")
+        .select("grams, amount_date")
+        .gte("amount_date", first)
+        .lt("amount_date", until)
+        .order("id")
+        .range(from, to),
+    ),
+  ]);
 
-  // 수수료율(%). 설정에서 고칠 수 있고, 없으면 12예요. 자기 것만 돌아와요.
-  const { data: settings } = await supabase
-    .from("farm_settings")
-    .select("fee_percent")
-    .maybeSingle();
-  const feePercent = Number(settings?.fee_percent ?? 12);
+  // 수수료율(%)과 택배비(원)는 날짜마다 다를 수 있어요. 설정에서 정하고, 자기 것만 돌아와요.
+  const [{ data: settings }, { data: changes }] = await Promise.all([
+    supabase.from("farm_settings").select("fee_percent").maybeSingle(),
+    supabase.from("farm_rates").select("kind, start_date, value"),
+  ]);
+  const rates = (changes ?? []) as Rate[];
+  const baseFee = Number(settings?.fee_percent ?? BASE_FEE_PERCENT);
 
   const picker = (
     <PeriodPicker
@@ -214,23 +181,8 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
       last={last}
       today={today}
       text={rangeText(first, last)}
-      keep={`month=${month}${day ? `&day=${day}` : ""}&`}
     />
   );
-  const diary =
-    monthOrders && monthDeliveries ? (
-      <Diary
-        month={month}
-        day={day}
-        today={today}
-        orders={monthOrders}
-        deliveries={monthDeliveries}
-        rest={rest}
-      />
-    ) : (
-      <p className="text-small text-sub">다이어리를 불러오지 못했어요.</p>
-    );
-
   if (!orders || !deliveries || !others) {
     return (
       <>
@@ -268,8 +220,9 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
     (row) => row.sale_amount === null,
   ).length;
   const sales = deliverySales + parcelSales;
-  // 배송비: 무료배송(같은 사람 2kg 이상)한 건만 건당 4,000원이 농장 비용이에요.
-  const freeShipped = freeShippingCount(
+  // 택배비: 무료배송(같은 사람 2kg 이상)한 건만, 보낸 날의 택배비가 농장 비용이에요.
+  const shippingByPrice = new Map<number, number>();
+  for (const day of freeShippingDays(
     orders.map((row) => ({
       day: dayInKorea(row.sent_at),
       sender: row.sender_name,
@@ -277,10 +230,28 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
       weight: row.weight,
       amount: row.sale_amount,
     })),
+  )) {
+    const price = rateOn(rates, "shipping", day, SHIPPING_PER_ORDER);
+    shippingByPrice.set(price, (shippingByPrice.get(price) ?? 0) + 1);
+  }
+  const shipping = [...shippingByPrice].reduce(
+    (sum, [price, count]) => sum + price * count,
+    0,
   );
-  const shipping = freeShipped * SHIPPING_PER_ORDER;
-  // 수수료는 매장 납품 금액에서만 떼요. 택배는 직접 파는 것이라 없어요.
-  const fee = Math.round((deliverySales * feePercent) / 100);
+  // 수수료는 매장 납품 금액에서만, 납품한 날의 수수료율로 떼요. 택배는 직접 팔아서 없어요.
+  const salesByPercent = new Map<number, number>();
+  for (const row of deliveries) {
+    const amount = (row.pack_price ?? 0) * row.pack_count;
+    if (amount === 0) continue;
+    const percent = rateOn(rates, "fee", row.delivery_date, baseFee);
+    salesByPercent.set(percent, (salesByPercent.get(percent) ?? 0) + amount);
+  }
+  const fee = Math.round(
+    [...salesByPercent].reduce(
+      (sum, [percent, amount]) => sum + (amount * percent) / 100,
+      0,
+    ),
+  );
   const profit = sales - fee - shipping;
 
   if (total === 0 && sales === 0) {
@@ -290,7 +261,6 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
         <p className="rounded-xl border border-line-strong px-4 py-6 text-center text-sub">
           이 기간에는 택배와 로컬 매장 기록이 없어요.
         </p>
-        {diary}
       </>
     );
   }
@@ -387,12 +357,12 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
   return (
     <>
       {picker}
-      {/* 순수익은 맨 위에: 이 화면에서 가장 알고 싶은 숫자예요. */}
+      {/* 이 금액은 맨 위에: 이 화면에서 가장 알고 싶은 숫자예요. */}
       <section
-        aria-label="순수익"
+        aria-label="수수료·택배비 뺀 금액"
         className="flex flex-col gap-1 rounded-xl bg-surface px-4 py-4"
       >
-        <p className="text-small text-sub">순수익</p>
+        <p className="text-small text-sub">수수료·택배비 뺀 금액</p>
         {sales > 0 ? (
           <>
             <p>
@@ -404,13 +374,11 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
           </>
         ) : (
           <p className="text-sub">
-            금액을 적으면 여기에 순수익이 보여요. 택배는 보낼 때 1kg 가격을
-            적고, 로컬 매장은 팩 가격을 적어요.
+            금액을 적으면 여기에 보여요. 택배는 보낼 때 1kg 가격을 적고, 로컬
+            매장은 팩 가격을 적어요.
           </p>
         )}
       </section>
-
-      {diary}
 
       {showMoney && (
         <>
@@ -444,15 +412,24 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
           <GroupTitle name="비용" value={`−${wonLabel(fee + shipping)}`} />
           <ul aria-label="비용" className="flex flex-col pl-3">
             <Row
-              name={`수수료 ${feePercent}%`}
+              // 기간 안에 수수료율이 하나면 이름에 붙여요.
+              name={
+                salesByPercent.size === 1
+                  ? `수수료 ${[...salesByPercent.keys()][0]}%`
+                  : "수수료"
+              }
               value={`−${wonLabel(fee)}`}
-              lines={[`${wonLabel(deliverySales)} × ${feePercent}%`]}
+              lines={[...salesByPercent].map(
+                ([percent, amount]) => `${wonLabel(amount)} × ${percent}%`,
+              )}
             />
             {shipping > 0 && (
               <Row
-                name="배송비"
+                name="택배비"
                 value={`−${wonLabel(shipping)}`}
-                lines={[`${freeShipped}건 × ${wonLabel(SHIPPING_PER_ORDER)}`]}
+                lines={[...shippingByPrice].map(
+                  ([price, count]) => `${count}건 × ${wonLabel(price)}`,
+                )}
               />
             )}
           </ul>

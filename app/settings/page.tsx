@@ -3,8 +3,16 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { LargeToggle } from "@/app/large-toggle";
 import { LogoutButton } from "@/app/logout-button";
-import { FeeRate } from "@/app/settings/fee-rate";
+import { NumberSetting } from "@/app/settings/number-setting";
 import { TabBar } from "@/app/tab-bar";
+import { todayInKorea } from "@/lib/days";
+import {
+  BASE_FEE_PERCENT,
+  rateOn,
+  type Rate,
+  type RateKind,
+} from "@/lib/rates";
+import { SHIPPING_PER_ORDER } from "@/lib/sale-price";
 import { createClient } from "@/lib/supabase/server";
 
 export default function SettingsPage() {
@@ -21,12 +29,14 @@ export default function SettingsPage() {
 
 const ROW = "flex min-h-14 items-center justify-between border-t border-line";
 
+type Setting = Omit<Parameters<typeof NumberSetting>[0], "kind" | "today">;
+
 function Rows({
   logout = false,
-  feePercent = null,
+  rates = null,
 }: {
   logout?: boolean;
-  feePercent?: number | null;
+  rates?: { fee: Setting; shipping: Setting; today: string } | null;
 }) {
   return (
     <div>
@@ -34,11 +44,12 @@ function Rows({
         <span>큰글</span>
         <LargeToggle />
       </div>
-      {feePercent !== null && (
-        <div className={ROW}>
-          <FeeRate percent={feePercent} />
-        </div>
-      )}
+      {rates &&
+        (["fee", "shipping"] as const).map((kind) => (
+          <div key={kind} className={ROW}>
+            <NumberSetting kind={kind} today={rates.today} {...rates[kind]} />
+          </div>
+        ))}
       <div className={ROW}>
         {logout && (
           <LogoutButton className="flex min-h-11 cursor-pointer items-center" />
@@ -55,11 +66,32 @@ async function SettingsRows() {
   const { data } = await supabase.auth.getClaims();
   if (!data?.claims) redirect("/login");
 
-  // 수수료율은 DB의 권한 규칙 때문에 자기 것만 돌아와요. 없으면 12예요.
-  const { data: settings } = await supabase
-    .from("farm_settings")
-    .select("fee_percent")
-    .maybeSingle();
+  // 설정은 DB의 권한 규칙 때문에 자기 것만 돌아와요.
+  const [{ data: settings }, { data: changes }] = await Promise.all([
+    supabase.from("farm_settings").select("fee_percent").maybeSingle(),
+    supabase
+      .from("farm_rates")
+      .select("kind, start_date, value")
+      .order("start_date"),
+  ]);
+  const list = (changes ?? []) as Rate[];
+  const today = todayInKorea();
+  const setting = (kind: RateKind, base: number) => ({
+    base,
+    value: rateOn(list, kind, today, base),
+    changes: list
+      .filter((rate) => rate.kind === kind)
+      .map((rate) => ({ start: rate.start_date, value: Number(rate.value) })),
+  });
 
-  return <Rows logout feePercent={Number(settings?.fee_percent ?? 12)} />;
+  return (
+    <Rows
+      logout
+      rates={{
+        today,
+        fee: setting("fee", Number(settings?.fee_percent ?? BASE_FEE_PERCENT)),
+        shipping: setting("shipping", SHIPPING_PER_ORDER),
+      }}
+    />
+  );
 }

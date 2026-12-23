@@ -175,9 +175,6 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <>
-      <Suspense key={day.slice(0, 7)} fallback={<TotalsLoading />}>
-        <MonthSummary day={day} />
-      </Suspense>
       <DayNav base="/delivery" day={day} today={today} />
       {error ? (
         <LoadFailed
@@ -226,6 +223,10 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
               }))}
             />
           )}
+          {/* 달 합계는 가끔 보는 것이라, 적는 칸들 아래에 둬요. */}
+          <Suspense key={day.slice(0, 7)} fallback={<TotalsLoading />}>
+            <MonthSummary day={day} />
+          </Suspense>
           {done && <NextMissing href={next} what="가격" />}
           {fromOther &&
             (olderOther ? (

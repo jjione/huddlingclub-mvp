@@ -335,13 +335,36 @@ export function orderKey({ phone, address, weight }: Order) {
 
 // 목록 전체를 판정해요. 같은 주문(전화·주소·무게)은 뒤의 것을 빼고 알려요 (D11).
 // 애매한 주문은 "이대로 넣기"를 눌러야 들어가요 (D7).
-// 카드 위에 보여 줄 한 줄. 문제가 하나면 그대로, 둘 이상이면 짧게 합쳐요.
+// 문제 글이 무엇에 관한 것인지
+const TOPICS: [RegExp, string][] = [
+  [/^이름/, "이름"],
+  [/^전화번호/, "전화번호"],
+  [/^주소가|^주소를/, "주소"],
+  [/^무게/, "무게"],
+  [/^우편번호/, "우편번호"],
+  [/^보내는 사람/, "보내는 사람"],
+  [/“호”/, "동·호수"],
+  [/같은 주문|보낸 주문/, "중복"],
+  [/^알 수 없는/, "모르는 글"],
+];
+
+// 카드 위에 보여 줄 한 줄. 문제가 하나면 그대로, 둘 이상이면 볼 항목을 모아 적어요.
 export function problemNote(problems: string[]) {
-  return problems.length > 1
-    ? "주문을 다시 확인해 주세요."
-    : (problems[0] ?? "");
+  if (problems.length <= 1) return problems[0] ?? "";
+  const topics = TOPICS.filter(([pattern]) =>
+    problems.some((problem) => pattern.test(problem)),
+  ).map(([, name]) => name);
+  if (topics.length === 0) return "주문을 다시 확인해 주세요.";
+  // 마지막 낱말에 받침이 있으면 "을", 없으면 "를"
+  const last = topics[topics.length - 1].charCodeAt(
+    topics[topics.length - 1].length - 1,
+  );
+  const particle = (last - 0xac00) % 28 === 0 ? "를" : "을";
+  return `${topics.join("·")}${particle} 확인해 주세요.`;
 }
 
+// 목록 전체를 판정해요. 같은 주문(전화·주소·무게)은 뒤의 것을 빼고 알려요 (D11).
+// 애매한 주문은 "이대로 넣기"를 눌러야 들어가요 (D7).
 export function judgeOrders(entries: Entry[]): Judged[] {
   const seen = new Map<string, number>();
   let count = 0;
