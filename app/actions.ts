@@ -1,15 +1,9 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { orderKey } from "@/lib/parse-orders";
 import { readAll } from "@/lib/read-all";
 import type { SentOrder } from "@/lib/send";
-import {
-  KEY_DAYS,
-  ORIGINAL_DAYS,
-  type PastOrder,
-  type SentHistory,
-} from "@/lib/sent-history";
+import type { PastOrder } from "@/lib/sent-history";
 import { createClient } from "@/lib/supabase/server";
 
 export type LoginState = { error: string };
@@ -21,7 +15,8 @@ export async function login(
   // 번호만 받아요. 농장주 계정의 이메일은 서버 설정(FARM_LOGIN_EMAIL)에만 있고,
   // 코드나 화면에는 나오지 않아요.
   const password = String(formData.get("password") ?? "").trim();
-  if (!/^\d{6}$/.test(password)) return { error: "숫자 6자리를 입력해 주세요." };
+  if (!/^\d{6}$/.test(password))
+    return { error: "숫자 6자리를 입력해 주세요." };
 
   const email = process.env.FARM_LOGIN_EMAIL;
   if (!email) {
@@ -72,7 +67,8 @@ function isSentOrder(order: SentOrder) {
     amountOk &&
     UUID.test(order?.id) &&
     SENT_FIELDS.every(
-      (field) => typeof order[field] === "string" && order[field].length <= 5000,
+      (field) =>
+        typeof order[field] === "string" && order[field].length <= 5000,
     )
   );
 }
@@ -105,60 +101,6 @@ export async function saveSentOrders(
     p_orders: orders,
   });
   return { ok: !error };
-}
-
-// 중복을 확인할 지난 기록 (D11). 자기 기록만 돌아와요.
-// 붙여넣은 글은 서버로 받지 않고, 비교는 화면에서 해요.
-export async function getSentHistory(): Promise<SentHistory | null> {
-  const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getClaims();
-  if (!auth?.claims) return null;
-
-  const since = (days: number) =>
-    new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
-
-  const [orders, originals] = await Promise.all([
-    readAll<{
-      phone: string | null;
-      address: string | null;
-      weight: string | null;
-      sent_at: string;
-    }>((from, to) =>
-      supabase
-        .from("sent_orders")
-        .select("phone, address, weight, sent_at")
-        .gte("sent_at", since(KEY_DAYS))
-        .order("id")
-        .range(from, to),
-    ),
-    readAll<{ original_text: string; created_at: string }>((from, to) =>
-      supabase
-        .from("order_originals")
-        .select("original_text, created_at")
-        .gte("created_at", since(ORIGINAL_DAYS))
-        .order("order_id")
-        .range(from, to),
-    ),
-  ]);
-  if (!orders || !originals) return null;
-
-  return {
-    keys: orders.flatMap((row) => {
-      const key = orderKey({
-        name: "",
-        postcode: "",
-        sender: "",
-        phone: row.phone ?? "",
-        address: row.address ?? "",
-        weight: row.weight ?? "",
-      });
-      return key ? [{ key, sentAt: row.sent_at }] : [];
-    }),
-    originals: originals.map((row) => ({
-      text: row.original_text,
-      sentAt: row.created_at,
-    })),
-  };
 }
 
 // "지난 주문에서 찾기"에 보여 줄 목록 (D16). 자기 기록만 돌아와요.

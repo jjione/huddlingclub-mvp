@@ -6,7 +6,7 @@ import { CARD_BUTTON, FIELD, PRIMARY, TEXT_BUTTON } from "@/app/ui";
 import { gramsToKgText } from "@/lib/harvest";
 import { kgLabel } from "@/lib/totals";
 
-// 그날 수확량 한 칸 (D20). 적으면 "12.5kg"로 보이고, 수정으로 다시 적어요. 적지 않은 날은 0kg으로 보여요.
+// 그날 수확량 한 칸 (D20). 적으면 "12.5kg"로 보이고, 수정으로 다시 적어요. 적지 않은 날은 "—"로 보여요.
 export function HarvestBox({
   day,
   grams,
@@ -36,16 +36,18 @@ export function HarvestBox({
     });
   }
 
-  // 수정하는 중이 아니면 값(안 적었으면 0kg)과 "수정" 버튼만 보여 줘요.
+  // 수정하는 중이 아니면 값과 "수정" 버튼만 보여 줘요. 안 적었으면 "—"와 "적기"예요.
   if (!editing) {
     return (
       <div className="flex items-center justify-between">
-        <strong className="text-number font-extrabold">
-          {kgLabel(grams ?? 0)}
+        <strong
+          className={`text-number ${grams === null ? "font-extralight" : "font-extrabold"}`}
+        >
+          {grams === null ? "—" : kgLabel(grams)}
         </strong>
         <button
           type="button"
-          aria-label="수확량 수정"
+          aria-label={grams === null ? "수확량 적기" : "수확량 수정"}
           className={CARD_BUTTON}
           onClick={() => {
             setText(grams === null ? "" : gramsToKgText(grams));
@@ -53,7 +55,7 @@ export function HarvestBox({
             setEditing(true);
           }}
         >
-          수정
+          {grams === null ? "적기" : "수정"}
         </button>
       </div>
     );

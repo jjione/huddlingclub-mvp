@@ -9,11 +9,15 @@ export type Order = {
   address: string;
   weight: string;
   sender: string;
+  // "부재시 문앞에 놔주세요" 같은 배송 요청. 전달 문자에만 넣고 기록에는 저장하지 않아요.
+  memo?: string;
 };
 
 export type Analysis = {
   // 글에 없거나 하나로 고를 수 없는 칸은 빈 글자예요.
   order: Order;
+  // 글에서 찾은 이름 모두 (둘 이상이면 order.name은 비어 있어요)
+  names: string[];
   // 비어 있으면 정상, 하나라도 있으면 애매한 주문이에요.
   problems: string[];
   // true면 정리해서 보여 줄 때 빠지는 내용이 있어서, 글을 그대로 둬야 해요.
@@ -29,9 +33,13 @@ const BAD_PHONE = /(?<![\d-])0\d{1,2}[-. ]?\d{3,5}[-. ]?\d{3,5}(?![\d-])/g;
 
 // "2kg", "2키로", "1.5킬로", "2kg 2박스"처럼 적힌 그대로 가져와요.
 const WEIGHT =
-  /(?<![\d.])\d+(?:\.\d+)?\s*(?:kg|㎏|키로|킬로)(?:\s*씩)?(?:\s*[x×*]?\s*\d+\s*(?:박스|상자|개|통))?/gi;
+  /(?<![\d.])\d+(?:\.\d+)?\s*(?:kg|㎏|키로|킬로)(?:\s*씩)?(?:\s*[x×*]?\s*(?:\d+|한|두|세|네)\s*(?:박스|상자|개|통))?/gi;
 
 const SENDER = /^보내는\s*(?:사람|분|이)\s*[:：]?\s*(.+)$/;
+
+// 흔한 배송 요청 한 줄. 받는 곳·연락 이야기이면서 부탁하는 말로 끝나야 해요.
+const REQUEST =
+  /^(?=.*(?:부재\s*시|문\s*앞|현관|경비실|택배\s*함|배송\s*(?:전|시)|연락|전화|문자))(?=.*(?:주세요|줘요|마세요|바랍니다|부탁(?:드려요|드립니다|해요|합니다)?)[\s.!~^ㅎㅋ]*$).+$/;
 
 const LABEL =
   /(?:받는\s*(?:사람|분|이)|수령인|성함|이름|연락처|전화\s*번호|전화|휴대폰|핸드폰|주소|배송지|무게|중량|수량|우편\s*번호)\s*[:：]/g;
@@ -145,6 +153,15 @@ export function hasUnit(address: string) {
   return /\d\s*호(?![가-힣])|\d\s*-\s*\d/.test(detail);
 }
 
+// 줄 맨 앞의 순번("1.", "2)", "3번", "①")은 주문 내용이 아니라서 떼요.
+// "1.5kg", "010.0000.1234"처럼 바로 숫자가 이어지면 그대로 둬요.
+const LINE_NUMBER =
+  /^[ \t]*(?:\d{1,2}[ \t]*(?:[.)](?!\d)|번(?=[ \t]|$))|[①-⑳])[ \t]*/gm;
+
+function unnumbered(block: string) {
+  return block.replace(LINE_NUMBER, "").trim();
+}
+
 // 글 한 묶음을 주문 한 건으로 읽고, 애매하면 그 이유를 함께 돌려줘요 (D5).
 export function analyze(block: string): Analysis {
   const phones: string[] = [];
@@ -156,13 +173,23 @@ export function analyze(block: string): Analysis {
   const addresses: string[] = [];
   // 무엇인지 모르는 글
   const unknown: string[] = [];
+  const memos: string[] = [];
 
-  for (const rawLine of block.split("\n")) {
+  for (const rawLine of unnumbered(block).split("\n")) {
     const line = rawLine.trim();
 
     const sender = line.match(SENDER);
     if (sender) {
       senders.push(sender[1].trim());
+      continue;
+    }
+
+    // 전화번호·무게·주소가 함께 적힌 줄은 아래에서 하나씩 읽어요.
+    const plain = ![PHONE, BAD_PHONE, WEIGHT].some(
+      (pattern) => line.search(pattern) >= 0,
+    );
+    if (plain && !STREET.test(line) && REQUEST.test(line)) {
+      memos.push(line);
       continue;
     }
 
@@ -195,7 +222,11 @@ export function analyze(block: string): Analysis {
         const [first, ...others] = part.split(" ");
         const afterFirst = others.join(" ").replace(/^님\s*/, "");
         const firstName = first.replace(/님$/, "");
-        const startsWithName = isName(firstName) && PROVINCE.test(afterFirst);
+        // "제주 제주시 …"의 "제주"처럼 시·도는 이름이 아니에요.
+        const startsWithName =
+          isName(firstName) &&
+          !PROVINCE.test(firstName) &&
+          PROVINCE.test(afterFirst);
 
         const region = startsWithName ? null : part.match(REGION);
         const before = startsWithName
@@ -271,7 +302,9 @@ export function analyze(block: string): Analysis {
       address: one(addresses),
       weight: formatWeight(one(weights)),
       sender: one(senders),
+      ...(memos.length > 0 ? { memo: memos.join("\n") } : {}),
     },
+    names,
     problems,
     keepText,
   };
@@ -288,25 +321,23 @@ export function splitBlocks(text: string) {
 
 // 화면에 둘 글: 빠지는 내용 없이 정리할 수 있으면 정리하고, 아니면 그대로 둬요.
 export function toOrderText(block: string) {
-  const { order, keepText } = analyze(block);
-  if (keepText) return block;
+  const plain = unnumbered(block);
+  const { order, keepText } = analyze(plain);
+  if (keepText) return plain;
   const text = orderLines(order).join("\n");
   // 정리한 글을 다시 읽어도 똑같을 때만 바꿔요.
   const again = analyze(text);
   const same = JSON.stringify(again.order) === JSON.stringify(order);
-  return text && same && !again.keepText ? text : block;
+  return text && same && !again.keepText ? text : plain;
 }
 
 export type Entry = {
   text: string;
   // 농장주가 "이대로 넣기"를 눌렀을 때.
-  // duplicate, past, unit은 그때 목록 안 중복, 지난 기록의 중복,
-  // "호" 누락인 줄 알고 눌렀는지예요.
-  accepted?: { duplicate: boolean; past?: boolean; unit?: boolean };
+  // duplicate, unit은 그때 목록 안 중복, "호" 누락인 줄 알고 눌렀는지예요.
+  accepted?: { duplicate: boolean; unit?: boolean };
   // 방금 보낸 주문과 같았으면 그 주문의 orderKey
   sentKey?: string;
-  // 지난 기록에 같은 주문이 있으면 보낸 날짜 (D11)
-  sentOn?: string;
   // 공동주택인데 주소에 "호"가 없는지
   noUnit?: boolean;
 };
@@ -317,9 +348,9 @@ export type Judged = {
   // 글에 문제가 있어 정리하지 않고 그대로 보여 줘야 하는지
   asIs: boolean;
   duplicate: boolean;
-  // 지난 기록에 같은 주문이 있는지
-  past: boolean;
   noUnit: boolean;
+  // 방금 보낸 것 말고는 문제가 없어서, 확인을 묻지 않고 빼 두는 주문
+  sentOnly: boolean;
   // 전달 문자에 들어간 순번. 빠진 주문은 null이에요.
   number: number | null;
 };
@@ -368,16 +399,15 @@ export function problemNote(problems: string[]) {
 export function judgeOrders(entries: Entry[]): Judged[] {
   const seen = new Map<string, number>();
   let count = 0;
-  return entries.map(({ text, accepted, sentKey, sentOn, noUnit = false }) => {
+  return entries.map(({ text, accepted, sentKey, noUnit = false }) => {
     const { order, problems } = analyze(text);
     const asIs = problems.length > 0;
     const key = orderKey(order);
     const first = key ? seen.get(key) : undefined;
     const alreadySent = Boolean(key) && key === sentKey;
     const duplicate = alreadySent || first !== undefined;
-    const past = sentOn !== undefined;
-    if (past) problems.push(`${sentOn}에 보낸 주문이에요.`);
-    else if (alreadySent) problems.push("방금 보낸 주문이에요.");
+    // 방금 보낸 주문과 같은 것이 목록에 남아 있는 경우 (두 번 붙여넣은 것)
+    if (alreadySent) problems.push("방금 보낸 주문이에요.");
     if (first !== undefined) {
       problems.push(`전달 문자 ${first}번과 같은 주문이에요.`);
     }
@@ -387,16 +417,32 @@ export function judgeOrders(entries: Entry[]): Judged[] {
     // 중복인 줄 모르고 넣었던 주문이 나중에 중복이 되면 다시 확인받아요.
     const included = accepted
       ? (!duplicate || accepted.duplicate) &&
-        (!past || Boolean(accepted.past)) &&
         (!noUnit || Boolean(accepted.unit))
       : problems.length === 0;
     if (!included) {
-      return { order, problems, asIs, duplicate, past, noUnit, number: null };
+      const sentOnly = alreadySent && !asIs && !noUnit && first === undefined;
+      return {
+        order,
+        problems,
+        asIs,
+        duplicate,
+        noUnit,
+        sentOnly,
+        number: null,
+      };
     }
 
     count += 1;
     if (key && first === undefined) seen.set(key, count);
-    return { order, problems, asIs, duplicate, past, noUnit, number: count };
+    return {
+      order,
+      problems,
+      asIs,
+      duplicate,
+      noUnit,
+      sentOnly: false,
+      number: count,
+    };
   });
 }
 
@@ -408,6 +454,7 @@ export function orderLines(order: Order) {
     order.postcode ? `(${order.postcode}) ${order.address}` : order.address,
     order.weight,
     order.sender ? `보내는 사람: ${order.sender}` : "",
+    order.memo ?? "",
   ].filter(Boolean);
 }
 

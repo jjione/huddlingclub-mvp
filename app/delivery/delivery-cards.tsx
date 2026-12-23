@@ -514,7 +514,7 @@ function SizeRow({
   return (
     <div className="flex flex-col gap-1 border-t border-line pt-3 first:border-t-0 first:pt-0">
       <div className="flex items-center justify-between gap-3">
-        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+        <div className="flex min-w-0 flex-col items-start">
           <span className="text-strong">{packLabel(grams)}</span>
           {price !== null ? (
             <span className="text-small text-sub">
@@ -538,7 +538,7 @@ function SizeRow({
             </span>
           )}
         </div>
-        <div className="flex shrink-0 items-center gap-3">
+        <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
             aria-label={`${store} ${packLabel(grams)} 팩 줄이기`}
@@ -548,12 +548,11 @@ function SizeRow({
           >
             −
           </button>
-          <span
-            aria-label={`${store} ${packLabel(grams)} 팩 수`}
-            className="min-w-8 text-center text-number font-extrabold"
-          >
-            {count}
-          </span>
+          <CountField
+            label={`${store} ${packLabel(grams)} 팩 수`}
+            count={count}
+            change={change}
+          />
           <button
             type="button"
             aria-label={`${store} ${packLabel(grams)} 팩 늘리기`}
@@ -566,6 +565,47 @@ function SizeRow({
         </div>
       </div>
     </div>
+  );
+}
+
+// 팩 수. 많을 때는 숫자를 눌러 바로 적어요. 칸을 벗어나거나 Enter를 누르면 저장해요.
+function CountField({
+  label,
+  count,
+  change,
+}: {
+  label: string;
+  count: number;
+  change: (next: number) => void;
+}) {
+  // 적는 중인 글. 적고 있지 않으면 null이에요.
+  const [draft, setDraft] = useState<string | null>(null);
+
+  return (
+    <input
+      type="text"
+      inputMode="numeric"
+      autoComplete="off"
+      aria-label={label}
+      value={draft ?? String(count)}
+      onFocus={(event) => {
+        setDraft(String(count));
+        const input = event.target;
+        setTimeout(() => input.select(), 0);
+      }}
+      onChange={(event) =>
+        setDraft(event.target.value.replace(/\D/g, "").slice(0, 4))
+      }
+      onBlur={() => {
+        setDraft(null);
+        // 비워 두면 바꾸지 않아요.
+        if (draft) change(Math.min(Number(draft), MAX_PACK_COUNT));
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") event.currentTarget.blur();
+      }}
+      className="h-12 w-12 rounded-lg text-center text-number font-extrabold focus:border focus:border-line-strong"
+    />
   );
 }
 

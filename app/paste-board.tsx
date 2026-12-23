@@ -1,17 +1,11 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useState,
-  useSyncExternalStore,
-} from "react";
-import { getSentHistory, saveSentOrders } from "@/app/actions";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { saveSentOrders } from "@/app/actions";
 import { CopyBar, OrderCheckbox, useSelection } from "@/app/copy-bar";
 import { PastOrders } from "@/app/past-orders";
 import { ReloadIcon } from "@/app/reload-icon";
 import { SendConfirm } from "@/app/send-confirm";
-import { SessionHint } from "@/app/session-hint";
 import { Toast } from "@/app/toast";
 import {
   CARD,
@@ -45,6 +39,7 @@ import {
   toOrderText,
   type Judged,
 } from "@/lib/parse-orders";
+import { orderId } from "@/lib/order-id";
 import {
   getLookups,
   lookUp,
@@ -54,14 +49,11 @@ import {
 } from "@/lib/postcode-store";
 import { amountFor, parseKgPrice } from "@/lib/sale-price";
 import { deliver } from "@/lib/send";
-import { findSent, type SentHistory } from "@/lib/sent-history";
 
 function updateItem(id: string, change: (item: Item) => Item) {
   updateDraft((previous) => ({
     ...previous,
-    items: previous.items.map((item) =>
-      item.id === id ? change(item) : item,
-    ),
+    items: previous.items.map((item) => (item.id === id ? change(item) : item)),
   }));
 }
 
@@ -79,7 +71,7 @@ function saveEdit(id: string) {
     items: previous.items.flatMap((item) => {
       if (item.id !== id) return [item];
       return splitBlocks(item.editing ?? "").map((block, index) => ({
-        id: index === 0 ? item.id : crypto.randomUUID(),
+        id: index === 0 ? item.id : orderId(),
         original: item.original,
         current: toOrderText(block),
         sentKey: item.sentKey,
@@ -115,7 +107,11 @@ function finishSending(pending: Pending) {
 export function PasteBoard() {
   // 서버에서는 휴대폰에 저장한 내용을 알 수 없어서 null이에요.
   const draft = useSyncExternalStore(subscribe, getDraft, () => null);
-  const saveFailed = useSyncExternalStore(subscribe, getSaveFailed, () => false);
+  const saveFailed = useSyncExternalStore(
+    subscribe,
+    getSaveFailed,
+    () => false,
+  );
   const [confirming, setConfirming] = useState(false);
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState("");
@@ -127,52 +123,12 @@ export function PasteBoard() {
     () => NO_LOOKUPS,
   );
 
-  // 지난 기록과의 비교. 목록이 바뀌거나 화면에 돌아오면 다시 불러와요.
   // 보낸 기록을 저장하지 못한 까닭
   const [failure, setFailure] = useState<{
     login: boolean;
     again: boolean;
   } | null>(null);
-  const [round, setRound] = useState(0);
-  const [check, setCheck] = useState<{
-    key: string;
-    failed: boolean;
-    history: SentHistory | null;
-  }>({ key: "", failed: false, history: null });
-  const ids = (draft?.items ?? []).map((item) => item.id).join();
-  const checkKey = ids && `${round}:${ids}`;
 
-  useEffect(() => {
-    if (!checkKey) return;
-    let stale = false;
-    getSentHistory()
-      .catch(() => null)
-      .then((history) => {
-        if (stale) return;
-        // 실패해도 앞서 불러온 기록은 남겨서, 빠진 주문이 다시 들어가지 않게 해요.
-        setCheck((previous) => ({
-          key: checkKey,
-          failed: !history,
-          history: history ?? previous.history,
-        }));
-      });
-    return () => {
-      stale = true;
-    };
-  }, [checkKey]);
-
-  useEffect(() => {
-    function onVisible() {
-      if (document.visibilityState === "visible") setRound((old) => old + 1);
-    }
-    document.addEventListener("visibilitychange", onVisible);
-    return () => document.removeEventListener("visibilitychange", onVisible);
-  }, []);
-
-  const checking = checkKey !== "" && check.key !== checkKey;
-  const checkFailed = !checking && check.failed;
-
-  const { history } = check;
   const judged = judgeOrders(
     (draft?.items ?? []).map((item) => {
       const { order } = analyze(item.current);
@@ -181,11 +137,6 @@ export function PasteBoard() {
         text: item.current,
         accepted: item.accepted,
         sentKey: item.sentKey,
-        // 지난 주문에서 직접 골라 담은 것은 다시 묻지 않아요 (D16).
-        sentOn:
-          history && !item.fromHistory
-            ? findSent(history, item.original, orderKey(order))
-            : undefined,
         // 우편번호를 찾을 때 함께 알게 된 공동주택 여부를 써요.
         noUnit:
           !order.postcode &&
@@ -225,12 +176,17 @@ export function PasteBoard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded]);
 
-  if (!draft) return <p className="text-center text-small text-sub">확인 중 · · ·🫐</p>;
+  if (!draft)
+    return <p className="text-center text-small text-sub">확인 중 · · ·🫐</p>;
 
   const { text, items, pending } = draft;
   const rows = items.map((item, index) => ({ item, result: judged[index] }));
   const ready = rows.filter(({ result }) => result.number !== null);
-  const doubtful = rows.filter(({ result }) => result.number === null);
+  // 전달 문자에서 빠진 주문. 이미 보낸 것뿐인 주문은 뒤에 두고, 확인 필요로 세지 않아요.
+  const doubtful = rows
+    .filter(({ result }) => result.number === null)
+    .sort((a, b) => Number(a.result.sentOnly) - Number(b.result.sentOnly));
+  const toCheck = doubtful.filter(({ result }) => !result.sentOnly).length;
   const editing = items.some((item) => item.editing !== undefined);
   const searching = addresses
     .split("\n")
@@ -242,7 +198,7 @@ export function PasteBoard() {
 
   function add() {
     const added = splitBlocks(text).map((block) => ({
-      id: crypto.randomUUID(),
+      id: orderId(),
       original: block,
       current: toOrderText(block),
     }));
@@ -257,7 +213,7 @@ export function PasteBoard() {
 
   // 원문은 비워 둬요. 붙여넣은 글이 아니라서 저장할 원문이 없어요.
   function addFromHistory(current: string) {
-    const id = crypto.randomUUID();
+    const id = orderId();
     updateDraft((previous) => ({
       ...previous,
       items: [
@@ -289,7 +245,6 @@ export function PasteBoard() {
     }
     setFailure(null);
     finishSending(batch);
-    setRound((old) => old + 1);
     setNotice(`${batch.orders.length}건을 기록에 저장했어요.`);
   }
 
@@ -310,10 +265,15 @@ export function PasteBoard() {
     const chosen = ready.map(({ item, result }) => {
       const lookup = lookups[postcodeNeeded(result)];
       const found = lookup?.status === "found" ? lookup.postcode : "";
+      // 배송 요청은 문자에만 넣고 기록으로는 보내지 않아요.
+      const order = { ...result.order };
+      delete order.memo;
       return {
         text: orderText(item, result, found),
         record: {
-          ...result.order,
+          ...order,
+          // 이름이 둘 이상인 글을 그대로 넣었으면 적힌 이름을 모두 남겨요.
+          name: order.name || analyze(item.current).names.join(", "),
           postcode: result.order.postcode || found,
           id: item.id,
           original: item.original,
@@ -330,7 +290,6 @@ export function PasteBoard() {
     setError("");
     const delivery = await deliver(message);
     if (delivery === "canceled") {
-      
     } else if (delivery === "failed") {
       setError("보내지 못했어요. 잠시 후 다시 시도해 주세요.");
     } else {
@@ -372,7 +331,6 @@ export function PasteBoard() {
 
   function notSent() {
     updateDraft((previous) => ({ ...previous, pending: undefined }));
-    
   }
 
   function clearAll() {
@@ -415,13 +373,13 @@ export function PasteBoard() {
 
   return (
     <div className="flex flex-col gap-3">
-      {doubtful.length > 0 && (
+      {toCheck > 0 && (
         <a
           href="#doubtful"
           role="status"
           className="rounded-lg bg-error-bg p-3 font-bold text-error"
         >
-          확인이 필요한 주문이 {doubtful.length}건 있어요.
+          확인이 필요한 주문이 {toCheck}건 있어요.
         </a>
       )}
 
@@ -453,9 +411,7 @@ export function PasteBoard() {
 
       {saveFailed && (
         <div role="alert" className={ERROR_BOX}>
-          <p className="text-error">
-            저장이 안 돼요. 화면을 닫지 마세요.
-          </p>
+          <p className="text-error">저장이 안 돼요. 화면을 닫지 마세요.</p>
         </div>
       )}
 
@@ -469,7 +425,7 @@ export function PasteBoard() {
       {doubtful.length > 0 && (
         <section
           id="doubtful"
-          aria-label="애매한 주문"
+          aria-label="빠진 주문"
           className="flex flex-col gap-3"
         >
           {/* 전달 문자가 없으면 "전체 선택" 줄이 없어서 여기에 둬요. */}
@@ -482,7 +438,7 @@ export function PasteBoard() {
               key={item.id}
               item={item}
               result={result}
-              label={`애매한 주문 ${index + 1}번`}
+              label={`빠진 주문 ${index + 1}번`}
             />
           ))}
         </section>
@@ -499,11 +455,11 @@ export function PasteBoard() {
             onToggleAll={selection.toggleAll}
             makeBodies={copyBodies}
             // 보내기처럼, 확인이 끝나기 전에는 복사하지 않아요.
-            disabled={editing || searching || checking || checkFailed}
+            disabled={editing || searching}
             extra={clearButton}
           />
           {clearConfirm}
-          
+
           {ready.map(({ item, result }) => (
             <OrderCard
               key={item.id}
@@ -526,53 +482,26 @@ export function PasteBoard() {
       {items.length > 0 && (
         <div className="flex flex-col gap-2">
           {text.trim() && (
-            <p className="text-error">
-              입력한 내용을 추가해 주세요.
-            </p>
+            <p className="text-error">입력한 내용을 추가해 주세요.</p>
           )}
-          {editing && (
-            <p className="text-error">
-              수정을 먼저 끝내 주세요.
-            </p>
+          {editing && <p className="text-error">수정을 먼저 끝내 주세요.</p>}
+
+          {/* 보낼 주문이 없으면 "0건 보내기"를 두지 않아요. */}
+          {ready.length > 0 && (
+            <button
+              type="button"
+              onClick={send}
+              disabled={editing || searching || sending || Boolean(pending)}
+              // 글상자에 글이 남아 있으면 "추가하기"가 핵심 버튼이에요.
+              className={text.trim() ? TEXT_BUTTON : PRIMARY}
+            >
+              {sending
+                ? "보내는 중…"
+                : searching
+                  ? "확인 중 · · ·🫐"
+                  : `${ready.length}건 보내기${excluded}`}
+            </button>
           )}
-          
-          {checkFailed && (
-            <div className={ERROR_BOX}>
-              <p role="alert" className="text-error">
-                지난 기록을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.
-              </p>
-              <button
-                type="button"
-                onClick={() => setRound((old) => old + 1)}
-                className={`${TEXT_BUTTON} self-start`}
-              >
-                다시 확인
-              </button>
-              <SessionHint href="/" />
-            </div>
-          )}
-          
-          <button
-            type="button"
-            onClick={send}
-            disabled={
-              ready.length === 0 ||
-              editing ||
-              searching ||
-              checking ||
-              checkFailed ||
-              sending ||
-              Boolean(pending)
-            }
-            // 글상자에 글이 남아 있으면 "추가하기"가 핵심 버튼이에요.
-            className={text.trim() ? TEXT_BUTTON : PRIMARY}
-          >
-            {sending
-              ? "보내는 중…"
-              : searching || checking
-                ? "확인 중 · · ·🫐"
-                : `${ready.length}건 보내기${excluded}`}
-          </button>
         </div>
       )}
 
@@ -662,7 +591,8 @@ function OrderCard({
   checkbox?: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
-  const doubtful = result.number === null;
+  const excluded = result.number === null;
+  const doubtful = excluded && !result.sentOnly;
   // 찾은 우편번호는 화면에만 붙여요. 주소를 고치면 다시 찾아요.
   const postcode = lookup?.status === "found" ? lookup.postcode : "";
   const shown = orderText(item, result, postcode);
@@ -686,11 +616,15 @@ function OrderCard({
       {/* 확인할 주문은 이유와 "확인 필요"를 한 줄에 둬요. */}
       {doubtful ? (
         <div className="flex items-start justify-between gap-2">
-          <p className="text-small text-error">{problemNote(result.problems)}</p>
+          <p className="text-small text-error">
+            {problemNote(result.problems)}
+          </p>
           <span className="shrink-0 rounded-md bg-error-bg px-2 py-0.5 text-badge font-semibold text-error">
             확인 필요
           </span>
         </div>
+      ) : excluded ? (
+        <p className="text-small text-sub">방금 보낸 주문이라 뺐어요.</p>
       ) : null}
 
       {item.editing === undefined ? (
@@ -721,7 +655,6 @@ function OrderCard({
         />
       )}
 
-      
       {(lookup?.status === "none" || lookup?.status === "multiple") && (
         <p role="status" className="text-small text-sub">
           우편번호를 찾지 못했어요.
@@ -778,7 +711,7 @@ function OrderCard({
           </>
         ) : (
           <>
-            {doubtful && (
+            {excluded && (
               <button
                 type="button"
                 onClick={() =>
@@ -786,15 +719,14 @@ function OrderCard({
                     ...old,
                     accepted: {
                       duplicate: result.duplicate,
-                      past: result.past,
                       unit: result.noUnit,
                     },
                   }))
                 }
-                aria-label={`${label} 이대로 넣기`}
+                aria-label={`${label} ${doubtful ? "이대로" : "다시"} 넣기`}
                 className={CARD_BUTTON}
               >
-                이대로 넣기
+                {doubtful ? "이대로 넣기" : "다시 넣기"}
               </button>
             )}
             <button

@@ -638,7 +638,7 @@ function Row({
               </div>
             ) : (
               // 빨간 글씨를 누르면 그날 화면으로 가요
-              <p key={line.count}>
+              <p key={line.href}>
                 {line.before}{" "}
                 <Link
                   href={line.href}

@@ -85,7 +85,7 @@ export function SendConfirm({
       </p>
       <label className="flex flex-col gap-1">
         <span className="text-small text-sub">
-          블루베리만 1kg 가격 (택배비 빼고)
+          택배비 제외 블루베리 1kg 가격
         </span>
         <span className="relative flex items-center">
           <input

@@ -41,7 +41,11 @@ export function DaySummary({
       <div className="grid grid-cols-3 gap-4">
         <Figure name="택배" text={kgLabel(parcelGrams)} />
         <Figure name="로컬 매장" text={kgLabel(deliveryGrams)} />
-        <Figure name="남은 양" text={left === null ? "—" : kgLabel(left)} />
+        {/* 전날 딴 것을 보낸 날은 마이너스 대신 "더 나간 양"으로 보여 줘요. */}
+        <Figure
+          name={left !== null && left < 0 ? "더 나간 양" : "남은 양"}
+          text={left === null ? "—" : kgLabel(Math.abs(left))}
+        />
       </div>
       <OtherAmounts
         key={day}
@@ -51,9 +55,6 @@ export function DaySummary({
       />
       {parcelUnknown > 0 && (
         <p className="text-small text-sub">택배 무게 일부는 빠져 있어요</p>
-      )}
-      {left !== null && left < 0 && (
-        <p className="text-small text-sub">수확량보다 많이 나갔어요</p>
       )}
     </section>
   );
@@ -66,7 +67,11 @@ function Figure({ name, text }: { name: string; text: string }) {
     <div>
       <p className="text-small text-sub">{name}</p>
       <p>
-        <strong className="text-number font-extrabold">{value}</strong>
+        <strong
+          className={`text-number ${value === "—" ? "font-extralight" : "font-extrabold"}`}
+        >
+          {value}
+        </strong>
         {unit}
       </p>
     </div>
