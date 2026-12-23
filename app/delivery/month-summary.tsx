@@ -112,7 +112,7 @@ export async function MonthSummary({ day }: { day: string }) {
           <span className="text-small text-sub">{label} 합계</span>
           <span className="flex flex-wrap gap-x-4">
             <Figure name="수확" text={kgLabel(harvestGrams)} />
-            <Figure name="납품" text={kgLabel(deliveryGrams)} />
+            <Figure name="로컬 매장" text={kgLabel(deliveryGrams)} />
           </span>
         </span>
         {hasDetails && (
@@ -140,7 +140,7 @@ export async function MonthSummary({ day }: { day: string }) {
       )}
       {stores.length > 0 && (
         <ul className="mt-3 flex flex-col gap-1 border-t border-line pt-2">
-          <li className="text-small text-sub">납품 매장별</li>
+          <li className="text-small text-sub">로컬 매장별</li>
           {stores.map(([name, grams]) => (
             <li key={name} className="flex justify-between">
               <span>{name}</span>
@@ -153,7 +153,7 @@ export async function MonthSummary({ day }: { day: string }) {
           ))}
           {moneyTotal > 0 && (
             <li className="flex justify-between border-t border-line pt-2 text-strong">
-              <span>납품 금액</span>
+              <span>로컬 매장 금액</span>
               <span>{wonLabel(moneyTotal)}</span>
             </li>
           )}

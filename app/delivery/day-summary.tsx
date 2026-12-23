@@ -38,7 +38,7 @@ export function DaySummary({
       </div>
       <div className="grid grid-cols-3 gap-4">
         <Figure name="택배" text={kgLabel(parcelGrams)} />
-        <Figure name="납품" text={kgLabel(deliveryGrams)} />
+        <Figure name="로컬 매장" text={kgLabel(deliveryGrams)} />
         <Figure name="남은 양" text={left === null ? "—" : kgLabel(left)} />
       </div>
       <OtherAmounts key={day} day={day} items={others} />

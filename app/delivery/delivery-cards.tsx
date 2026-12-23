@@ -102,10 +102,10 @@ export function DeliveryCards({
   }
 
   return (
-    <section aria-label="그날 납품" className="flex flex-col gap-3 pb-3">
+    <section aria-label="그날 로컬 매장" className="flex flex-col gap-3 pb-3">
       {!onlyAdd && stores.length === 0 && (
         <p className="text-small text-sub">
-          아래 버튼을 눌러 납품하는 매장을 등록해 주세요.
+          아래 버튼을 눌러 로컬 매장을 등록해 주세요.
         </p>
       )}
       {(onlyAdd ? [] : stores).map((store) => (
@@ -353,7 +353,7 @@ function StoreCard({
         role="alertdialog"
         aria-label="지우기 확인"
       >
-        <p>{name}의 이 날 납품 기록을 지울까요?</p>
+        <p>{name}의 이 날 로컬 매장 기록을 지울까요?</p>
         <p className="text-small text-sub">다른 날의 기록은 그대로 남아요.</p>
         <Alert text={message} />
         <div className="flex justify-end gap-2">
@@ -688,8 +688,8 @@ function CardEditor({
       >
         <p>{store.name}을(를) 지울까요?</p>
         <p className="text-small text-sub">
-          이 매장의 팩 종류와 이 날 적은 납품 기록이 함께 지워져요. 다른 날의
-          기록은 그대로 남아요.
+          이 매장의 팩 종류와 이 날 적은 로컬 매장 기록이 함께 지워져요. 다른
+          날의 기록은 그대로 남아요.
         </p>
         <Alert text={message} />
         <div className="flex justify-end gap-2">

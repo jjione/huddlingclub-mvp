@@ -123,7 +123,7 @@ export function Diary({
           const selected = date === day;
           const description = [
             parcel > 0 ? `택배 ${parcel}건` : "",
-            delivery > 0 ? `납품 ${kgLabel(delivery)}` : "",
+            delivery > 0 ? `로컬 매장 ${kgLabel(delivery)}` : "",
           ]
             .filter(Boolean)
             .join(" ");
@@ -186,7 +186,7 @@ export function Diary({
             className="size-2 rounded-full border border-foreground"
             aria-hidden="true"
           />
-          납품
+          로컬 매장
         </span>
       </p>
 
@@ -215,9 +215,9 @@ export function Diary({
                   href={`/delivery?date=${day}`}
                   className="flex min-h-12 items-center justify-between border-t border-line"
                 >
-                  <span>납품 {kgLabel(picked.deliveryGrams)}</span>
+                  <span>로컬 매장 {kgLabel(picked.deliveryGrams)}</span>
                   <span className="flex items-center text-small text-sub">
-                    납품 기록
+                    로컬 매장 기록
                     <Icon name="right" className="size-5" />
                   </span>
                 </Link>
@@ -225,7 +225,7 @@ export function Diary({
             </>
           ) : (
             <p className="border-t border-line py-3 text-small text-sub">
-              이날은 택배와 납품 기록이 없어요.
+              이날은 택배와 로컬 매장 기록이 없어요.
             </p>
           )}
         </div>

@@ -3,7 +3,7 @@ import { Icon } from "@/app/icons";
 
 const TABS = [
   { key: "parcel", href: "/", name: "택배", icon: "truck" },
-  { key: "delivery", href: "/delivery", name: "납품", icon: "store" },
+  { key: "delivery", href: "/delivery", name: "로컬 매장", icon: "store" },
   { key: "stats", href: "/stats", name: "통계", icon: "chart" },
   { key: "settings", href: "/settings", name: "설정", icon: "gear" },
 ] as const;

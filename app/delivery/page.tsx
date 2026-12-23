@@ -32,7 +32,7 @@ export default function DeliveryPage({
     <main className="mx-auto flex w-full max-w-xl flex-col gap-3 px-5 py-4">
       <header className="flex items-center justify-between gap-2">
         <h1 className="flex min-h-11 items-center text-title font-bold">
-          납품
+          로컬 매장
         </h1>
         <LargeToggle />
       </header>

@@ -11,7 +11,7 @@ import { TabBar } from "@/app/tab-bar";
 import { dayInKorea, monthOf, shiftDay, todayInKorea } from "@/lib/days";
 import { wonLabel } from "@/lib/delivery-setup";
 import { readAll } from "@/lib/read-all";
-import { SHIPPING_PER_ORDER } from "@/lib/sale-price";
+import { freeShippingCount, SHIPPING_PER_ORDER } from "@/lib/sale-price";
 import { createClient } from "@/lib/supabase/server";
 import { kgLabel, sumWeights } from "@/lib/totals";
 
@@ -142,10 +142,12 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
         sent_at: string;
         weight: string | null;
         sale_amount: number | null;
+        sender_name: string | null;
+        phone: string | null;
       }>((from, to) =>
         supabase
           .from("sent_orders")
-          .select("sent_at, weight, sale_amount")
+          .select("sent_at, weight, sale_amount, sender_name, phone")
           .gte("sent_at", `${first}T00:00:00+09:00`)
           .lt("sent_at", `${until}T00:00:00+09:00`)
           .order("id")
@@ -266,8 +268,17 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
     (row) => row.sale_amount === null,
   ).length;
   const sales = deliverySales + parcelSales;
-  // 배송비: 금액을 적은 주문마다 건당 4,000원 (가정: 주문 금액에 택배비가 들어 있음)
-  const shipping = (orders.length - noAmountOrders) * SHIPPING_PER_ORDER;
+  // 배송비: 무료배송(같은 사람 2kg 이상)한 건만 건당 4,000원이 농장 비용이에요.
+  const freeShipped = freeShippingCount(
+    orders.map((row) => ({
+      day: dayInKorea(row.sent_at),
+      sender: row.sender_name,
+      phone: row.phone,
+      weight: row.weight,
+      amount: row.sale_amount,
+    })),
+  );
+  const shipping = freeShipped * SHIPPING_PER_ORDER;
   // 수수료는 매장 납품 금액에서만 떼요. 택배는 직접 파는 것이라 없어요.
   const fee = Math.round((deliverySales * feePercent) / 100);
   const profit = sales - fee - shipping;
@@ -277,7 +288,7 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
       <>
         {picker}
         <p className="rounded-xl border border-line-strong px-4 py-6 text-center text-sub">
-          이 기간에는 택배와 납품 기록이 없어요.
+          이 기간에는 택배와 로컬 매장 기록이 없어요.
         </p>
         {diary}
       </>
@@ -333,14 +344,14 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
   const deliverySalesLines: Line[] = [
     ...[...priceTotals].map(([key, count]) => {
       const [grams, price] = key.split("|").map(Number);
-      return `${grams}g ${wonLabel(price)} × ${count}팩 = ${wonLabel(price * count)}`;
+      return `${grams}g · ${wonLabel(price)} × ${count}팩`;
     }),
     ...(unpricedPacks > 0
       ? [
           {
-            before: "가격을 안 적은",
+            before: "안 적음",
             count: `${unpricedPacks}칸`,
-            after: "은 빠졌어요.",
+            after: "",
             href: `/delivery?date=${unpricedDay}&fix=1`,
             go: "가격 적으러 가기",
           },
@@ -348,13 +359,15 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
       : []),
   ];
   const parcelSalesLines: Line[] = [
-    `금액을 적은 주문 ${orders.length - noAmountOrders}건 = ${wonLabel(parcelSales)}`,
+    ...(orders.length > noAmountOrders
+      ? [`${orders.length - noAmountOrders}건`]
+      : []),
     ...(noAmountOrders > 0
       ? [
           {
-            before: "금액을 안 적은",
+            before: "안 적음",
             count: `${noAmountOrders}건`,
-            after: "은 빠졌어요.",
+            after: "",
             href: `/history?date=${missingAmountDay}&fix=1`,
             go: "금액 적으러 가기",
           },
@@ -380,14 +393,11 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
               </strong>{" "}
               원
             </p>
-            <p className="text-small text-sub">
-              매출 {wonLabel(sales)} − 수수료·배송비 {wonLabel(fee + shipping)}
-            </p>
           </>
         ) : (
           <p className="text-sub">
             금액을 적으면 여기에 순수익이 보여요. 택배는 보낼 때 1kg 가격을
-            적고, 납품은 팩 가격을 적어요.
+            적고, 로컬 매장은 팩 가격을 적어요.
           </p>
         )}
       </section>
@@ -402,9 +412,10 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
               {shortRange}
             </span>
           </h2>
-          <ul aria-label="금액" className="flex flex-col">
+          <GroupTitle name="매출" value={wonLabel(sales)} />
+          <ul aria-label="매출" className="flex flex-col pl-3">
             <Row
-              name="납품 매출"
+              name="로컬 매장"
               value={
                 deliverySales === 0 && unpricedPacks > 0
                   ? "아직 안 적음"
@@ -413,7 +424,7 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
               lines={deliverySalesLines}
             />
             <Row
-              name="택배 매출"
+              name="택배"
               value={
                 parcelSales === 0 && noAmountOrders > 0
                   ? "아직 안 적음"
@@ -421,21 +432,20 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
               }
               lines={parcelSalesLines}
             />
+          </ul>
+          <GroupTitle name="비용" value={`−${wonLabel(fee + shipping)}`} />
+          <ul aria-label="비용" className="flex flex-col pl-3">
             <Row
-              name={`수수료 (납품 ${feePercent}%)`}
+              name={`수수료 ${feePercent}%`}
               value={`−${wonLabel(fee)}`}
-              lines={[
-                `${wonLabel(deliverySales)} × ${feePercent}% = ${wonLabel(fee)}`,
-                "택배는 직접 판매라 수수료가 없어요.",
-              ]}
+              lines={[`${wonLabel(deliverySales)} × ${feePercent}%`]}
             />
             {shipping > 0 && (
               <Row
-                name="택배 배송비"
+                name="배송비"
                 value={`−${wonLabel(shipping)}`}
                 lines={[
-                  `${orders.length - noAmountOrders}건 × ${wonLabel(SHIPPING_PER_ORDER)} = ${wonLabel(shipping)}`,
-                  "주문 금액에 택배비가 들어 있다고 보고 뺐어요.",
+                  `무료배송 ${freeShipped}건 × ${wonLabel(SHIPPING_PER_ORDER)}`,
                 ]}
               />
             )}
@@ -449,7 +459,11 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
       </h2>
       <ul aria-label="무게" className="flex flex-col">
         <Row name="택배" value={kgLabel(parcel.grams)} lines={parcelLines} />
-        <Row name="납품" value={kgLabel(deliveryGrams)} lines={deliveryLines} />
+        <Row
+          name="로컬 매장"
+          value={kgLabel(deliveryGrams)}
+          lines={deliveryLines}
+        />
         <Row
           name="합계"
           value={kgLabel(total)}
@@ -460,6 +474,16 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
         />
       </ul>
     </>
+  );
+}
+
+// 금액 묶음의 제목과 합. 오른쪽 여백은 아래 줄의 ∨ 자리만큼이에요.
+function GroupTitle({ name, value }: { name: string; value: string }) {
+  return (
+    <p className="flex min-h-10 items-center justify-between border-t border-line-strong pr-6 font-bold">
+      <span>{name}</span>
+      <span>{value}</span>
+    </p>
   );
 }
 
