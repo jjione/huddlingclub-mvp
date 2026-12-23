@@ -40,6 +40,24 @@ const LABEL =
 const POLITE =
   /안녕하세요|감사합니다|감사해요|고맙습니다|부탁\s*드려요|부탁\s*드립니다|부탁해요|부탁합니다|보내\s*주세요|주문\s*합니다|주문\s*이요|주문이에요|블루베리|택배/g;
 
+// 인사말에 흔한 낱말. 낱말 하나가 통째로 같을 때만 인사말로 봐요.
+// 배송 요청("늦게", "문 앞에", "보내지 마세요")에 쓰는 말은 넣지 않아서 그대로 확인받아요.
+const CHATTER =
+  /^(?:안녕|안녕하십니까|반갑습니다|수고(?:하세요|하십니다|많으세요)?|(?:사장|사모|이모|선생|농장주)님?|잘|많이|지내시죠|지내셨어요|계시죠|올해도?|이번에도|작년에도?|또|좀|맛있게|먹었어요|먹겠습니다|부탁(?:드려요|드립니다|해요|합니다)?|드려요|드립니다|주문(?:할게요|할께요|합니다|해요|이요|이에요|입니다|드려요|드립니다|이|요)?|할게요|할께요|합니다|해요|보내|주세요|보내줘요?|감사(?:합니다|해요|드려요|드립니다)?|고맙습니다|고마워요)$/;
+
+// 인사말 낱말을 뺀 나머지. 다 인사말이면 빈 글자예요.
+function withoutChatter(part: string) {
+  return part
+    .split(" ")
+    .filter((word) => {
+      const letters = word
+        .replace(/[^가-힣A-Za-z0-9]/g, "")
+        .replace(/[ㅋㅎ]/g, "");
+      return letters !== "" && !CHATTER.test(letters);
+    })
+    .join(" ");
+}
+
 const REGION =
   /(?:^|\s)(?:서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충북|충남|전북|전남|경북|경남|제주|[가-힣]{1,6}(?:특별시|광역시|특별자치시|특별자치도|도|시|군|구))(?=\s|$)/;
 
@@ -48,21 +66,34 @@ const PROVINCE =
   /^(?:서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|제주|충북|충남|전북|전남|경북|경남|충청[남북]|전라[남북]|경상[남북])(?:특별시|광역시|특별자치시|특별자치도|시|도)?(?=\s|$)/;
 
 // 도로명(…로 12) 또는 지번(…동 12)
-const STREET = /[가-힣\d](?:로|길)\s*\d|[가-힣](?:동|리|읍|면|가)\s*(?:산\s*)?\d/;
+const STREET =
+  /[가-힣\d](?:로|길)\s*\d|[가-힣](?:동|리|읍|면|가)\s*(?:산\s*)?\d/;
 
 // 다음 줄에 따로 적은 상세 주소
-const DETAIL = /^(?:[\d-]+\s*(?:동|호|층)|[가-힣A-Za-z\d ]*(?:아파트|빌라|오피스텔|맨션)(?:\s|$))/;
+const DETAIL =
+  /^(?:[\d-]+\s*(?:동|호|층)|[가-힣A-Za-z\d ]*(?:아파트|빌라|오피스텔|맨션)(?:\s|$))/;
 
 const SURNAMES =
   "김이박최정강조윤장임한오서신권황안송전홍유고문양손배백허남심노하곽성차주우구민류나진지엄채원천방공현함변염여추도소석선설마길연위표명기반왕금옥육인맹제모탁국어은편용";
 
-const NOT_NAMES = new Set(["주문", "문앞", "경비실", "빨리", "오늘", "내일", "선물", "추가"]);
+const NOT_NAMES = new Set([
+  "주문",
+  "문앞",
+  "경비실",
+  "빨리",
+  "오늘",
+  "내일",
+  "선물",
+  "추가",
+]);
 
 function isName(text: string) {
   return (
     /^[가-힣]{2,5}$/.test(text) &&
     SURNAMES.includes(text[0]) &&
-    !NOT_NAMES.has(text)
+    !NOT_NAMES.has(text) &&
+    // "할게요", "합니다"처럼 말끝이 붙은 것은 이름이 아니에요.
+    !/(?:요|니다)$/.test(text)
   );
 }
 
@@ -75,7 +106,8 @@ function splitTrailingName(part: string) {
   if (!found) return null;
   const [, address, name] = found;
   // "동"으로 끝나는 이름(홍길동)은 흔해서, 자주 쓰는 건물 이름만 걸러요.
-  const place = /(?:점|실|함|호|층|관|앞|옆|뒤)$|^(?:상가|연구|관리|행정|주민)동$/;
+  const place =
+    /(?:점|실|함|호|층|관|앞|옆|뒤)$|^(?:상가|연구|관리|행정|주민)동$/;
   if (!isName(name) || place.test(name)) {
     return null;
   }
@@ -154,7 +186,8 @@ export function analyze(block: string): Analysis {
     rest = rest.replace(POLITE, " ");
 
     for (const part of rest.split("/").map(tidy)) {
-      if (!part) continue;
+      // 인사말뿐인 조각은 넘어가요.
+      if (!part || !withoutChatter(part)) continue;
 
       if (STREET.test(part)) {
         // "홍길동 서울시 …"처럼 이름이 주소 앞에 붙어 있으면 나눠요.
@@ -162,8 +195,7 @@ export function analyze(block: string): Analysis {
         const [first, ...others] = part.split(" ");
         const afterFirst = others.join(" ").replace(/^님\s*/, "");
         const firstName = first.replace(/님$/, "");
-        const startsWithName =
-          isName(firstName) && PROVINCE.test(afterFirst);
+        const startsWithName = isName(firstName) && PROVINCE.test(afterFirst);
 
         const region = startsWithName ? null : part.match(REGION);
         const before = startsWithName
@@ -171,7 +203,7 @@ export function analyze(block: string): Analysis {
           : region
             ? tidy(part.slice(0, region.index))
             : "";
-        if (before) {
+        if (before && withoutChatter(before)) {
           const name = before.replace(/\s*님$/, "");
           if (isName(name)) names.push(name);
           else unknown.push(before);
@@ -305,7 +337,9 @@ export function orderKey({ phone, address, weight }: Order) {
 // 애매한 주문은 "이대로 넣기"를 눌러야 들어가요 (D7).
 // 카드 위에 보여 줄 한 줄. 문제가 하나면 그대로, 둘 이상이면 짧게 합쳐요.
 export function problemNote(problems: string[]) {
-  return problems.length > 1 ? "주문을 다시 확인해 주세요." : (problems[0] ?? "");
+  return problems.length > 1
+    ? "주문을 다시 확인해 주세요."
+    : (problems[0] ?? "");
 }
 
 export function judgeOrders(entries: Entry[]): Judged[] {
