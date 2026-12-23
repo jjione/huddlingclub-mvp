@@ -120,7 +120,9 @@ export function Leftover({
         className="mx-auto mb-6 mt-auto max-h-[85dvh] w-[calc(100%-40px)] max-w-xl flex-col gap-3 overflow-y-auto rounded-xl bg-background p-4 text-foreground outline-none backdrop:bg-[rgb(0_17_20/0.4)] open:flex"
       >
         <div className="flex items-center justify-between gap-2">
-          <h2 className="font-bold">{store}에서 회수·할인한 팩</h2>
+          <h2 className="font-bold">
+            {store.endsWith("매장") ? store : `${store} 매장`}
+          </h2>
           <button
             type="button"
             aria-label="닫기"

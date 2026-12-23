@@ -344,10 +344,6 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
     );
   }
 
-  // 제목에 붙이는 짧은 기간: 11/23~12/22
-  const short = (day: string) =>
-    `${Number(day.slice(5, 7))}/${Number(day.slice(8, 10))}`;
-  const shortRange = `${short(first)}~${short(last)}`;
   // 안 적은 곳 중 가장 최근 날짜: 눌러서 바로 고치러 가요.
   const missingAmountDay = orders
     .filter((row) => row.sale_amount === null)
@@ -478,7 +474,7 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
               })
               .sort((a, b) => a.grams - b.grams || a.price - b.price)
               .map(({ grams, price, count }): [string, string] => [
-                `${grams}g · ${wonLabel(price)} × ${count}팩`,
+                `${grams}g ${count}팩`,
                 wonLabel(price * count),
               ]),
             ...(cut && cut.discard > 0
@@ -605,20 +601,20 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
         )}
       </section>
 
-      <h2 className="mt-2 font-bold">
-        출고량
-        <span className="ml-2 text-small font-normal text-sub">
-          {shortRange}
-        </span>
-      </h2>
-      <GroupTitle name="판매" value={kgLabel(total)} />
+      {/* 기간은 맨 위에 한 번만 보여 줘요. */}
+      <GroupTitle name="출고량" value={kgLabel(total)} />
       <ul aria-label="출고량" className="flex flex-col pl-3">
-        <Row name="택배" value={kgLabel(parcel.grams)} lines={parcelLines} />
-        <Row
-          name="로컬 매장"
-          value={kgLabel(deliveryGrams)}
-          lines={deliveryLines}
-        />
+        {/* 그 기간에 없는 항목은 0으로 보여 주지 않고 줄을 빼요. */}
+        {orders.length > 0 && (
+          <Row name="택배" value={kgLabel(parcel.grams)} lines={parcelLines} />
+        )}
+        {deliveryLines.length > 0 && (
+          <Row
+            name="로컬 매장"
+            value={kgLabel(deliveryGrams)}
+            lines={deliveryLines}
+          />
+        )}
         {direct.length > 0 && (
           <Row
             name="직접 배송"
@@ -643,32 +639,31 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
 
       {showMoney && (
         <>
-          <h2 className="mt-2 font-bold">
-            금액
-            <span className="ml-2 text-small font-normal text-sub">
-              {shortRange}
-            </span>
-          </h2>
+          <h2 className="mt-2 font-bold">금액</h2>
           <GroupTitle name="매출" value={wonLabel(sales)} />
           <ul aria-label="매출" className="flex flex-col pl-3">
-            <Row
-              name="로컬 매장"
-              value={
-                deliverySales === 0 && unpricedPacks > 0
-                  ? "아직 안 적음"
-                  : wonLabel(deliverySales)
-              }
-              lines={deliverySalesLines}
-            />
-            <Row
-              name="택배"
-              value={
-                parcelSales === 0 && noAmountOrders > 0
-                  ? "아직 안 적음"
-                  : wonLabel(parcelSales)
-              }
-              lines={parcelSalesLines}
-            />
+            {deliverySalesLines.length > 0 && (
+              <Row
+                name="로컬 매장"
+                value={
+                  deliverySales === 0 && unpricedPacks > 0
+                    ? "아직 안 적음"
+                    : wonLabel(deliverySales)
+                }
+                lines={deliverySalesLines}
+              />
+            )}
+            {orders.length > 0 && (
+              <Row
+                name="택배"
+                value={
+                  parcelSales === 0 && noAmountOrders > 0
+                    ? "아직 안 적음"
+                    : wonLabel(parcelSales)
+                }
+                lines={parcelSalesLines}
+              />
+            )}
             {direct.length > 0 && (
               <Row
                 name="직접 배송"
