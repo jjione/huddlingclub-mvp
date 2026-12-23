@@ -404,6 +404,13 @@ export function PasteBoard() {
         onPick={addFromHistory}
       />
 
+      {/* 아직 아무것도 없을 때, 붙여넣으면 무엇이 되는지 알려 줘요. */}
+      {items.length === 0 && !text && (
+        <p className="py-6 text-center text-small text-sub">
+          붙여넣으면 여기에 주문이 정리돼요.
+        </p>
+      )}
+
       {saveFailed && (
         <div role="alert" className={ERROR_BOX}>
           <p className="text-error">저장이 안 돼요. 화면을 닫지 마세요.</p>

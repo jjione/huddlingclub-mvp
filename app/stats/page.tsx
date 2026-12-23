@@ -602,109 +602,121 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
       </section>
 
       {/* 기간은 맨 위에 한 번만 보여 줘요. */}
-      <GroupTitle name="출고량" value={kgLabel(total)} />
-      <ul aria-label="출고량" className="flex flex-col pl-3">
-        {/* 그 기간에 없는 항목은 0으로 보여 주지 않고 줄을 빼요. */}
-        {orders.length > 0 && (
-          <Row name="택배" value={kgLabel(parcel.grams)} lines={parcelLines} />
-        )}
-        {deliveryLines.length > 0 && (
-          <Row
-            name="로컬 매장"
-            value={kgLabel(deliveryGrams)}
-            lines={deliveryLines}
-          />
-        )}
-        {direct.length > 0 && (
-          <Row
-            name="직접 배송"
-            value={kgLabel(directGrams)}
-            lines={[directLink(direct.length)]}
-          />
-        )}
-      </ul>
-      {otherGrams > 0 && (
-        <ul
-          aria-label="기타"
-          className="flex flex-col border-t border-line-strong"
-        >
-          <Row
-            strong
-            name="기타"
-            value={kgLabel(otherGrams)}
-            lines={otherLines}
-          />
+      <section className={GROUP}>
+        <GroupTitle name="출고량" value={kgLabel(total)} />
+        <ul aria-label="출고량" className="flex flex-col pl-3">
+          {/* 그 기간에 없는 항목은 0으로 보여 주지 않고 줄을 빼요. */}
+          {orders.length > 0 && (
+            <Row
+              name="택배"
+              value={kgLabel(parcel.grams)}
+              lines={parcelLines}
+            />
+          )}
+          {deliveryLines.length > 0 && (
+            <Row
+              name="로컬 매장"
+              value={kgLabel(deliveryGrams)}
+              lines={deliveryLines}
+            />
+          )}
+          {direct.length > 0 && (
+            <Row
+              name="직접 배송"
+              value={kgLabel(directGrams)}
+              lines={[directLink(direct.length)]}
+            />
+          )}
         </ul>
-      )}
+        {otherGrams > 0 && (
+          <ul
+            aria-label="기타"
+            className="flex flex-col border-t border-line-strong"
+          >
+            <Row
+              strong
+              name="기타"
+              value={kgLabel(otherGrams)}
+              lines={otherLines}
+            />
+          </ul>
+        )}
+      </section>
 
       {showMoney && (
         <>
-          <h2 className="mt-2 font-bold">금액</h2>
-          <GroupTitle name="매출" value={wonLabel(sales)} />
-          <ul aria-label="매출" className="flex flex-col pl-3">
-            {deliverySalesLines.length > 0 && (
-              <Row
-                name="로컬 매장"
-                value={
-                  deliverySales === 0 && unpricedPacks > 0
-                    ? "아직 안 적음"
-                    : wonLabel(deliverySales)
-                }
-                lines={deliverySalesLines}
-              />
-            )}
-            {orders.length > 0 && (
-              <Row
-                name="택배"
-                value={
-                  parcelSales === 0 && noAmountOrders > 0
-                    ? "아직 안 적음"
-                    : wonLabel(parcelSales)
-                }
-                lines={parcelSalesLines}
-              />
-            )}
-            {direct.length > 0 && (
-              <Row
-                name="직접 배송"
-                value={
-                  directSales === 0 && noAmountDirect.length > 0
-                    ? "아직 안 적음"
-                    : wonLabel(directSales)
-                }
-                lines={directSalesLines}
-              />
-            )}
-          </ul>
-          <GroupTitle name="비용" value={`−${wonLabel(fee + shipping)}`} />
-          <ul aria-label="비용" className="flex flex-col pl-3">
-            <Row
-              // 기간 안에 수수료율이 하나면 이름에 붙여요.
-              name={
-                salesByPercent.size === 1
-                  ? `수수료 ${[...salesByPercent.keys()][0]}%`
-                  : "수수료"
-              }
-              value={`−${wonLabel(fee)}`}
-              lines={[...salesByPercent].map(
-                ([percent, amount]) => `${wonLabel(amount)} × ${percent}%`,
+          <section className={GROUP}>
+            <GroupTitle name="매출" value={wonLabel(sales)} />
+            <ul aria-label="매출" className="flex flex-col pl-3">
+              {deliverySalesLines.length > 0 && (
+                <Row
+                  name="로컬 매장"
+                  value={
+                    deliverySales === 0 && unpricedPacks > 0
+                      ? "아직 안 적음"
+                      : wonLabel(deliverySales)
+                  }
+                  lines={deliverySalesLines}
+                />
               )}
-            />
-            {shipping > 0 && (
+              {orders.length > 0 && (
+                <Row
+                  name="택배"
+                  value={
+                    parcelSales === 0 && noAmountOrders > 0
+                      ? "아직 안 적음"
+                      : wonLabel(parcelSales)
+                  }
+                  lines={parcelSalesLines}
+                />
+              )}
+              {direct.length > 0 && (
+                <Row
+                  name="직접 배송"
+                  value={
+                    directSales === 0 && noAmountDirect.length > 0
+                      ? "아직 안 적음"
+                      : wonLabel(directSales)
+                  }
+                  lines={directSalesLines}
+                />
+              )}
+            </ul>
+          </section>
+          <section className={GROUP}>
+            <GroupTitle name="비용" value={`−${wonLabel(fee + shipping)}`} />
+            <ul aria-label="비용" className="flex flex-col pl-3">
               <Row
-                name="택배비"
-                value={`−${wonLabel(shipping)}`}
-                lines={[...shippingByPrice].map(
-                  ([price, count]) => `${count}건 × ${wonLabel(price)}`,
+                // 기간 안에 수수료율이 하나면 이름에 붙여요.
+                name={
+                  salesByPercent.size === 1
+                    ? `수수료 ${[...salesByPercent.keys()][0]}%`
+                    : "수수료"
+                }
+                value={`−${wonLabel(fee)}`}
+                lines={[...salesByPercent].map(
+                  ([percent, amount]) => `${wonLabel(amount)} × ${percent}%`,
                 )}
               />
-            )}
-          </ul>
+              {shipping > 0 && (
+                <Row
+                  name="택배비"
+                  value={`−${wonLabel(shipping)}`}
+                  lines={[...shippingByPrice].map(
+                    ([price, count]) => `${count}건 × ${wonLabel(price)}`,
+                  )}
+                />
+              )}
+            </ul>
+          </section>
         </>
       )}
     </>
   );
 }
+
+// 출고량·매출·비용을 한 카드씩 묶어요.
+const GROUP = "rounded-xl border border-line-strong px-4 py-1";
 
 // 금액 묶음의 제목과 합. 오른쪽 여백은 아래 줄의 ∨ 자리만큼이에요.
 // 금액이 없을 때는 설명 대신 적으러 가는 한 줄만 보여요.
@@ -726,7 +738,7 @@ const minus = (amount: number) =>
 
 function GroupTitle({ name, value }: { name: string; value: string }) {
   return (
-    <p className="-mb-3 flex min-h-12 items-center justify-between border-t border-line-strong pr-6 font-bold">
+    <p className="flex min-h-12 items-center justify-between pr-6 font-bold">
       <span>{name}</span>
       <span>{value}</span>
     </p>
