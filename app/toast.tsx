@@ -35,7 +35,11 @@ export function Toast({
   );
 }
 
-// 끝난 일을 알리는 토스트 앞의 체크 표시
+// 끝난 일을 알리는 토스트 앞의 표시: 주색 동그라미 속 흰 체크
 export function CheckIcon() {
-  return <Icon name="check" className="size-5" />;
+  return (
+    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-white">
+      <Icon name="check" className="size-4" />
+    </span>
+  );
 }

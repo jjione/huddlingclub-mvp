@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import s from "./mockup.module.css";
+import { CheckIcon } from "@/app/toast";
 
 // 아이폰 안에 들어가는 화면 그림이에요. 실제 화면(주문 붙여넣기·보낸 기록)과 같은 모양을
 // 작게 흉내 낸 것이라 누를 수 있는 것은 없고, 화면 읽기 프로그램도 읽지 않아요.
@@ -383,18 +384,7 @@ export function SendScene() {
         <p
           className={`${A} ${s.cToast} flex w-[350px] items-center gap-3 rounded-xl bg-foreground px-5 py-4 text-[16px] font-bold text-background`}
         >
-          <svg
-            viewBox="0 0 24 24"
-            width="20"
-            height="20"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M5 12.5 10 17.5 19 7.5" />
-          </svg>
+          <CheckIcon />
           주소를 복사했어요.
         </p>
       </div>
