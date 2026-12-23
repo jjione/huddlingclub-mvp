@@ -7,7 +7,7 @@ import {
   type SaveResult,
 } from "@/app/delivery/actions";
 import { Icon } from "@/app/icons";
-import { CARD_BUTTON, FIELD, PRIMARY } from "@/app/ui";
+import { CARD_BUTTON, FIELD, PRIMARY, SOFT } from "@/app/ui";
 import { MAX_PACK_COUNT, packLabel, wonLabel } from "@/lib/delivery-setup";
 
 export type LeftoverValue = {
@@ -24,7 +24,7 @@ type Kind = "회수" | "할인";
 
 const CHIP = "min-h-11 cursor-pointer rounded-lg border bg-background px-4";
 const chip = (on: boolean) =>
-  `${CHIP} ${on ? "border-primary font-semibold" : "border-line-strong"}`;
+  `${CHIP} ${on ? "border-foreground font-semibold" : "border-line-strong"}`;
 const STEP =
   "flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-line-strong text-xl disabled:opacity-40";
 
@@ -239,8 +239,8 @@ export function Leftover({
           )}
           <button
             type="submit"
-            // 팝업의 마무리는 "완료"라서, "추가"는 테두리 버튼이에요.
-            className="min-h-12 cursor-pointer rounded-lg border border-line-strong bg-background px-4 font-semibold disabled:cursor-default disabled:text-disabled-text"
+            // 팝업의 마무리는 "완료"라서, "추가"는 연보라 버튼이에요.
+            className={SOFT}
             disabled={pending || count < 1 || (kind === "할인" && price === "")}
           >
             {pending ? "저장 중 · · ·🫐" : "추가"}

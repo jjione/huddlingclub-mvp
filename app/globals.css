@@ -6,6 +6,8 @@
   --foreground: #001114;
   --primary: #6554c0;
   --on-primary: #ffffff;
+  --primary-soft: #eeebfb;
+  --on-primary-soft: #43349b;
   --sub: #5b6366;
   --surface: #f5f6f7;
   --line: #e8eaec;
@@ -39,6 +41,8 @@
   --color-foreground: var(--foreground);
   --color-primary: var(--primary);
   --color-on-primary: var(--on-primary);
+  --color-primary-soft: var(--primary-soft);
+  --color-on-primary-soft: var(--on-primary-soft);
   --color-sub: var(--sub);
   --color-surface: var(--surface);
   --color-line: var(--line);

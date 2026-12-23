@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import { PRIMARY } from "@/app/ui";
+import { PRIMARY, SOFT } from "@/app/ui";
 import { SEND_DONE_ANIMATION } from "@/lib/send-done-animation";
 
 // 보낸 기록을 저장한 뒤 화면 전체를 덮는 완료 화면.
@@ -74,11 +74,7 @@ export function SendDone({
         >
           주문 기록으로 가기
         </Link>
-        <button
-          type="button"
-          onClick={onMore}
-          className="min-h-12 cursor-pointer rounded-lg border border-line-strong bg-background px-4 font-bold"
-        >
+        <button type="button" onClick={onMore} className={SOFT}>
           추가 택배 보내기
         </button>
       </div>

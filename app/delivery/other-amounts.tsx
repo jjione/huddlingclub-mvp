@@ -113,7 +113,7 @@ export function OtherAmounts({
                   item.amount == null
                     ? "fix-blink border-error"
                     : picked?.kind === item.kind
-                      ? "border-primary"
+                      ? "border-foreground"
                       : "border-line-strong"
                 }`}
                 onClick={() => {
@@ -166,7 +166,7 @@ export function OtherAmounts({
                   aria-pressed={picked.kind === kind}
                   className={`cursor-pointer rounded-full border bg-background px-3 py-1 ${
                     picked.kind === kind
-                      ? "border-primary"
+                      ? "border-foreground"
                       : "border-line-strong"
                   }`}
                   onClick={() => setPicked({ kind, existing: false })}
