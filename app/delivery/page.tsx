@@ -10,10 +10,11 @@ import { MonthSummary } from "@/app/delivery/month-summary";
 import { LoadFailed, TotalsLoading } from "@/app/history/states";
 import { BackToCalendar } from "@/app/from-calendar";
 import { LargeToggle } from "@/app/large-toggle";
-import { NextDay, NextMissing } from "@/app/next-missing";
+import { BackToStats, NextDay, NextMissing } from "@/app/next-missing";
 import { TabBar } from "@/app/tab-bar";
 import { readDay, shiftDay, todayInKorea } from "@/lib/days";
 import { storeTotal } from "@/lib/delivery-setup";
+import { keepBack, statsHref } from "@/lib/stats-return";
 import { sumWeights } from "@/lib/totals";
 import { createClient } from "@/lib/supabase/server";
 
@@ -26,6 +27,8 @@ type SearchParams = Promise<{
   other?: string | string[];
   // direct=1은 통계에서 "직접 배송의 금액 안 적음"을 눌러 온 경우예요.
   direct?: string | string[];
+  // back은 돌아갈 통계의 기간이에요.
+  back?: string | string[];
 }>;
 
 // 납품 탭 (S21~S23). 날짜를 고르면 그날 화면이 열리고, 그날 수확량과 등록한 매장·규격을 보여 줘요.
@@ -75,6 +78,8 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
   const from = query.from === "calendar" ? "calendar" : "";
   const fromOther = query.other === "1";
   const openDirect = query.direct === "1";
+  const keep = keepBack(query.back);
+  const backHref = statsHref(query.back);
 
   // DB의 권한 규칙 때문에 로그인한 사람의 기록만 돌아와요.
   const [harvest, stores, sizes, deliveries, parcels, others] =
@@ -179,7 +184,26 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
       .order("delivery_date", { ascending: false })
       .limit(1);
     const date = missing.data?.[0]?.delivery_date;
-    next = date ? `/delivery?date=${date}&fix=1` : null;
+    next = date ? `/delivery?date=${date}&fix=1${keep}` : null;
+  }
+  // 직접 배송의 금액을 적으러 온 경우: 이 날을 다 적었으면 다음 안 적은 날로 안내해요.
+  const directDone =
+    openDirect &&
+    !error &&
+    !(others.data ?? []).some(
+      (row) => row.kind === "직접 배송" && row.amount == null,
+    );
+  let nextDirect: string | null = null;
+  if (directDone) {
+    const missing = await supabase
+      .from("other_amounts")
+      .select("amount_date")
+      .eq("kind", "직접 배송")
+      .is("amount", null)
+      .order("amount_date", { ascending: false })
+      .limit(1);
+    const date = missing.data?.[0]?.amount_date;
+    nextDirect = date ? `/delivery?date=${date}&direct=1${keep}` : null;
   }
 
   return (
@@ -237,17 +261,18 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
           <Suspense key={day.slice(0, 7)} fallback={<TotalsLoading />}>
             <MonthSummary day={day} />
           </Suspense>
-          {done && <NextMissing href={next} what="가격" />}
+          {done && <NextMissing href={next} what="가격" back={backHref} />}
+          {directDone && (
+            <NextMissing href={nextDirect} what="금액" back={backHref} />
+          )}
           {fromOther &&
             (olderOther ? (
               <NextDay
-                href={`/delivery?date=${olderOther}&other=1`}
-                label="지난 기타 보기"
+                href={`/delivery?date=${olderOther}&other=1${keep}`}
+                label="다음 기타 보기"
               />
             ) : (
-              <p role="status" className="py-2 text-center text-sub">
-                기타를 모두 봤어요.
-              </p>
+              <BackToStats message="기타를 모두 봤어요." href={backHref} />
             ))}
         </>
       )}

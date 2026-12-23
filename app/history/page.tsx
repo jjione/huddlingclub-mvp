@@ -20,6 +20,7 @@ import {
 import { formatPhone, formatWeight } from "@/lib/parse-orders";
 import { readAll } from "@/lib/read-all";
 import { createClient } from "@/lib/supabase/server";
+import { keepBack, statsHref } from "@/lib/stats-return";
 import { kgLabel, sumWeights } from "@/lib/totals";
 import { Icon } from "@/app/icons";
 
@@ -38,6 +39,8 @@ type Row = {
 type SearchParams = Promise<{
   date?: string | string[];
   fix?: string | string[];
+  // back은 돌아갈 통계의 기간이에요.
+  back?: string | string[];
   from?: string | string[];
 }>;
 
@@ -102,7 +105,7 @@ async function History({ searchParams }: { searchParams: SearchParams }) {
       </Suspense>
       <DayNav base="/history" day={day} today={today} from={from} />
       <Suspense key={day} fallback={<ListLoading />}>
-        <DayOrders day={day} fix={fix} />
+        <DayOrders day={day} fix={fix} back={query.back} />
       </Suspense>
     </>
   );
@@ -164,7 +167,15 @@ async function MonthTotals({ day }: { day: string }) {
   );
 }
 
-async function DayOrders({ day, fix }: { day: string; fix: boolean }) {
+async function DayOrders({
+  day,
+  fix,
+  back,
+}: {
+  day: string;
+  fix: boolean;
+  back?: string | string[];
+}) {
   const supabase = await createClient();
   // DB의 권한 규칙 때문에 로그인한 사람의 기록만 돌아와요.
   const { data, error } = await supabase
@@ -201,7 +212,9 @@ async function DayOrders({ day, fix }: { day: string; fix: boolean }) {
       .order("sent_at", { ascending: false })
       .limit(1);
     const sentAt = missing.data?.[0]?.sent_at;
-    next = sentAt ? `/history?date=${dayInKorea(sentAt)}&fix=1` : null;
+    next = sentAt
+      ? `/history?date=${dayInKorea(sentAt)}&fix=1${keepBack(back)}`
+      : null;
   }
 
   // 날짜를 옮기면 체크한 것이 남지 않게 key에 날짜를 둬요.
@@ -227,7 +240,7 @@ async function DayOrders({ day, fix }: { day: string; fix: boolean }) {
   return (
     <>
       {list}
-      {done && <NextMissing href={next} what="금액" />}
+      {done && <NextMissing href={next} what="금액" back={statsHref(back)} />}
     </>
   );
 }

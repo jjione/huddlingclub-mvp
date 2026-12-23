@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import {
   deleteOtherAmount,
   saveOtherAmount,
@@ -44,7 +44,14 @@ export function OtherAmounts({
     direct?.amount != null ? direct.amount.toLocaleString("ko-KR") : "",
   );
   const [message, setMessage] = useState("");
+  const [amountFirst, setAmountFirst] = useState(openDirect);
   const [pending, startTransition] = useTransition();
+  // 금액을 안 적어서 고치러 온 경우: 다른 "미기재" 칸처럼 직접 배송 알약을 빨간 테두리로 알려요.
+  const needsAmount = direct !== undefined && direct.amount == null;
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (needsAmount) box.current?.scrollIntoView({ block: "center" });
+  }, [needsAmount]);
 
   const unused = OTHER_KINDS.filter(
     (kind) => !items.some((item) => item.kind === kind),
@@ -68,7 +75,7 @@ export function OtherAmounts({
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <div ref={box} className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
         <p className="w-full text-small text-sub">기타 (후숙·직접 배송 등)</p>
         {items.map((item) => (
@@ -78,19 +85,33 @@ export function OtherAmounts({
             aria-label={`${item.kind} ${kgLabel(item.grams)} 수정`}
             aria-pressed={picked?.kind === item.kind}
             className={`cursor-pointer rounded-full border bg-background px-3 py-1 ${
-              picked?.kind === item.kind
-                ? "border-primary"
-                : "border-line-strong"
+              needsAmount && item.kind === "직접 배송" && item.amount == null
+                ? "fix-blink border-error"
+                : picked?.kind === item.kind
+                  ? "border-primary"
+                  : "border-line-strong"
             }`}
             onClick={() => {
               setMessage("");
               setText(gramsToKgText(item.grams));
               setWon(item.amount?.toLocaleString("ko-KR") ?? "");
+              setAmountFirst(item.kind === "직접 배송" && item.amount == null);
               setPicked({ kind: item.kind, existing: true });
             }}
           >
             {item.kind} {kgLabel(item.grams)}
             {item.amount != null && ` · ${wonLabel(item.amount)}`}
+            {/* 입력칸이 열려 있으면 이미 적는 중이라 숨겨요. */}
+            {item.kind === "직접 배송" &&
+              item.amount == null &&
+              picked?.kind !== item.kind && (
+                <>
+                  {" · "}
+                  <span className="text-small text-error underline">
+                    금액 없음
+                  </span>
+                </>
+              )}
           </button>
         ))}
         {unused.length > 0 && !picked && (
@@ -102,6 +123,7 @@ export function OtherAmounts({
               setMessage("");
               setText("");
               setWon("");
+              setAmountFirst(false);
               setPicked({ kind: unused[0], existing: false });
             }}
           >
@@ -147,7 +169,7 @@ export function OtherAmounts({
               type="text"
               inputMode="decimal"
               autoComplete="off"
-              autoFocus={!openDirect}
+              autoFocus={!amountFirst}
               aria-label={`${picked.kind} 양 (kg)`}
               placeholder="양 (예: 3 또는 2.5)"
               value={text}
@@ -166,7 +188,7 @@ export function OtherAmounts({
                 type="text"
                 inputMode="numeric"
                 autoComplete="off"
-                autoFocus={openDirect}
+                autoFocus={amountFirst}
                 aria-label="받은 금액 (원)"
                 placeholder="받은 금액"
                 value={won}

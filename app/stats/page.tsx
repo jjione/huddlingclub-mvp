@@ -12,6 +12,7 @@ import { wonLabel } from "@/lib/delivery-setup";
 import { readAll } from "@/lib/read-all";
 import { BASE_FEE_PERCENT, rateOn, type Rate } from "@/lib/rates";
 import { freeShippingDays, SHIPPING_PER_ORDER } from "@/lib/sale-price";
+import { backParam } from "@/lib/stats-return";
 import { createClient } from "@/lib/supabase/server";
 import { kgLabel, sumWeights } from "@/lib/totals";
 
@@ -127,6 +128,8 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
     ? (query.range as Range)
     : "month";
   const { first, last } = periodOf(range, today, query.from, query.to);
+  // 다른 화면에 갔다가 돌아올 때 보던 기간을 유지해요.
+  const back = backParam(range, first, last);
   // 끝날 다음 날 0시까지 (끝은 포함하지 않는 날짜)
   const until = shiftDay(last, 1);
 
@@ -315,7 +318,7 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
       name: kind,
       value: kgLabel(rows.reduce((sum, row) => sum + row.grams, 0)),
       details: [],
-      href: `/delivery?date=${day}&other=1`,
+      href: `/delivery?date=${day}&other=1${back}`,
     };
   });
   // 매장별로 나눠요. 같은 규격·가격은 팩 수를 더해요.
@@ -369,7 +372,7 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
             before: "미기재 가격",
             count: `${unpricedPacks}건`,
             after: "",
-            href: `/delivery?date=${unpricedDay}&fix=1`,
+            href: `/delivery?date=${unpricedDay}&fix=1${back}`,
             go: "가격 적으러 가기",
           },
         ]
@@ -385,7 +388,7 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
             before: "미기재 금액",
             count: `${noAmountOrders}건`,
             after: "",
-            href: `/history?date=${missingAmountDay}&fix=1`,
+            href: `/history?date=${missingAmountDay}&fix=1${back}`,
             go: "금액 적으러 가기",
           },
         ]
@@ -398,7 +401,7 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
     .at(-1);
   const directLink = (count: number): Line => ({
     label: `${count}건`,
-    href: `/delivery?date=${directDay}&other=1`,
+    href: `/delivery?date=${directDay}&other=1${back}`,
   });
   const noAmountDirectDay = noAmountDirect
     .map((row) => row.amount_date)
@@ -414,7 +417,7 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
             before: "미기재 금액",
             count: `${noAmountDirect.length}건`,
             after: "",
-            href: `/delivery?date=${noAmountDirectDay}&direct=1`,
+            href: `/delivery?date=${noAmountDirectDay}&direct=1${back}`,
             go: "금액 적으러 가기",
           },
         ]

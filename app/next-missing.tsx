@@ -21,21 +21,38 @@ export function NextDay({ href, label }: { href: string; label: string }) {
   );
 }
 
+// 통계에서 시작한 일을 다 마쳤을 때: 알림 글과 함께 통계로 돌아가는 버튼.
+export function BackToStats({
+  message,
+  href,
+}: {
+  message: string;
+  href: string;
+}) {
+  return (
+    <>
+      <p role="status" className="py-2 text-center text-sub">
+        {message}
+      </p>
+      <NextDay href={href} label="통계로 돌아가기" />
+    </>
+  );
+}
+
 // 통계에서 "안 적은 곳"을 눌러 왔을 때, 이 날을 다 적었으면 다음 날짜로 안내해요.
 export function NextMissing({
   href,
   what,
+  back,
 }: {
   // 다음으로 안 적은 날의 주소. 없으면 null
   href: string | null;
   what: string;
+  // 돌아갈 통계 주소
+  back: string;
 }) {
   if (!href) {
-    return (
-      <p role="status" className="py-2 text-center text-sub">
-        {what}을 모두 적었어요.
-      </p>
-    );
+    return <BackToStats message={`${what}을 모두 적었어요.`} href={back} />;
   }
-  return <NextDay href={href} label={`다음 빈 ${what}`} />;
+  return <NextDay href={href} label={`다음 빈 ${what} 보기`} />;
 }
