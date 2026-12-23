@@ -7,7 +7,7 @@ import { Icon } from "@/app/icons";
 import { LargeToggle } from "@/app/large-toggle";
 import { PeriodPicker } from "@/app/stats/period-picker";
 import { TabBar } from "@/app/tab-bar";
-import { originalPrice, type Adjustment } from "@/lib/adjustments";
+import { cutOf, type Adjustment } from "@/lib/adjustments";
 import { dayInKorea, shiftDay, todayInKorea } from "@/lib/days";
 import { wonLabel } from "@/lib/delivery-setup";
 import { readAll } from "@/lib/read-all";
@@ -30,7 +30,13 @@ type Line =
   // "1건 ›"처럼 글자 바로 옆에 화살표가 있는 링크
   | { label: string; href: string }
   // href가 있으면 줄 전체를 눌러 그날로 가요.
-  | { name: string; value: string; details: [string, string][]; href?: string }
+  | {
+      name: string;
+      value: string;
+      details: [string, string][];
+      href?: string;
+      plain?: boolean;
+    }
   | { before: string; count: string; after: string; href: string; go: string };
 
 const RANGES = ["week", "month", "half", "custom"] as const;
@@ -226,15 +232,10 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
   const parcel = sumWeights(orders.map((row) => row.weight));
   const deliveries = delivered.filter((row) => row.delivery_date >= first);
   // 회수·할인 (D31): 원래 가격은 그 전에 가져다 놓은 기록에서 찾아요.
-  const leftovers = adjustments.map((row) => {
-    const original = originalPrice(delivered, row);
-    const lost = original ? original.price * row.discard_count : 0;
-    const off =
-      original && row.discount_price !== null
-        ? Math.max(0, original.price - row.discount_price) * row.discount_count
-        : 0;
-    return { ...row, lost, off, soldDate: original?.date ?? row.adjust_date };
-  });
+  const leftovers = adjustments.map((row) => ({
+    ...row,
+    ...cutOf(delivered, row),
+  }));
   const lostSales = leftovers.reduce((sum, row) => sum + row.lost + row.off, 0);
   // 회수한 것은 팔린 양이 아니에요.
   // 매장별로 가져다 놓은 양에서 회수를 빼요. 가져다 놓은 것이 이 기간 밖이면
@@ -437,11 +438,29 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
   }
   const storeList = [...stores].sort(([a], [b]) => a.localeCompare(b, "ko"));
   const deliveryLines: Line[] = [
-    ...storeList.map(([name, store]) => ({
-      name,
-      value: kgLabel(Math.max(0, netGrams.get(name) ?? store.grams)),
-      details: [],
-    })),
+    ...storeList.map(([name, store]) => {
+      // 회수가 있으면 무게가 왜 줄었는지 팩 수로 한 줄만 보여 줘요.
+      const packs = new Map<number, number>();
+      for (const row of leftovers) {
+        if (row.store_name !== name || row.discard_count === 0) continue;
+        packs.set(
+          row.pack_grams,
+          (packs.get(row.pack_grams) ?? 0) + row.discard_count,
+        );
+      }
+      const returned = [...packs]
+        .sort(([a], [b]) => a - b)
+        .map(([grams, count]) => `${grams}g ${count}팩`)
+        .join(" · ");
+      const details: [string, string][] = returned ? [["회수", returned]] : [];
+      return {
+        name,
+        value: kgLabel(Math.max(0, netGrams.get(name) ?? store.grams)),
+        details,
+        // 회수가 있는 매장만 굵어 보이지 않게 해요.
+        plain: true,
+      };
+    }),
   ];
   const deliverySalesLines: Line[] = [
     ...storeList
@@ -498,10 +517,24 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
         ]
       : []),
   ];
+  // 택배도 매장처럼 [내용, 금액] 두 칸으로, 주문이 많아도 길지 않게 무게별로 묶어요.
+  const byWeight = new Map<number, { count: number; amount: number }>();
+  for (const row of orders) {
+    if (row.sale_amount === null) continue;
+    const grams = sumWeights([row.weight]).grams;
+    const group = byWeight.get(grams) ?? { count: 0, amount: 0 };
+    group.count += 1;
+    group.amount += row.sale_amount;
+    byWeight.set(grams, group);
+  }
   const parcelSalesLines: Line[] = [
-    ...(orders.length > noAmountOrders
-      ? [`${orders.length - noAmountOrders}건`]
-      : []),
+    ...[...byWeight]
+      .sort(([a], [b]) => a - b)
+      .map(([grams, { count, amount }]) => ({
+        name: `${grams > 0 ? kgLabel(grams) : "무게 모름"} · ${count}건`,
+        value: wonLabel(amount),
+        details: [],
+      })),
     ...(noAmountOrders > 0
       ? [
           {
@@ -764,10 +797,10 @@ function Row({
               <div
                 key={line.name}
                 // 내역이 있는 매장끼리는 선으로 나눠요.
-                className={`pr-6 ${line.details.length > 0 ? "border-t border-line pt-2 first:border-t-0 first:pt-0" : ""}`}
+                className={`pr-6 ${line.details.length > 0 && !line.plain ? "border-t border-line pt-2 first:border-t-0 first:pt-0" : ""}`}
               >
                 <p
-                  className={`flex justify-between gap-2 text-foreground ${line.details.length > 0 ? "font-semibold" : ""}`}
+                  className={`flex justify-between gap-2 text-foreground ${line.details.length > 0 && !line.plain ? "font-semibold" : ""}`}
                 >
                   <span>{line.name}</span>
                   <span>{line.value}</span>

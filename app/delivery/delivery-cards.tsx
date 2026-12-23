@@ -430,6 +430,8 @@ function StoreCard({
     const price = priceFor(grams, base);
     if (price !== null) money += price * count;
   }
+  // 회수·할인한 만큼은 빼서 통계의 매출과 같은 숫자를 보여요.
+  const cut = leftovers?.reduce((sum, item) => sum + item.cut, 0) ?? 0;
   return (
     <div
       ref={card}
@@ -494,7 +496,9 @@ function StoreCard({
           <p className="flex items-baseline justify-between">
             <span className="text-small text-sub">합계 {kgLabel(total)}</span>
             {money > 0 && (
-              <span className="text-strong font-bold">{wonLabel(money)}</span>
+              <span className="text-strong font-bold">
+                {wonLabel(Math.max(0, money - cut))}
+              </span>
             )}
           </p>
         </div>

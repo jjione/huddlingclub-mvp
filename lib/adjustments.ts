@@ -17,6 +17,17 @@ type Delivered = {
   pack_price: number | null;
 };
 
+// 회수·할인으로 덜 받는 금액. 원래 가격을 모르면 빼지 않아요.
+export function cutOf(deliveries: Delivered[], item: Adjustment) {
+  const original = originalPrice(deliveries, item);
+  const lost = original ? original.price * item.discard_count : 0;
+  const off =
+    original && item.discount_price !== null
+      ? Math.max(0, original.price - item.discount_price) * item.discount_count
+      : 0;
+  return { lost, off, soldDate: original?.date ?? item.adjust_date };
+}
+
 // 원래 가격: 정리한 날보다 먼저 가져다 놓은 것 중 가장 최근 가격이에요.
 // 없으면 같은 날 가져다 놓은 가격을 써요. 따로 저장하지 않고 볼 때 찾아요.
 export function originalPrice(deliveries: Delivered[], item: Adjustment) {

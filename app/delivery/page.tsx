@@ -1,3 +1,4 @@
+import { cutOf, type Adjustment } from "@/lib/adjustments";
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -17,6 +18,11 @@ import { storeTotal } from "@/lib/delivery-setup";
 import { keepBack, statsHref } from "@/lib/stats-return";
 import { sumWeights } from "@/lib/totals";
 import { createClient } from "@/lib/supabase/server";
+
+function cutAmount(deliveries: Parameters<typeof cutOf>[0], item: Adjustment) {
+  const { lost, off } = cutOf(deliveries, item);
+  return lost + off;
+}
 
 // fix=1은 통계에서 "가격 안 적은 칸"을 눌러 온 경우예요.
 type SearchParams = Promise<{
@@ -82,47 +88,57 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
   const backHref = statsHref(query.back);
 
   // DB의 권한 규칙 때문에 로그인한 사람의 기록만 돌아와요.
-  const [harvest, stores, sizes, deliveries, parcels, others, adjusted] =
-    await Promise.all([
-      supabase
-        .from("harvests")
-        .select("grams")
-        .eq("harvest_date", day)
-        .maybeSingle(),
-      supabase
-        .from("stores")
-        .select("id, name")
-        .order("created_at")
-        .order("id"),
-      supabase
-        .from("pack_sizes")
-        .select("store_id, grams, pack_price")
-        .order("grams"),
-      supabase
-        .from("deliveries")
-        .select("store_name, pack_grams, pack_count, pack_price")
-        .eq("delivery_date", day),
-      // 택배 무게는 새로 적지 않고, 그날 보낸 기록을 읽기만 해요 (D23).
-      supabase
-        .from("sent_orders")
-        .select("weight")
-        .gte("sent_at", `${day}T00:00:00+09:00`)
-        .lt("sent_at", `${shiftDay(day, 1)}T00:00:00+09:00`),
-      // 후숙·직접 배송 등 그 밖의 양 (S28)
-      supabase
-        .from("other_amounts")
-        .select("*")
-        .eq("amount_date", day)
-        .order("created_at"),
-      // 그날 정리한 회수·할인 (D31)
-      supabase
-        .from("delivery_adjustments")
-        .select(
-          "id, store_name, pack_grams, discard_count, discount_count, discount_price",
-        )
-        .eq("adjust_date", day)
-        .order("created_at"),
-    ]);
+  const [
+    harvest,
+    stores,
+    sizes,
+    deliveries,
+    parcels,
+    others,
+    adjusted,
+    recent,
+  ] = await Promise.all([
+    supabase
+      .from("harvests")
+      .select("grams")
+      .eq("harvest_date", day)
+      .maybeSingle(),
+    supabase.from("stores").select("id, name").order("created_at").order("id"),
+    supabase
+      .from("pack_sizes")
+      .select("store_id, grams, pack_price")
+      .order("grams"),
+    supabase
+      .from("deliveries")
+      .select("store_name, pack_grams, pack_count, pack_price")
+      .eq("delivery_date", day),
+    // 택배 무게는 새로 적지 않고, 그날 보낸 기록을 읽기만 해요 (D23).
+    supabase
+      .from("sent_orders")
+      .select("weight")
+      .gte("sent_at", `${day}T00:00:00+09:00`)
+      .lt("sent_at", `${shiftDay(day, 1)}T00:00:00+09:00`),
+    // 후숙·직접 배송 등 그 밖의 양 (S28)
+    supabase
+      .from("other_amounts")
+      .select("*")
+      .eq("amount_date", day)
+      .order("created_at"),
+    // 그날 정리한 회수·할인 (D31)
+    supabase
+      .from("delivery_adjustments")
+      .select(
+        "id, store_name, pack_grams, discard_count, discount_count, discount_price",
+      )
+      .eq("adjust_date", day)
+      .order("created_at"),
+    // 회수·할인의 원래 가격을 찾으려고 2주 전까지의 납품을 읽어요 (통계와 같은 기준).
+    supabase
+      .from("deliveries")
+      .select("delivery_date, store_name, pack_grams, pack_price")
+      .gte("delivery_date", shiftDay(day, -14))
+      .lte("delivery_date", day),
+  ]);
   const { data, error: harvestError } = harvest;
   const error =
     harvestError || deliveries.error || parcels.error || others.error;
@@ -280,6 +296,10 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
                       discard: row.discard_count,
                       discount: row.discount_count,
                       price: row.discount_price,
+                      cut: cutAmount(recent.data ?? [], {
+                        ...row,
+                        adjust_date: day,
+                      }),
                     }))
               }
               // 지난 날 중 기록이 없는 날만 매장 카드를 숨겨요. 오늘은 바로 적을 수 있어야 해요.

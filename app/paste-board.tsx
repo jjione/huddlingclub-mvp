@@ -595,6 +595,7 @@ function OrderCard({
   checkbox?: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const [asking, setAsking] = useState(false);
   const excluded = result.number === null;
   const doubtful = excluded && !result.sentOnly;
   // 찾은 우편번호는 화면에만 붙여요. 주소를 고치면 다시 찾아요.
@@ -692,8 +693,31 @@ function OrderCard({
         </div>
       )}
 
+      {/* 지우면 되돌릴 수 없어서 한 번 물어봐요. */}
+      {asking && (
+        <p role="alert" className="text-small text-error">
+          이 주문을 삭제할까요?
+        </p>
+      )}
       <div className={CARD_ACTIONS}>
-        {item.editing !== undefined ? (
+        {asking ? (
+          <>
+            <button
+              type="button"
+              onClick={() => setAsking(false)}
+              className={CARD_BUTTON}
+            >
+              취소
+            </button>
+            <button
+              type="button"
+              onClick={() => removeItem(item.id)}
+              className={`${CARD_BUTTON} font-semibold text-error`}
+            >
+              삭제
+            </button>
+          </>
+        ) : item.editing !== undefined ? (
           <>
             <button
               type="button"
@@ -752,7 +776,7 @@ function OrderCard({
             </button>
             <button
               type="button"
-              onClick={() => removeItem(item.id)}
+              onClick={() => setAsking(true)}
               aria-label={`${label} 삭제`}
               className={CARD_BUTTON}
             >
