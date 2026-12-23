@@ -76,59 +76,72 @@ export function OtherAmounts({
 
   return (
     <div ref={box} className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <p className="w-full text-small text-sub">기타 (후숙·직접 배송 등)</p>
-        {items.map((item) => (
-          <button
-            key={item.kind}
-            type="button"
-            aria-label={`${item.kind} ${kgLabel(item.grams)} 수정`}
-            aria-pressed={picked?.kind === item.kind}
-            className={`cursor-pointer rounded-full border bg-background px-3 py-1 ${
-              needsAmount && item.kind === "직접 배송" && item.amount == null
-                ? "fix-blink border-error"
-                : picked?.kind === item.kind
-                  ? "border-primary"
-                  : "border-line-strong"
-            }`}
-            onClick={() => {
-              setMessage("");
-              setText(gramsToKgText(item.grams));
-              setWon(item.amount?.toLocaleString("ko-KR") ?? "");
-              setAmountFirst(item.kind === "직접 배송" && item.amount == null);
-              setPicked({ kind: item.kind, existing: true });
-            }}
-          >
-            {item.kind} {kgLabel(item.grams)}
-            {item.amount != null && ` · ${wonLabel(item.amount)}`}
-            {/* 입력칸이 열려 있으면 이미 적는 중이라 숨겨요. */}
-            {item.kind === "직접 배송" &&
-              item.amount == null &&
-              picked?.kind !== item.kind && (
-                <>
-                  {" · "}
-                  <span className="text-small text-error underline">
-                    금액 없음
-                  </span>
-                </>
-              )}
-          </button>
-        ))}
-        {unused.length > 0 && !picked && (
-          <button
-            type="button"
-            aria-label="기타 추가"
-            className="flex size-11 cursor-pointer items-center justify-center rounded-full border border-line-strong bg-background text-xl"
-            onClick={() => {
-              setMessage("");
-              setText("");
-              setWon("");
-              setAmountFirst(false);
-              setPicked({ kind: unused[0], existing: false });
-            }}
-          >
-            +
-          </button>
+      <div>
+        <div className="flex min-h-10 items-center gap-2">
+          <span className="text-sub">기타</span>
+          {unused.length > 0 && !picked && (
+            <button
+              type="button"
+              aria-label="기타 추가"
+              className="flex size-9 cursor-pointer items-center justify-center rounded-full border border-line-strong bg-background text-xl"
+              onClick={() => {
+                setMessage("");
+                setText("");
+                setWon("");
+                setAmountFirst(false);
+                setPicked({ kind: unused[0], existing: false });
+              }}
+            >
+              +
+            </button>
+          )}
+          <span className="ml-auto">
+            {kgLabel(items.reduce((sum, item) => sum + item.grams, 0))}
+          </span>
+        </div>
+        {items.length > 0 && (
+          <div className="flex flex-wrap gap-2 pb-1">
+            {items.map((item) => (
+              <button
+                key={item.kind}
+                type="button"
+                aria-label={`${item.kind} ${kgLabel(item.grams)} 수정`}
+                aria-pressed={picked?.kind === item.kind}
+                className={`cursor-pointer rounded-full border bg-background px-3 py-1 text-small ${
+                  needsAmount &&
+                  item.kind === "직접 배송" &&
+                  item.amount == null
+                    ? "fix-blink border-error"
+                    : picked?.kind === item.kind
+                      ? "border-primary"
+                      : "border-line-strong"
+                }`}
+                onClick={() => {
+                  setMessage("");
+                  setText(gramsToKgText(item.grams));
+                  setWon(item.amount?.toLocaleString("ko-KR") ?? "");
+                  setAmountFirst(
+                    item.kind === "직접 배송" && item.amount == null,
+                  );
+                  setPicked({ kind: item.kind, existing: true });
+                }}
+              >
+                {item.kind} {kgLabel(item.grams)}
+                {item.amount != null && ` · ${wonLabel(item.amount)}`}
+                {/* 입력칸이 열려 있으면 이미 적는 중이라 숨겨요. */}
+                {item.kind === "직접 배송" &&
+                  item.amount == null &&
+                  picked?.kind !== item.kind && (
+                    <>
+                      {" · "}
+                      <span className="text-small text-error underline">
+                        금액 없음
+                      </span>
+                    </>
+                  )}
+              </button>
+            ))}
+          </div>
         )}
       </div>
 

@@ -6,7 +6,7 @@ import { CARD_BUTTON, FIELD, PRIMARY, TEXT_BUTTON } from "@/app/ui";
 import { gramsToKgText } from "@/lib/harvest";
 import { kgLabel } from "@/lib/totals";
 
-// 그날 수확량 한 칸 (D20). 적으면 "12.5kg"로 보이고, 수정으로 다시 적어요. 적지 않은 날은 "—"로 보여요.
+// 그날 수확량 한 칸 (D20). 적으면 "12.5kg"로 보이고, 수정으로 다시 적어요. 적지 않은 날은 "-"로 보여요.
 export function HarvestBox({
   day,
   grams,
@@ -39,36 +39,42 @@ export function HarvestBox({
   // 수정하는 중이 아니면 값과 "수정" 버튼만 보여 줘요. 안 적었으면 "—"와 "적기"예요.
   if (!editing) {
     return (
-      <div className="flex items-center justify-between">
-        <strong
-          className={`text-number ${grams === null ? "font-extralight" : "font-extrabold"}`}
-        >
-          {grams === null ? "—" : kgLabel(grams)}
-        </strong>
-        <button
-          type="button"
-          aria-label={grams === null ? "수확량 적기" : "수확량 수정"}
-          className={CARD_BUTTON}
-          onClick={() => {
-            setText(grams === null ? "" : gramsToKgText(grams));
-            setMessage("");
-            setEditing(true);
-          }}
-        >
-          {grams === null ? "적기" : "수정"}
-        </button>
+      <div className="flex min-h-12 items-center justify-between gap-2">
+        <span className="font-semibold">수확</span>
+        <span className="flex items-center gap-3">
+          {grams === null ? (
+            <span className="text-sub">-</span>
+          ) : (
+            <strong className="text-title font-bold">{kgLabel(grams)}</strong>
+          )}
+          <button
+            type="button"
+            aria-label={grams === null ? "수확량 적기" : "수확량 수정"}
+            className={CARD_BUTTON}
+            onClick={() => {
+              setText(grams === null ? "" : gramsToKgText(grams));
+              setMessage("");
+              setEditing(true);
+            }}
+          >
+            {grams === null ? "적기" : "수정"}
+          </button>
+        </span>
       </div>
     );
   }
 
   return (
     <form
-      className="flex flex-col gap-2"
+      className="flex flex-col gap-2 py-2"
       onSubmit={(event) => {
         event.preventDefault();
         save();
       }}
     >
+      <label htmlFor="harvest-kg" className="font-semibold">
+        수확
+      </label>
       <div className="flex items-center gap-2">
         <input
           id="harvest-kg"
