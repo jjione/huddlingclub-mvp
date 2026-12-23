@@ -458,7 +458,7 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
 // 금액 묶음의 제목과 합. 오른쪽 여백은 아래 줄의 ∨ 자리만큼이에요.
 function GroupTitle({ name, value }: { name: string; value: string }) {
   return (
-    <p className="flex min-h-10 items-center justify-between border-t border-line-strong pr-6 font-bold">
+    <p className="-mb-3 flex min-h-12 items-center justify-between border-t border-line-strong pr-6 font-bold">
       <span>{name}</span>
       <span>{value}</span>
     </p>
