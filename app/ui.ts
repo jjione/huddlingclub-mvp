@@ -20,3 +20,7 @@ export const FIELD = "rounded-lg border border-line-strong p-3";
 // 실패 알림 상자. 다시 해야 하는 오류는 화면 안에 남겨요.
 export const ERROR_BOX =
   "flex flex-col gap-2 rounded-xl border border-line-strong p-4";
+
+// 팩 수를 올리고 내리는 − + 버튼
+export const STEP_BUTTON =
+  "flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-line-strong text-xl disabled:opacity-40";

@@ -8,6 +8,7 @@ import { DaySummary } from "@/app/delivery/day-summary";
 import type { OtherItem } from "@/app/delivery/other-amounts";
 import { DeliveryCards, type CardStore } from "@/app/delivery/delivery-cards";
 import { MonthSummary } from "@/app/delivery/month-summary";
+import { CoachMarks } from "@/app/coach-marks";
 import { LoadFailed, TotalsLoading } from "@/app/history/states";
 import { BackToCalendar } from "@/app/from-calendar";
 import { LargeToggle } from "@/app/large-toggle";
@@ -270,6 +271,13 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
               <HarvestBox key={day} day={day} grams={data?.grams ?? null} />
             }
           />
+          {/* 처음 들어온 오늘 화면에서만 사용법을 알려 줘요. */}
+          {day === today &&
+            !registryFailed &&
+            !fix &&
+            !openDirect &&
+            !fromOther &&
+            !from && <CoachMarks id="delivery" />}
           {empty && day !== today && (
             <p className="py-6 text-center text-sub">
               이 날 적은 기록이 없어요.

@@ -380,7 +380,7 @@ export function PasteBoard() {
       )}
 
       {/* 처음 들어온 빈 화면에서만 안내해요. 작업 중이면 끼어들지 않아요. */}
-      {items.length === 0 && !text && <CoachMarks />}
+      {items.length === 0 && !text && <CoachMarks id="parcel" />}
 
       <textarea
         data-coach="paste"

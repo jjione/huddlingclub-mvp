@@ -120,3 +120,8 @@ body:has(dialog[data-coach-open][open]) [data-coach-hide] {
     transform: translateX(2px);
   }
 }
+
+/* 안내 중에는 아래쪽 대상도 위로 끌어올릴 수 있게 화면 아래에 빈 자리를 둬요. */
+body:has(dialog[data-coach-open][open]) main {
+  padding-bottom: 100vh;
+}
