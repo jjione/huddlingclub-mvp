@@ -1,12 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { saveSentOrders } from "@/app/actions";
 import { CopyBar, OrderCheckbox, useSelection } from "@/app/copy-bar";
 import { PastOrders } from "@/app/past-orders";
 import { ReloadIcon } from "@/app/reload-icon";
 import { SendConfirm } from "@/app/send-confirm";
-import { Toast } from "@/app/toast";
+import { SendDone } from "@/app/send-done";
 import {
   CARD,
   CARD_ACTIONS,
@@ -114,9 +114,9 @@ export function PasteBoard() {
   );
   const [confirming, setConfirming] = useState(false);
   const [sending, setSending] = useState(false);
-  const [notice, setNotice] = useState("");
+  // 저장까지 끝난 건수. 0보다 크면 완료 화면을 보여 줘요.
+  const [done, setDone] = useState(0);
   const [error, setError] = useState("");
-  const clearNotice = useCallback(() => setNotice(""), []);
   const lookups = useSyncExternalStore(
     subscribeLookups,
     getLookups,
@@ -208,7 +208,6 @@ export function PasteBoard() {
       items: [...previous.items, ...added],
     }));
     setConfirming(false);
-    setNotice("");
   }
 
   // 원문은 비워 둬요. 붙여넣은 글이 아니라서 저장할 원문이 없어요.
@@ -222,7 +221,6 @@ export function PasteBoard() {
       ],
     }));
     setConfirming(false);
-    setNotice("");
     // 화면이 바뀐 뒤에, 담은 주문이 보이는 곳으로 옮겨요.
     setTimeout(() => {
       document
@@ -245,7 +243,7 @@ export function PasteBoard() {
     }
     setFailure(null);
     finishSending(batch);
-    setNotice(`${batch.orders.length}건을 기록에 저장했어요.`);
+    setDone(batch.orders.length);
   }
 
   // 체크한 주문만 번호를 새로 붙여요.
@@ -265,9 +263,7 @@ export function PasteBoard() {
     const chosen = ready.map(({ item, result }) => {
       const lookup = lookups[postcodeNeeded(result)];
       const found = lookup?.status === "found" ? lookup.postcode : "";
-      // 배송 요청은 문자에만 넣고 기록으로는 보내지 않아요.
-      const order = { ...result.order };
-      delete order.memo;
+      const { order } = result;
       return {
         text: orderText(item, result, found),
         record: {
@@ -286,7 +282,6 @@ export function PasteBoard() {
     ].join("\n\n");
 
     setSending(true);
-    setNotice("");
     setError("");
     const delivery = await deliver(message);
     if (delivery === "canceled") {
@@ -551,7 +546,16 @@ export function PasteBoard() {
           <p className="text-error">{error}</p>
         </div>
       )}
-      <Toast message={notice} onDone={clearNotice} />
+      {done > 0 && (
+        <SendDone
+          count={done}
+          onHistory={() => setDone(0)}
+          onMore={() => {
+            setDone(0);
+            window.scrollTo(0, 0);
+          }}
+        />
+      )}
     </div>
   );
 }

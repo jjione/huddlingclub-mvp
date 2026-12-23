@@ -9,8 +9,6 @@ export type Order = {
   address: string;
   weight: string;
   sender: string;
-  // "부재시 문앞에 놔주세요" 같은 배송 요청. 전달 문자에만 넣고 기록에는 저장하지 않아요.
-  memo?: string;
 };
 
 export type Analysis = {
@@ -37,9 +35,20 @@ const WEIGHT =
 
 const SENDER = /^보내는\s*(?:사람|분|이)\s*[:：]?\s*(.+)$/;
 
-// 흔한 배송 요청 한 줄. 받는 곳·연락 이야기이면서 부탁하는 말로 끝나야 해요.
+// "부재시 문앞에 놔주세요" 같은 배송 요청은 묻지 않고 지워요 (D31).
+// 받는 곳·연락 이야기이면서 부탁하는 말로 끝나거나, "부재시"로 시작하는 말이에요.
 const REQUEST =
-  /^(?=.*(?:부재\s*시|문\s*앞|현관|경비실|택배\s*함|배송\s*(?:전|시)|연락|전화|문자))(?=.*(?:주세요|줘요|마세요|바랍니다|부탁(?:드려요|드립니다|해요|합니다)?)[\s.!~^ㅎㅋ]*$).+$/;
+  /^(?:부재\s*시.*|(?=.*(?:문\s*앞|현관|경비실|택배\s*함|무인|배송\s*(?:전|시)|연락|전화|문자|벨|초인종|노크|조심|파손))(?=.*(?:주세요|줘요|마세요|바랍니다|부탁(?:드려요|드립니다|해요|합니다)?)[\s.!~^ㅎㅋ]*$).+)$/;
+// 날짜·수량·주소가 바뀌는 말은 지우지 않고 확인받아요.
+const CHANGE =
+  /다음\s*주|내일|모레|요일|\d\s*(?:일|월|개|박스|상자|팩)|말고|취소|변경|바꿔|바뀌|추가|주소/;
+// 주소 뒤에 이어 적은 배송 요청
+const REQUEST_TAIL =
+  /\s+(?=부재\s*시|문\s*앞|현관|경비실에|택배\s*함|배송\s*(?:전|시)).*$/;
+
+function isRequest(text: string) {
+  return REQUEST.test(text) && !CHANGE.test(text);
+}
 
 const LABEL =
   /(?:받는\s*(?:사람|분|이)|수령인|성함|이름|연락처|전화\s*번호|전화|휴대폰|핸드폰|주소|배송지|무게|중량|수량|우편\s*번호)\s*[:：]/g;
@@ -173,7 +182,6 @@ export function analyze(block: string): Analysis {
   const addresses: string[] = [];
   // 무엇인지 모르는 글
   const unknown: string[] = [];
-  const memos: string[] = [];
 
   for (const rawLine of unnumbered(block).split("\n")) {
     const line = rawLine.trim();
@@ -188,10 +196,7 @@ export function analyze(block: string): Analysis {
     const plain = ![PHONE, BAD_PHONE, WEIGHT].some(
       (pattern) => line.search(pattern) >= 0,
     );
-    if (plain && !STREET.test(line) && REQUEST.test(line)) {
-      memos.push(line);
-      continue;
-    }
+    if (plain && !STREET.test(line) && isRequest(line)) continue;
 
     let rest = line.replace(LABEL, " ");
     rest = rest.replace(PHONE, (found) => {
@@ -215,11 +220,15 @@ export function analyze(block: string): Analysis {
     for (const part of rest.split("/").map(tidy)) {
       // 인사말뿐인 조각은 넘어가요.
       if (!part || !withoutChatter(part)) continue;
+      if (!STREET.test(part) && isRequest(part)) continue;
 
       if (STREET.test(part)) {
+        const tail = part.match(REQUEST_TAIL)?.[0].trim();
+        const bare =
+          tail && isRequest(tail) ? part.replace(REQUEST_TAIL, "") : part;
         // "홍길동 서울시 …"처럼 이름이 주소 앞에 붙어 있으면 나눠요.
         // "김민구"처럼 이름이 시·구로 끝날 수 있어서, 바로 뒤에 시·도가 오는지 먼저 봐요.
-        const [first, ...others] = part.split(" ");
+        const [first, ...others] = bare.split(" ");
         const afterFirst = others.join(" ").replace(/^님\s*/, "");
         const firstName = first.replace(/님$/, "");
         // "제주 제주시 …"의 "제주"처럼 시·도는 이름이 아니에요.
@@ -228,11 +237,11 @@ export function analyze(block: string): Analysis {
           !PROVINCE.test(firstName) &&
           PROVINCE.test(afterFirst);
 
-        const region = startsWithName ? null : part.match(REGION);
+        const region = startsWithName ? null : bare.match(REGION);
         const before = startsWithName
           ? firstName
           : region
-            ? tidy(part.slice(0, region.index))
+            ? tidy(bare.slice(0, region.index))
             : "";
         if (before && withoutChatter(before)) {
           const name = before.replace(/\s*님$/, "");
@@ -242,8 +251,8 @@ export function analyze(block: string): Analysis {
         let address = startsWithName
           ? afterFirst
           : before
-            ? tidy(part.slice(region!.index))
-            : part;
+            ? tidy(bare.slice(region!.index))
+            : bare;
         const trailing = splitTrailingName(address);
         if (trailing) {
           names.push(trailing.name);
@@ -302,7 +311,6 @@ export function analyze(block: string): Analysis {
       address: one(addresses),
       weight: formatWeight(one(weights)),
       sender: one(senders),
-      ...(memos.length > 0 ? { memo: memos.join("\n") } : {}),
     },
     names,
     problems,
@@ -321,7 +329,11 @@ export function splitBlocks(text: string) {
 
 // 화면에 둘 글: 빠지는 내용 없이 정리할 수 있으면 정리하고, 아니면 그대로 둬요.
 export function toOrderText(block: string) {
-  const plain = unnumbered(block);
+  const plain = unnumbered(block)
+    .split("\n")
+    .filter((line) => !isRequest(line.trim()) || STREET.test(line))
+    .join("\n")
+    .trim();
   const { order, keepText } = analyze(plain);
   if (keepText) return plain;
   const text = orderLines(order).join("\n");
@@ -454,7 +466,6 @@ export function orderLines(order: Order) {
     order.postcode ? `(${order.postcode}) ${order.address}` : order.address,
     order.weight,
     order.sender ? `보내는 사람: ${order.sender}` : "",
-    order.memo ?? "",
   ].filter(Boolean);
 }
 
