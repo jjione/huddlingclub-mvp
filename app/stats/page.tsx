@@ -24,6 +24,8 @@ type SearchParams = Promise<{
 // 펼친 설명의 한 줄. 객체면 가운데의 건수를 눌러서 고치러 갈 수 있어요.
 type Line =
   | string
+  // 매장 한 곳: 이름은 왼쪽, 합은 오른쪽, 아래에 계산식
+  | { name: string; value: string; details: string[] }
   | { before: string; count: string; after: string; href: string; go: string };
 
 const RANGES = ["week", "month", "half", "custom"] as const;
@@ -144,13 +146,14 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
     ),
     readAll<{
       delivery_date: string;
+      store_name: string;
       pack_grams: number;
       pack_count: number;
       pack_price: number | null;
     }>((from, to) =>
       supabase
         .from("deliveries")
-        .select("delivery_date, pack_grams, pack_count, pack_price")
+        .select("delivery_date, store_name, pack_grams, pack_count, pack_price")
         .gte("delivery_date", first)
         .lt("delivery_date", until)
         .order("id")
@@ -290,17 +293,33 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
     .map((row) => row.amount_date)
     .sort()
     .at(-1);
-  const packTotals = new Map<number, number>();
+  // 매장별로 나눠요. 같은 규격·가격은 팩 수를 더해요.
+  const stores = new Map<
+    string,
+    { grams: number; sales: number; packs: Map<string, number> }
+  >();
   for (const row of deliveries) {
-    packTotals.set(
-      row.pack_grams,
-      (packTotals.get(row.pack_grams) ?? 0) + row.pack_count,
-    );
+    if (row.pack_count === 0) continue;
+    const store = stores.get(row.store_name) ?? {
+      grams: 0,
+      sales: 0,
+      packs: new Map<string, number>(),
+    };
+    store.grams += row.pack_grams * row.pack_count;
+    store.sales += (row.pack_price ?? 0) * row.pack_count;
+    if (row.pack_price) {
+      const key = `${row.pack_grams}|${row.pack_price}`;
+      store.packs.set(key, (store.packs.get(key) ?? 0) + row.pack_count);
+    }
+    stores.set(row.store_name, store);
   }
+  const storeList = [...stores].sort(([a], [b]) => a.localeCompare(b, "ko"));
   const deliveryLines: Line[] = [
-    ...[...packTotals]
-      .sort((a, b) => a[0] - b[0])
-      .map(([grams, count]) => `${grams}g × ${count}팩`),
+    ...storeList.map(([name, store]) => ({
+      name,
+      value: kgLabel(store.grams),
+      details: [],
+    })),
     ...(otherGrams > 0
       ? [
           {
@@ -313,17 +332,23 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
         ]
       : []),
   ];
-  const priceTotals = new Map<string, number>();
-  for (const row of deliveries) {
-    if (!row.pack_price) continue;
-    const key = `${row.pack_grams}|${row.pack_price}`;
-    priceTotals.set(key, (priceTotals.get(key) ?? 0) + row.pack_count);
-  }
   const deliverySalesLines: Line[] = [
-    ...[...priceTotals].map(([key, count]) => {
-      const [grams, price] = key.split("|").map(Number);
-      return `${grams}g · ${wonLabel(price)} × ${count}팩`;
-    }),
+    ...storeList
+      .filter(([, store]) => store.packs.size > 0)
+      .map(([name, store]) => ({
+        name,
+        value: wonLabel(store.sales),
+        details: [...store.packs]
+          .map(([key, count]) => {
+            const [grams, price] = key.split("|").map(Number);
+            return { grams, price, count };
+          })
+          .sort((a, b) => a.grams - b.grams || a.price - b.price)
+          .map(
+            ({ grams, price, count }) =>
+              `${grams}g · ${wonLabel(price)} × ${count}팩`,
+          ),
+      })),
     ...(unpricedPacks > 0
       ? [
           {
@@ -492,6 +517,17 @@ function Row({
           {lines.map((line) =>
             typeof line === "string" ? (
               <p key={line}>{line}</p>
+            ) : "name" in line ? (
+              // 오른쪽 여백은 위 줄의 ∨ 자리만큼이에요.
+              <div key={line.name} className="pr-6">
+                <p className="flex justify-between gap-2 text-foreground">
+                  <span>{line.name}</span>
+                  <span>{line.value}</span>
+                </p>
+                {line.details.map((detail) => (
+                  <p key={detail}>{detail}</p>
+                ))}
+              </div>
             ) : (
               // 빨간 글씨를 누르면 그날 화면으로 가요
               <p key={line.count}>
