@@ -1,94 +1,133 @@
 "use client";
 
-import Link from "next/link";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FIELD } from "@/app/ui";
+import { Icon } from "@/app/icons";
+import { FIELD, PRIMARY } from "@/app/ui";
+import { presetFirst } from "@/lib/days";
 
-const PILLS = [
-  { range: "week", name: "1주" },
-  { range: "month", name: "1개월" },
-  { range: "half", name: "6개월" },
-  { range: "custom", name: "직접" },
+const CHIPS = [
+  { kind: "week", name: "1주" },
+  { kind: "month", name: "1개월" },
+  { kind: "half", name: "6개월" },
 ] as const;
 
-// 통계 기간을 고르는 알약 버튼 (S19). 고른 기간은 글자로도 적어 줘요.
+// 통계 기간 한 줄 + 누르면 아래에서 올라오는 기간 고르기 (S19).
+// 은행 앱의 조회 기간 창처럼 버튼과 시작일·끝일을 한곳에 모았어요.
 // 주소에는 기간만 담아요 (고객 정보는 넣지 않아요).
 export function PeriodPicker({
-  range,
   first,
   last,
   today,
   text,
+  keep,
 }: {
-  range: "week" | "month" | "half" | "custom";
   first: string;
   last: string;
   today: string;
   // 예: "2026년 12월 16일 ~ 12월 22일"
   text: string;
+  // 다이어리 달·날짜 (기간을 바꿔도 그대로 두려고 주소에 붙여요)
+  keep: string;
 }) {
   const router = useRouter();
+  const ref = useRef<HTMLDialogElement>(null);
+  const [from, setFrom] = useState(first);
+  const [to, setTo] = useState(last);
 
-  function go(from: string, to: string) {
-    // 연도를 입력하는 중의 값은 건너뛰어요.
+  function open() {
+    setFrom(first);
+    setTo(last);
+    ref.current?.showModal();
+  }
+
+  function apply() {
+    // 연도를 입력하는 중이거나 비어 있으면 적용하지 않아요.
     if (from < "2000-01-01" || to < "2000-01-01") return;
-    router.push(`/stats?range=custom&from=${from}&to=${to}`);
+    const [start, end] = from <= to ? [from, to] : [to, from];
+    ref.current?.close();
+    router.push(`/stats?${keep}range=custom&from=${start}&to=${end}`);
   }
 
   return (
-    <div className="flex flex-col gap-2">
-      <nav aria-label="기간 고르기" className="flex gap-2">
-        {PILLS.map((pill) => {
-          const active = pill.range === range;
-          return (
-            <Link
-              key={pill.range}
-              href={
-                pill.range === "custom"
-                  ? `/stats?range=custom&from=${first}&to=${last}`
-                  : `/stats?range=${pill.range}`
-              }
-              aria-current={active ? "true" : undefined}
-              // 켜진 알약은 검은 바탕, 꺼진 알약은 테두리만 (큰글 버튼과 같아요)
-              className={`flex min-h-11 flex-1 items-center justify-center rounded-lg border text-small font-semibold ${
-                active
-                  ? "border-foreground bg-foreground text-background"
-                  : "border-line-strong"
-              }`}
-            >
-              {pill.name}
-            </Link>
-          );
-        })}
-      </nav>
-      <p className="text-small text-sub">{text}</p>
-      {range === "custom" && (
+    <>
+      <button
+        type="button"
+        onClick={open}
+        aria-label={`기간 바꾸기, 지금 ${text}`}
+        className="flex min-h-11 items-center justify-between gap-2 text-small text-sub"
+      >
+        <span>{text}</span>
+        <Icon name="calendar" className="size-6" />
+      </button>
+      <dialog
+        ref={ref}
+        aria-label="기간 고르기"
+        onClick={(event) => {
+          // 어두운 바깥을 누르면 닫아요.
+          if (event.target === ref.current) ref.current?.close();
+        }}
+        className="mx-auto mb-6 mt-auto w-[calc(100%-40px)] max-w-xl flex-col gap-3 rounded-xl bg-background p-4 text-foreground backdrop:bg-[rgb(0_17_20/0.4)] open:flex"
+      >
+        <div className="flex items-center justify-between">
+          <h2 className="text-strong font-bold">기간 고르기</h2>
+          <button
+            type="button"
+            aria-label="닫기"
+            onClick={() => ref.current?.close()}
+            className="flex size-11 items-center justify-center"
+          >
+            <Icon name="close" className="size-6" />
+          </button>
+        </div>
+        <div className="flex gap-2">
+          {CHIPS.map((chip) => {
+            const start = presetFirst(chip.kind, today);
+            const active = from === start && to === today;
+            return (
+              <button
+                key={chip.kind}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  setFrom(start);
+                  setTo(today);
+                }}
+                // 켜진 버튼은 검은 바탕, 꺼진 버튼은 테두리만 (큰글 버튼과 같아요)
+                className={`flex min-h-11 flex-1 items-center justify-center rounded-lg border text-small font-semibold ${
+                  active
+                    ? "border-foreground bg-foreground text-background"
+                    : "border-line-strong"
+                }`}
+              >
+                {chip.name}
+              </button>
+            );
+          })}
+        </div>
         <div className="flex items-center gap-2">
           <input
-            key={`from-${first}`}
             type="date"
             aria-label="시작일"
-            defaultValue={first}
+            value={from}
             max={today}
+            onChange={(event) => setFrom(event.target.value)}
             className={`${FIELD} min-w-0 flex-1 px-2 text-small`}
-            onChange={(event) =>
-              event.target.value && go(event.target.value, last)
-            }
           />
           <span aria-hidden="true">~</span>
           <input
-            key={`to-${last}`}
             type="date"
             aria-label="끝일"
-            defaultValue={last}
+            value={to}
             max={today}
+            onChange={(event) => setTo(event.target.value)}
             className={`${FIELD} min-w-0 flex-1 px-2 text-small`}
-            onChange={(event) =>
-              event.target.value && go(first, event.target.value)
-            }
           />
         </div>
-      )}
-    </div>
+        <button type="button" onClick={apply} className={PRIMARY}>
+          조회
+        </button>
+      </dialog>
+    </>
   );
 }

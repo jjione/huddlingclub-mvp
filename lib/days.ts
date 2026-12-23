@@ -18,10 +18,7 @@ export function shiftDay(day: string, amount: number) {
 }
 
 // 주소창의 값이 실제 날짜이고 오늘보다 뒤가 아닐 때만 써요.
-export function readDay(
-  value: string | string[] | undefined,
-  today: string,
-) {
+export function readDay(value: string | string[] | undefined, today: string) {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     return today;
   }
@@ -50,4 +47,18 @@ export function monthOf(day: string) {
     until: next.toISOString().slice(0, 10),
     label: `${day.slice(0, 4)}년 ${Number(day.slice(5, 7))}월`,
   };
+}
+
+// 시각(예: 보낸 시각)이 한국 시간으로 어느 날인지 "2026-12-09"로 돌려줘요.
+export function dayInKorea(iso: string) {
+  return koreanDay.format(new Date(iso));
+}
+
+// 기간 버튼(1주·1개월·6개월)이 가리키는 첫날. 끝은 오늘이에요.
+export function presetFirst(kind: "week" | "month" | "half", today: string) {
+  if (kind === "week") return shiftDay(today, -6);
+  if (kind === "month") return shiftDay(today, -29);
+  const date = new Date(`${today}T00:00:00Z`);
+  date.setUTCMonth(date.getUTCMonth() - 6);
+  return shiftDay(date.toISOString().slice(0, 10), 1);
 }

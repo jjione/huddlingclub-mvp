@@ -24,3 +24,7 @@ export function formatDigits(value: string) {
   const digits = value.replace(/\D/g, "").slice(0, 8);
   return digits === "" ? "" : Number(digits).toLocaleString("ko-KR");
 }
+
+// 택배 한 건당 배송비 (원). 기사님께 건당 4,000원을 드린다고 해서 (사용자 말, D29),
+// 순수익에서 주문마다 뺍니다. 가정: 주문 금액에 택배비가 들어 있다.
+export const SHIPPING_PER_ORDER = 4000;
