@@ -1,19 +1,20 @@
 import { Icon } from "@/app/icons";
 import { LoadFailed } from "@/app/history/states";
-import { monthOf } from "@/lib/days";
+import { cutOf, type Adjustment } from "@/lib/adjustments";
+import { monthOf, shiftDay } from "@/lib/days";
 import { OTHER_KINDS, wonLabel } from "@/lib/delivery-setup";
 import { readAll } from "@/lib/read-all";
 import { createClient } from "@/lib/supabase/server";
 import { kgLabel } from "@/lib/totals";
 
-// 고른 날이 속한 달의 합계 (S27, D24): 수확·납품(kg)과 납품 매장별 kg.
-// 납품 탭이라서 택배는 넣지 않아요. 읽어서 더하기만 해요. 금액도 넣지 않아요 (D18).
+// 고른 날이 속한 달의 합계 (S27, D24): 수확·납품(kg)과 납품 매장별 kg·금액.
+// 납품 탭이라서 택배는 넣지 않아요. 읽어서 더하기만 해요.
 export async function MonthSummary({ day }: { day: string }) {
   const supabase = await createClient();
   const { first, until, label } = monthOf(day);
 
   // DB의 권한 규칙 때문에 로그인한 사람의 기록만 돌아와요.
-  const [harvests, deliveries, others] = await Promise.all([
+  const [harvests, deliveries, others, adjusted, priced] = await Promise.all([
     readAll<{ grams: number }>((from, to) =>
       supabase
         .from("harvests")
@@ -47,9 +48,31 @@ export async function MonthSummary({ day }: { day: string }) {
         .order("id")
         .range(from, to),
     ),
+    // 그 달의 회수·할인 (D31)
+    readAll<Adjustment>((from, to) =>
+      supabase
+        .from("delivery_adjustments")
+        .select(
+          "adjust_date, store_name, pack_grams, discard_count, discount_count, discount_price",
+        )
+        .gte("adjust_date", first)
+        .lt("adjust_date", until)
+        .order("id")
+        .range(from, to),
+    ),
+    // 원래 가격을 찾으려고 지난달 끝의 납품까지 읽어요.
+    readAll<Parameters<typeof cutOf>[0][number]>((from, to) =>
+      supabase
+        .from("deliveries")
+        .select("delivery_date, store_name, pack_grams, pack_price")
+        .gte("delivery_date", shiftDay(first, -14))
+        .lt("delivery_date", until)
+        .order("id")
+        .range(from, to),
+    ),
   ]);
 
-  if (!harvests || !deliveries || !others) {
+  if (!harvests || !deliveries || !others || !adjusted || !priced) {
     return (
       <LoadFailed
         message={`${label} 합계를 불러오지 못했어요.`}
@@ -58,7 +81,12 @@ export async function MonthSummary({ day }: { day: string }) {
     );
   }
 
-  if (!harvests.length && !deliveries.length && !others.length) {
+  if (
+    !harvests.length &&
+    !deliveries.length &&
+    !others.length &&
+    !adjusted.length
+  ) {
     return (
       <p className="py-3 text-center text-small text-sub">
         {label}에 적은 기록이 없어요.
@@ -84,6 +112,15 @@ export async function MonthSummary({ day }: { day: string }) {
       row.store_name,
       (moneyByStore.get(row.store_name) ?? 0) + row.pack_price * row.pack_count,
     );
+  }
+  // 회수·할인한 만큼 빼서 카드·통계와 같은 금액을 보여요.
+  for (const row of adjusted) {
+    const { lost, off } = cutOf(priced, row);
+    moneyByStore.set(
+      row.store_name,
+      (moneyByStore.get(row.store_name) ?? 0) - lost - off,
+    );
+    if (!byStore.has(row.store_name)) byStore.set(row.store_name, 0);
   }
   const moneyTotal = [...moneyByStore.values()].reduce((sum, n) => sum + n, 0);
   const stores = [...byStore].sort((a, b) => b[1] - a[1]);
@@ -146,12 +183,12 @@ export async function MonthSummary({ day }: { day: string }) {
               <span>{name}</span>
               <span>
                 {kgLabel(grams)}
-                {(moneyByStore.get(name) ?? 0) > 0 &&
+                {(moneyByStore.get(name) ?? 0) !== 0 &&
                   ` · ${wonLabel(moneyByStore.get(name) ?? 0)}`}
               </span>
             </li>
           ))}
-          {moneyTotal > 0 && (
+          {moneyTotal !== 0 && (
             <li className="flex justify-between border-t border-line pt-2 text-strong">
               <span>로컬 매장 금액</span>
               <span>{wonLabel(moneyTotal)}</span>
