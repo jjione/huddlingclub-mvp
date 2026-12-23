@@ -38,6 +38,24 @@ const FEATURES = [
   },
 ];
 
+// 택배 말고도 하는 일. 그림 없이 짧은 글만 둬요.
+const MORE = [
+  {
+    title: "로컬 매장에 가져간 것도 적어요.",
+    lines: [
+      "수확량과 매장별 팩 수를 눌러서 적어요.",
+      "회수하거나 할인한 팩도 남길 수 있어요.",
+    ],
+  },
+  {
+    title: "통계로 한눈에 봐요.",
+    lines: [
+      "얼마나 나갔는지, 얼마를 벌었는지 보여 드려요.",
+      "수수료와 택배비를 뺀 금액도 계산해 드려요.",
+    ],
+  },
+];
+
 const START = `${PRIMARY} flex w-full items-center justify-center md:w-64`;
 
 export function Landing() {
@@ -86,6 +104,24 @@ export function Landing() {
           </div>
         </section>
       ))}
+
+      <div className="grid gap-4 py-6 md:grid-cols-2 md:py-10">
+        {MORE.map(({ title, lines }) => (
+          <section
+            key={title}
+            className="flex flex-col gap-3 rounded-2xl bg-surface px-5 py-6"
+          >
+            <h2 className="break-keep text-strong font-bold">{title}</h2>
+            <p className="break-keep text-body text-sub">
+              {lines.map((line) => (
+                <span key={line} className="block">
+                  {line}
+                </span>
+              ))}
+            </p>
+          </section>
+        ))}
+      </div>
 
       <section className="flex flex-col items-center gap-3 py-14 text-center md:py-20">
         <p className="text-small text-sub">처음 한 번만 번호를 넣으면 돼요.</p>
