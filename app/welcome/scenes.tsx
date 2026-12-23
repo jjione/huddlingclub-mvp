@@ -46,11 +46,11 @@ function Header({
     <div className="flex h-11 items-center justify-between">
       <b className="text-[22px] font-bold">
         {history && <span className="mr-1 inline-block w-8 text-[24px]">‹</span>}
-        {history ? "보낸 기록" : "주문 붙여넣기"}
+        {history ? "주문 기록" : "주문 붙여넣기"}
       </b>
       <span className="flex items-center gap-3 text-[14px] text-sub">
         <span className="relative">
-          {history ? "파일 다운 ⤓" : "보낸 기록 ›"}
+          {history ? "파일 다운 ⤓" : "주문 기록 ›"}
         </span>
         <span className="flex h-8 w-14 items-center justify-center rounded-full border border-line-strong text-[13px] font-semibold text-foreground">
           큰글

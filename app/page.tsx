@@ -30,7 +30,7 @@ function PasteLoading() {
             href="/history"
             className="flex min-h-11 items-center text-small text-sub"
           >
-            보낸 기록
+            주문 기록
             <Icon name="right" className="size-5" />
           </Link>
           <LargeToggle />
@@ -58,7 +58,7 @@ async function PasteScreen() {
             href="/history"
             className="flex min-h-11 items-center text-small text-sub"
           >
-            보낸 기록
+            주문 기록
             <Icon name="right" className="size-5" />
           </Link>
           <LargeToggle />

@@ -202,7 +202,7 @@ export function Diary({
                     {kgLabel(pickedWeights.grams)}
                   </span>
                   <span className="flex items-center text-small text-sub">
-                    보낸 기록
+                    주문 기록
                     <Icon name="right" className="size-5" />
                   </span>
                 </Link>

@@ -72,7 +72,7 @@ export function SendDone({
           onClick={onHistory}
           className={`${PRIMARY} flex items-center justify-center`}
         >
-          기록으로 가기
+          주문 기록으로 가기
         </Link>
         <button
           type="button"

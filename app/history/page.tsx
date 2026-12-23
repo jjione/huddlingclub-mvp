@@ -68,7 +68,7 @@ export default function HistoryPage({
               </Link>
             </HideFromCalendar>
           </Suspense>
-          <h1 className="text-title font-bold">보낸 기록</h1>
+          <h1 className="text-title font-bold">주문 기록</h1>
         </div>
         <span className="flex items-center gap-3">
           <ExportButton />
