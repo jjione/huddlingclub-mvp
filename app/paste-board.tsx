@@ -631,7 +631,7 @@ function OrderCard({
           <p className="text-small text-error">
             {problemNote(result.problems)}
           </p>
-          <span className="shrink-0 rounded-md bg-error-bg px-2 py-0.5 text-badge font-semibold text-error">
+          <span className="shrink-0 rounded-full border border-error/40 bg-background px-3 py-0.5 text-badge font-semibold text-error">
             확인 필요
           </span>
         </div>
