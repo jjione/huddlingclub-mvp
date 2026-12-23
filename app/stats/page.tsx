@@ -86,10 +86,10 @@ export default function StatsPage({
         <span className="flex items-center gap-3">
           <Link
             href="/stats/calendar"
-            className="flex min-h-11 items-center text-small text-sub"
+            aria-label="달력 보기"
+            className="flex size-11 items-center justify-center text-sub"
           >
-            달력 보기
-            <Icon name="right" className="size-5" />
+            <Icon name="calendar" className="size-6" />
           </Link>
           <LargeToggle />
         </span>
@@ -359,10 +359,10 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
       {picker}
       {/* 이 금액은 맨 위에: 이 화면에서 가장 알고 싶은 숫자예요. */}
       <section
-        aria-label="수수료·택배비 뺀 금액"
+        aria-label="수수료·택배비 제외 금액"
         className="flex flex-col gap-1 rounded-xl bg-surface px-4 py-4"
       >
-        <p className="text-small text-sub">수수료·택배비 뺀 금액</p>
+        <p className="text-small text-sub">수수료·택배비 제외 금액</p>
         {sales > 0 ? (
           <>
             <p>
@@ -380,11 +380,27 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
         )}
       </section>
 
+      <h2 className="mt-2 font-bold">
+        출고량
+        <span className="ml-2 text-small font-normal text-sub">
+          {shortRange}
+        </span>
+      </h2>
+      <GroupTitle name="판매" value={kgLabel(total)} />
+      <ul aria-label="출고량" className="flex flex-col pl-3">
+        <Row name="택배" value={kgLabel(parcel.grams)} lines={parcelLines} />
+        <Row
+          name="로컬 매장"
+          value={kgLabel(deliveryGrams)}
+          lines={deliveryLines}
+        />
+      </ul>
+
       {showMoney && (
         <>
           <h2 className="mt-2 font-bold">
-            금액{" "}
-            <span className="text-small font-normal text-sub">
+            금액
+            <span className="ml-2 text-small font-normal text-sub">
               {shortRange}
             </span>
           </h2>
@@ -435,20 +451,6 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
           </ul>
         </>
       )}
-
-      <h2 className="mt-2 font-bold">
-        무게{" "}
-        <span className="text-small font-normal text-sub">{shortRange}</span>
-      </h2>
-      <GroupTitle name="판매" value={kgLabel(total)} />
-      <ul aria-label="무게" className="flex flex-col pl-3">
-        <Row name="택배" value={kgLabel(parcel.grams)} lines={parcelLines} />
-        <Row
-          name="로컬 매장"
-          value={kgLabel(deliveryGrams)}
-          lines={deliveryLines}
-        />
-      </ul>
     </>
   );
 }

@@ -55,11 +55,14 @@ export function PeriodPicker({
         className="flex min-h-11 items-center justify-between gap-2 text-small text-sub"
       >
         <span>{text}</span>
-        <Icon name="calendar" className="size-6" />
+        <span className="flex shrink-0 items-center gap-1">
+          기간 설정
+          <Icon name="down" className="size-5" />
+        </span>
       </button>
       <dialog
         ref={ref}
-        aria-label="기간 고르기"
+        aria-label="기간 설정"
         onClick={(event) => {
           // 어두운 바깥을 누르면 닫아요.
           if (event.target === ref.current) ref.current?.close();
@@ -67,7 +70,7 @@ export function PeriodPicker({
         className="mx-auto mb-6 mt-auto w-[calc(100%-40px)] max-w-xl flex-col gap-3 rounded-xl bg-background p-4 text-foreground backdrop:bg-[rgb(0_17_20/0.4)] open:flex"
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-strong font-bold">기간 고르기</h2>
+          <h2 className="text-strong font-bold">기간 설정</h2>
           <button
             type="button"
             aria-label="닫기"
