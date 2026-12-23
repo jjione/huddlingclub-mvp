@@ -12,6 +12,7 @@ export function DaySummary({
   day,
   others,
   harvestBox,
+  openDirect = false,
 }: {
   harvestGrams: number | null;
   parcelGrams: number;
@@ -20,6 +21,7 @@ export function DaySummary({
   day: string;
   others: OtherItem[];
   harvestBox: ReactNode;
+  openDirect?: boolean;
 }) {
   const otherGrams = others.reduce((sum, item) => sum + item.grams, 0);
   const left =
@@ -41,7 +43,12 @@ export function DaySummary({
         <Figure name="로컬 매장" text={kgLabel(deliveryGrams)} />
         <Figure name="남은 양" text={left === null ? "—" : kgLabel(left)} />
       </div>
-      <OtherAmounts key={day} day={day} items={others} />
+      <OtherAmounts
+        key={day}
+        day={day}
+        items={others}
+        openDirect={openDirect}
+      />
       {parcelUnknown > 0 && (
         <p className="text-small text-sub">택배 무게 일부는 빠져 있어요</p>
       )}

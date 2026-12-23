@@ -159,10 +159,16 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
         .order("id")
         .range(from, to),
     ),
-    readAll<{ grams: number; amount_date: string }>((from, to) =>
+    readAll<{
+      kind: string;
+      grams: number;
+      amount_date: string;
+      amount?: number | null;
+    }>((from, to) =>
       supabase
         .from("other_amounts")
-        .select("grams, amount_date")
+        // amount 칸을 만드는 SQL 전에도 화면이 열리게 "*"로 읽어요.
+        .select("*")
         .gte("amount_date", first)
         .lt("amount_date", until)
         .order("id")
@@ -203,8 +209,14 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
     (sum, row) => sum + row.pack_grams * row.pack_count,
     0,
   );
-  const otherGrams = others.reduce((sum, row) => sum + row.grams, 0);
-  const total = parcel.grams + deliveryGrams;
+  // 직접 배송은 돈을 받으니 판매예요. 후숙·기타는 판매에 넣지 않아요.
+  const direct = others.filter((row) => row.kind === "직접 배송");
+  const rest = others.filter((row) => row.kind !== "직접 배송");
+  const directGrams = direct.reduce((sum, row) => sum + row.grams, 0);
+  const otherGrams = rest.reduce((sum, row) => sum + row.grams, 0);
+  const total = parcel.grams + deliveryGrams + directGrams;
+  const directSales = direct.reduce((sum, row) => sum + (row.amount ?? 0), 0);
+  const noAmountDirect = direct.filter((row) => row.amount == null);
 
   // 금액 (D29): 납품 매출 = 팩 수 × 팩 가격, 택배 매출 = 주문마다 적은 금액.
   // 적지 않은 것은 더하지 않고 개수를 알려 줘요.
@@ -222,7 +234,7 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
   const noAmountOrders = orders.filter(
     (row) => row.sale_amount === null,
   ).length;
-  const sales = deliverySales + parcelSales;
+  const sales = deliverySales + parcelSales + directSales;
   // 택배비: 무료배송(같은 사람 2kg 이상)한 건만, 보낸 날의 택배비가 농장 비용이에요.
   const shippingByPrice = new Map<number, number>();
   for (const day of freeShippingDays(
@@ -257,7 +269,7 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
   );
   const profit = sales - fee - shipping;
 
-  if (total === 0 && sales === 0) {
+  if (total === 0 && otherGrams === 0 && sales === 0) {
     return (
       <>
         {picker}
@@ -289,10 +301,32 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
     ...(parcel.unknown > 0 ? [`못 읽음 ${parcel.unknown}건`] : []),
   ];
   // 기타 양을 누르면 가장 최근에 적은 날로 가요
-  const otherDay = others
+  const otherDay = rest
     .map((row) => row.amount_date)
     .sort()
     .at(-1);
+  const otherLines: Line[] = [
+    ...["후숙", "기타"]
+      .map((kind) => ({
+        name: kind,
+        grams: rest
+          .filter((row) => row.kind === kind)
+          .reduce((sum, row) => sum + row.grams, 0),
+      }))
+      .filter((item) => item.grams > 0)
+      .map((item) => ({
+        name: item.name,
+        value: kgLabel(item.grams),
+        details: [],
+      })),
+    {
+      before: "적은 날 보기",
+      count: kgLabel(otherGrams),
+      after: "",
+      href: `/delivery?date=${otherDay}&other=1`,
+      go: "적은 날 보기",
+    },
+  ];
   // 매장별로 나눠요. 같은 규격·가격은 팩 수를 더해요.
   const stores = new Map<
     string,
@@ -320,17 +354,6 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
       value: kgLabel(store.grams),
       details: [],
     })),
-    ...(otherGrams > 0
-      ? [
-          {
-            before: "기타",
-            count: kgLabel(otherGrams),
-            after: " 제외",
-            href: `/delivery?date=${otherDay}&other=1`,
-            go: "적은 날 보기",
-          },
-        ]
-      : []),
   ];
   const deliverySalesLines: Line[] = [
     ...storeList
@@ -377,7 +400,31 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
         ]
       : []),
   ];
-  const showMoney = sales > 0 || noAmountOrders > 0 || unpricedPacks > 0;
+  const noAmountDirectDay = noAmountDirect
+    .map((row) => row.amount_date)
+    .sort()
+    .at(-1);
+  const directSalesLines: Line[] = [
+    ...(direct.length > noAmountDirect.length
+      ? [`${direct.length - noAmountDirect.length}건`]
+      : []),
+    ...(noAmountDirect.length > 0
+      ? [
+          {
+            before: "미기재 금액",
+            count: `${noAmountDirect.length}건`,
+            after: "",
+            href: `/delivery?date=${noAmountDirectDay}&direct=1`,
+            go: "금액 적으러 가기",
+          },
+        ]
+      : []),
+  ];
+  const showMoney =
+    sales > 0 ||
+    noAmountOrders > 0 ||
+    unpricedPacks > 0 ||
+    noAmountDirect.length > 0;
 
   return (
     <>
@@ -419,7 +466,28 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
           value={kgLabel(deliveryGrams)}
           lines={deliveryLines}
         />
+        {direct.length > 0 && (
+          <Row
+            name="직접 배송"
+            value={kgLabel(directGrams)}
+            lines={[`${direct.length}건`]}
+          />
+        )}
       </ul>
+      {otherGrams > 0 && (
+        <ul
+          aria-label="기타"
+          className="flex flex-col border-t border-line-strong"
+        >
+          <Row
+            strong
+            name="기타"
+            note="판매에 안 넣음"
+            value={kgLabel(otherGrams)}
+            lines={otherLines}
+          />
+        </ul>
+      )}
 
       {showMoney && (
         <>
@@ -449,6 +517,17 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
               }
               lines={parcelSalesLines}
             />
+            {direct.length > 0 && (
+              <Row
+                name="직접 배송"
+                value={
+                  directSales === 0 && noAmountDirect.length > 0
+                    ? "아직 안 적음"
+                    : wonLabel(directSales)
+                }
+                lines={directSalesLines}
+              />
+            )}
           </ul>
           <GroupTitle name="비용" value={`−${wonLabel(fee + shipping)}`} />
           <ul aria-label="비용" className="flex flex-col pl-3">
@@ -495,16 +574,29 @@ function Row({
   name,
   value,
   lines,
+  note,
+  strong = false,
 }: {
   name: string;
   value: string;
   lines: Line[];
+  // 이름 옆의 작은 설명
+  note?: string;
+  // 묶음 제목처럼 굵게 (위의 선은 목록이 그려요)
+  strong?: boolean;
 }) {
   return (
-    <li className="border-t border-line">
+    <li className={strong ? "font-bold" : "border-t border-line"}>
       <details className="group">
         <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
-          <span>{name}</span>
+          <span>
+            {name}
+            {note && (
+              <span className="ml-2 text-small font-normal text-sub">
+                {note}
+              </span>
+            )}
+          </span>
           <span className="flex items-center gap-1">
             {value}
             <Icon
@@ -513,7 +605,7 @@ function Row({
             />
           </span>
         </summary>
-        <div className="flex flex-col gap-1 pb-3 text-small text-sub">
+        <div className="flex flex-col gap-1 pb-3 text-small font-normal text-sub">
           {lines.map((line) =>
             typeof line === "string" ? (
               <p key={line}>{line}</p>

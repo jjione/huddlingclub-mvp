@@ -362,6 +362,8 @@ export async function saveOtherAmount(
   day: string,
   kind: string,
   kg: string,
+  // 직접 배송만: 받은 금액(원). 비우면 "안 적음"이에요.
+  won = "",
 ): Promise<SaveResult> {
   const supabase = await signedIn();
   if (!supabase) return LOGGED_OUT;
@@ -372,6 +374,11 @@ export async function saveOtherAmount(
   ) {
     return CHECK;
   }
+  const digits = String(won).replace(/[,원\s]/g, "");
+  if (!/^\d{0,9}$/.test(digits) || Number(digits) > 100_000_000) {
+    return { ok: false, message: "금액은 숫자로 적어 주세요." };
+  }
+  const amount = digits === "" ? null : Number(digits);
   const grams = typeof kg === "string" ? kgToGrams(kg) : null;
   if (grams === null) {
     return { ok: false, message: "숫자로 적어 주세요. 예: 3 또는 2.5" };
@@ -386,6 +393,21 @@ export async function saveOtherAmount(
     p_grams: grams,
   });
   if (error) return SAVE_FAILED;
+  if (kind === "직접 배송") {
+    // 누구의 줄인지는 DB의 권한 규칙이 정해요.
+    const update = await supabase
+      .from("other_amounts")
+      .update({ amount })
+      .eq("amount_date", day)
+      .eq("kind", kind);
+    // 금액을 비운 때의 실패는 지울 것이 없는 경우라 넘어가요.
+    if (update.error && amount !== null) {
+      return {
+        ok: false,
+        message: "무게만 저장됐어요. 금액을 다시 저장해 주세요.",
+      };
+    }
+  }
   refresh();
   return { ok: true };
 }

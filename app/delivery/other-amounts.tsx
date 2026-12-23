@@ -7,27 +7,42 @@ import {
   type SaveResult,
 } from "@/app/delivery/actions";
 import { FIELD, PRIMARY, TEXT_BUTTON } from "@/app/ui";
-import { OTHER_KINDS, type OtherKind } from "@/lib/delivery-setup";
+import { OTHER_KINDS, wonLabel, type OtherKind } from "@/lib/delivery-setup";
 import { gramsToKgText } from "@/lib/harvest";
+import { formatDigits } from "@/lib/sale-price";
 import { kgLabel } from "@/lib/totals";
 
-export type OtherItem = { kind: OtherKind; grams: number };
+export type OtherItem = {
+  kind: OtherKind;
+  grams: number;
+  // 직접 배송으로 받은 금액(원)
+  amount?: number | null;
+};
 
 // 그날 "그 밖의 양" (S28, D26): 후숙으로 남긴 양, 직접 배송한 양 등.
 // 알약을 누르면 고치거나 지우고, "+"로 종류를 골라 더해요. 남은 양에서 빠져요.
 export function OtherAmounts({
   day,
   items,
+  openDirect = false,
 }: {
   day: string;
   items: OtherItem[];
+  // 통계의 "미기재 금액"을 눌러 오면 직접 배송의 금액 칸을 바로 열어요.
+  openDirect?: boolean;
 }) {
+  const direct = openDirect
+    ? items.find((item) => item.kind === "직접 배송")
+    : undefined;
   // 고르는 중인 칸: 새로 더하는 중이면 existing=false
   const [picked, setPicked] = useState<{
     kind: OtherKind;
     existing: boolean;
-  } | null>(null);
-  const [text, setText] = useState("");
+  } | null>(direct ? { kind: direct.kind, existing: true } : null);
+  const [text, setText] = useState(direct ? gramsToKgText(direct.grams) : "");
+  const [won, setWon] = useState(
+    direct?.amount != null ? direct.amount.toLocaleString("ko-KR") : "",
+  );
   const [message, setMessage] = useState("");
   const [pending, startTransition] = useTransition();
 
@@ -70,10 +85,12 @@ export function OtherAmounts({
             onClick={() => {
               setMessage("");
               setText(gramsToKgText(item.grams));
+              setWon(item.amount?.toLocaleString("ko-KR") ?? "");
               setPicked({ kind: item.kind, existing: true });
             }}
           >
             {item.kind} {kgLabel(item.grams)}
+            {item.amount != null && ` · ${wonLabel(item.amount)}`}
           </button>
         ))}
         {unused.length > 0 && !picked && (
@@ -84,6 +101,7 @@ export function OtherAmounts({
             onClick={() => {
               setMessage("");
               setText("");
+              setWon("");
               setPicked({ kind: unused[0], existing: false });
             }}
           >
@@ -97,7 +115,7 @@ export function OtherAmounts({
           className="flex flex-col gap-2"
           onSubmit={(event) => {
             event.preventDefault();
-            run(() => saveOtherAmount(day, picked.kind, text));
+            run(() => saveOtherAmount(day, picked.kind, text, won));
           }}
         >
           {!picked.existing && (
@@ -129,7 +147,7 @@ export function OtherAmounts({
               type="text"
               inputMode="decimal"
               autoComplete="off"
-              autoFocus
+              autoFocus={!openDirect}
               aria-label={`${picked.kind} 양 (kg)`}
               placeholder="양 (예: 3 또는 2.5)"
               value={text}
@@ -142,6 +160,26 @@ export function OtherAmounts({
             />
             <span>kg</span>
           </div>
+          {picked.kind === "직접 배송" && (
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                autoFocus={openDirect}
+                aria-label="받은 금액 (원)"
+                placeholder="받은 금액"
+                value={won}
+                onChange={(event) => {
+                  setMessage("");
+                  setWon(formatDigits(event.target.value));
+                }}
+                disabled={pending}
+                className={`${FIELD} min-h-12 min-w-0 flex-1 bg-background`}
+              />
+              <span>원</span>
+            </div>
+          )}
           {message && (
             <p role="alert" className="text-small text-error">
               {message}

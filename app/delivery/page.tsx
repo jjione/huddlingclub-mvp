@@ -24,6 +24,8 @@ type SearchParams = Promise<{
   from?: string | string[];
   // other=1은 통계에서 "기타"를 눌러 온 경우예요.
   other?: string | string[];
+  // direct=1은 통계에서 "직접 배송의 금액 안 적음"을 눌러 온 경우예요.
+  direct?: string | string[];
 }>;
 
 // 납품 탭 (S21~S23). 날짜를 고르면 그날 화면이 열리고, 그날 수확량과 등록한 매장·규격을 보여 줘요.
@@ -72,6 +74,7 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
   const fix = query.fix === "1";
   const from = query.from === "calendar" ? "calendar" : "";
   const fromOther = query.other === "1";
+  const openDirect = query.direct === "1";
 
   // DB의 권한 규칙 때문에 로그인한 사람의 기록만 돌아와요.
   const [harvest, stores, sizes, deliveries, parcels, others] =
@@ -103,7 +106,7 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
       // 후숙·직접 배송 등 그 밖의 양 (S28)
       supabase
         .from("other_amounts")
-        .select("kind, grams")
+        .select("*")
         .eq("amount_date", day)
         .order("created_at"),
     ]);
@@ -162,6 +165,7 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
     const { data } = await supabase
       .from("other_amounts")
       .select("amount_date")
+      .neq("kind", "직접 배송")
       .lt("amount_date", day)
       .order("amount_date", { ascending: false })
       .limit(1);
@@ -193,6 +197,7 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
           {/* 날짜를 옮기면 적던 글이 남지 않게 key에 날짜를 둬요. */}
           <DaySummary
             harvestGrams={data?.grams ?? null}
+            openDirect={openDirect}
             parcelGrams={parcel.grams}
             parcelUnknown={parcel.unknown}
             deliveryGrams={deliveryGrams}
