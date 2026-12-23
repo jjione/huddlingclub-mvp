@@ -80,7 +80,7 @@ export function Diary({
         >
           <Icon name="left" className="size-6" />
         </Link>
-        <h2 className="text-strong font-bold">{label} 기록</h2>
+        <h2 className="text-strong font-bold">{label}</h2>
         {hasNext ? (
           <Link
             href={link(nextMonth)}
@@ -194,7 +194,7 @@ export function Diary({
             <>
               {picked.weights.length > 0 && pickedWeights && (
                 <Link
-                  href={`/history?date=${day}`}
+                  href={`/history?date=${day}&from=calendar`}
                   className="flex min-h-12 items-center justify-between border-t border-line"
                 >
                   <span>
@@ -209,7 +209,7 @@ export function Diary({
               )}
               {picked.deliveryGrams > 0 && (
                 <Link
-                  href={`/delivery?date=${day}`}
+                  href={`/delivery?date=${day}&from=calendar`}
                   className="flex min-h-12 items-center justify-between border-t border-line"
                 >
                   <span>로컬 매장 {kgLabel(picked.deliveryGrams)}</span>

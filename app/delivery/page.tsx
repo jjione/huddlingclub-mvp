@@ -8,6 +8,7 @@ import type { OtherItem } from "@/app/delivery/other-amounts";
 import { DeliveryCards, type CardStore } from "@/app/delivery/delivery-cards";
 import { MonthSummary } from "@/app/delivery/month-summary";
 import { LoadFailed, TotalsLoading } from "@/app/history/states";
+import { BackToCalendar } from "@/app/from-calendar";
 import { LargeToggle } from "@/app/large-toggle";
 import { NextDay, NextMissing } from "@/app/next-missing";
 import { TabBar } from "@/app/tab-bar";
@@ -20,6 +21,7 @@ import { createClient } from "@/lib/supabase/server";
 type SearchParams = Promise<{
   date?: string | string[];
   fix?: string | string[];
+  from?: string | string[];
   // other=1은 통계에서 "기타"를 눌러 온 경우예요.
   other?: string | string[];
 }>;
@@ -32,6 +34,9 @@ export default function DeliveryPage({
 }) {
   return (
     <main className="mx-auto flex w-full max-w-xl flex-col gap-3 px-5 py-4">
+      <Suspense>
+        <BackToCalendar />
+      </Suspense>
       <header className="flex items-center justify-between gap-2">
         <h1 className="flex min-h-11 items-center text-title font-bold">
           로컬 매장
@@ -65,6 +70,7 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
   const query = await searchParams;
   const day = readDay(query.date, today);
   const fix = query.fix === "1";
+  const from = query.from === "calendar" ? "calendar" : "";
   const fromOther = query.other === "1";
 
   // DB의 권한 규칙 때문에 로그인한 사람의 기록만 돌아와요.
@@ -175,7 +181,7 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <>
-      <DayNav base="/delivery" day={day} today={today} />
+      <DayNav base="/delivery" day={day} today={today} from={from} />
       {error ? (
         <LoadFailed
           list

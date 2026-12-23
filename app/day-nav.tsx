@@ -10,16 +10,20 @@ export function DayNav({
   base,
   day,
   today,
+  from = "",
 }: {
   base: string;
   day: string;
   today: string;
+  // "calendar"면 날짜를 넘겨도 주소에 남겨요.
+  from?: string;
 }) {
+  const keep = from ? `&from=${from}` : "";
   return (
     <>
       <nav aria-label="날짜 이동" className="flex items-center justify-between">
         <Link
-          href={`${base}?date=${shiftDay(day, -1)}`}
+          href={`${base}?date=${shiftDay(day, -1)}${keep}`}
           aria-label="전날"
           className={ARROW}
         >
@@ -30,10 +34,11 @@ export function DayNav({
           day={day}
           today={today}
           label={dayLabel(day, today)}
+          keep={keep}
         />
         {day < today ? (
           <Link
-            href={`${base}?date=${shiftDay(day, 1)}`}
+            href={`${base}?date=${shiftDay(day, 1)}${keep}`}
             aria-label="다음 날"
             className={ARROW}
           >
@@ -47,7 +52,7 @@ export function DayNav({
       </nav>
       {day < today && (
         <Link
-          href={base}
+          href={from ? `${base}?date=${today}${keep}` : base}
           className="flex min-h-11 items-center self-center text-small font-semibold"
         >
           오늘 보기

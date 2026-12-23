@@ -7,6 +7,7 @@ import { HistoryList } from "@/app/history/day-orders";
 import { NextMissing } from "@/app/next-missing";
 import { ExportButton } from "@/app/history/export-button";
 import { ListLoading, LoadFailed, TotalsLoading } from "@/app/history/states";
+import { BackToCalendar, HideFromCalendar } from "@/app/from-calendar";
 import { LargeToggle } from "@/app/large-toggle";
 import { TabBar } from "@/app/tab-bar";
 import {
@@ -37,6 +38,7 @@ type Row = {
 type SearchParams = Promise<{
   date?: string | string[];
   fix?: string | string[];
+  from?: string | string[];
 }>;
 
 export default function HistoryPage({
@@ -46,16 +48,23 @@ export default function HistoryPage({
 }) {
   return (
     <main className="mx-auto flex w-full max-w-xl flex-col gap-3 px-5 py-4">
+      <Suspense>
+        <BackToCalendar />
+      </Suspense>
       <header className="flex items-center justify-between gap-2">
         <div className="flex items-center">
-          {/* 택배(붙여넣기) 화면으로 돌아가요. */}
-          <Link
-            href="/"
-            aria-label="주문 붙여넣기로 돌아가기"
-            className="-ml-2 flex size-11 items-center justify-center"
-          >
-            <Icon name="left" />
-          </Link>
+          <Suspense>
+            <HideFromCalendar>
+              {/* 택배(붙여넣기) 화면으로 돌아가요. */}
+              <Link
+                href="/"
+                aria-label="주문 붙여넣기로 돌아가기"
+                className="-ml-2 flex size-11 items-center justify-center"
+              >
+                <Icon name="left" />
+              </Link>
+            </HideFromCalendar>
+          </Suspense>
           <h1 className="text-title font-bold">보낸 기록</h1>
         </div>
         <span className="flex items-center gap-3">
@@ -83,6 +92,7 @@ async function History({ searchParams }: { searchParams: SearchParams }) {
   const query = await searchParams;
   const day = readDay(query.date, today);
   const fix = query.fix === "1";
+  const from = query.from === "calendar" ? "calendar" : "";
 
   return (
     <>
@@ -90,7 +100,7 @@ async function History({ searchParams }: { searchParams: SearchParams }) {
       <Suspense key={day.slice(0, 7)} fallback={<TotalsLoading />}>
         <MonthTotals day={day} />
       </Suspense>
-      <DayNav base="/history" day={day} today={today} />
+      <DayNav base="/history" day={day} today={today} from={from} />
       <Suspense key={day} fallback={<ListLoading />}>
         <DayOrders day={day} fix={fix} />
       </Suspense>

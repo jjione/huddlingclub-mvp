@@ -9,11 +9,14 @@ export function DatePicker({
   day,
   today,
   label,
+  keep = "",
 }: {
   base: string;
   day: string;
   today: string;
   label: string;
+  // 주소 뒤에 그대로 붙일 것 ("&from=calendar")
+  keep?: string;
 }) {
   const router = useRouter();
 
@@ -40,7 +43,7 @@ export function DatePicker({
           const value = event.target.value;
           // 연도를 입력하는 중의 값은 건너뛰어요.
           if (value >= "2000-01-01" && value <= today && value !== day) {
-            router.push(`${base}?date=${value}`);
+            router.push(`${base}?date=${value}${keep}`);
           }
         }}
       />
