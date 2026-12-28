@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -8,11 +9,13 @@ import {
   type FocusEvent,
 } from "react";
 import { saveSentOrders } from "@/app/actions";
-import { CopyBar, OrderCheckbox, useSelection } from "@/app/copy-bar";
+import { OrderCheckbox, useSelection } from "@/app/copy-bar";
+import { Icon } from "@/app/icons";
 import { PastOrders } from "@/app/past-orders";
 import { ReloadIcon } from "@/app/reload-icon";
 import { SendConfirm } from "@/app/send-confirm";
 import { SendDone } from "@/app/send-done";
+import { Toast } from "@/app/toast";
 import {
   CARD,
   CARD_ACTIONS,
@@ -160,12 +163,25 @@ export function PasteBoard() {
   // 전달 문자에 들어간 주문만 찾아요. 주소는 줄바꿈이 없어서 이렇게 묶어요.
   const addresses = judged.map(postcodeNeeded).filter(Boolean).join("\n");
 
-  // 복사하려고 체크한 주문
+  // 골라서 보내려고 체크한 주문
   const selection = useSelection(
     (draft?.items ?? [])
       .filter((_, index) => judged[index].number !== null)
       .map((item) => item.id),
   );
+
+  // 카드의 복사 아이콘을 누른 결과
+  const [copyResult, setCopyResult] = useState<"" | "done" | "failed">("");
+  const clearCopyResult = useCallback(() => setCopyResult(""), []);
+  // 방금 지운 주문. 5초 안에는 "실행 취소"로 되돌려요.
+  const [removed, setRemoved] = useState<{ item: Item; index: number } | null>(
+    null,
+  );
+  useEffect(() => {
+    if (!removed) return;
+    const timer = setTimeout(() => setRemoved(null), 5000);
+    return () => clearTimeout(timer);
+  }, [removed]);
 
   useEffect(() => {
     for (const address of addresses.split("\n").filter(Boolean)) {
@@ -205,7 +221,11 @@ export function PasteBoard() {
       (address) =>
         address && (lookups[address]?.status ?? "loading") === "loading",
     );
-  const excluded = doubtful.length > 0 ? ` (${doubtful.length}건 제외)` : "";
+  // 고른 주문이 있으면 그것만, 없으면 전달할 수 있는 주문 전부를 보내요 (D32).
+  const targets =
+    selection.selected.length > 0
+      ? ready.filter(({ item }) => selection.has(item.id))
+      : ready;
 
   function add() {
     const added = splitBlocks(text).map((block) => ({
@@ -257,26 +277,47 @@ export function PasteBoard() {
     setDone(batch.orders.length);
   }
 
-  // 체크한 주문만 번호를 새로 붙여요.
-  function copyBodies() {
-    return ready
-      .filter(({ item }) => selection.has(item.id))
-      .map(({ item, result }, index) => {
-        const lookup = lookups[postcodeNeeded(result)];
-        const found = lookup?.status === "found" ? lookup.postcode : "";
-        return orderText(item, { ...result, number: index + 1 }, found);
-      });
+  function remove(id: string) {
+    const index = items.findIndex((item) => item.id === id);
+    if (index < 0) return;
+    setRemoved({ item: items[index], index });
+    removeItem(id);
+  }
+
+  function undoRemove() {
+    if (!removed) return;
+    updateDraft((previous) => ({
+      ...previous,
+      items: previous.items.toSpliced(removed.index, 0, removed.item),
+    }));
+    setRemoved(null);
+  }
+
+  // 주문 한 건만 전달 문자 모양으로 복사해요. 기록에는 남기지 않아요 (D13, D32).
+  async function copyOne(item: Item, result: Judged) {
+    const lookup = lookups[postcodeNeeded(result)];
+    const found = lookup?.status === "found" ? lookup.postcode : "";
+    const message = [
+      formatHeader(1, new Date()),
+      orderText(item, { ...result, number: 1 }, found),
+    ].join("\n\n");
+    try {
+      await navigator.clipboard.writeText(message);
+      setCopyResult("done");
+    } catch {
+      setCopyResult("failed");
+    }
   }
 
   async function send() {
     const now = new Date();
     // 누른 순간의 화면을 그대로 보내고 저장해요.
-    const chosen = ready.map(({ item, result }) => {
+    const chosen = targets.map(({ item, result }, index) => {
       const lookup = lookups[postcodeNeeded(result)];
       const found = lookup?.status === "found" ? lookup.postcode : "";
       const { order } = result;
       return {
-        text: orderText(item, result, found),
+        text: orderText(item, { ...result, number: index + 1 }, found),
         record: {
           ...order,
           // 이름이 둘 이상인 글을 그대로 넣었으면 적힌 이름을 모두 남겨요.
@@ -341,6 +382,7 @@ export function PasteBoard() {
 
   function clearAll() {
     clearDraft();
+    setRemoved(null);
     setConfirming(false);
   }
 
@@ -355,11 +397,29 @@ export function PasteBoard() {
     </button>
   );
   const clearConfirm = confirming && (
-    <div className="flex items-center gap-2">
-      <p className="flex-1">
-        모두 삭제할까요?
-        {pending && " 저장 안 된 기록도 없어져요."}
-      </p>
+    <div
+      role="alertdialog"
+      aria-label="모두 삭제 확인"
+      className="flex flex-wrap items-center justify-end gap-2"
+    >
+      <div className="w-full">
+        <p>
+          {items.length > 0
+            ? `작성 중인 주문 ${items.length}건을 모두 삭제할까요?`
+            : "입력한 글을 지울까요?"}
+        </p>
+        {ready.length > 0 && doubtful.length > 0 && (
+          <p className="text-small text-sub">
+            전달할 수 있는 {ready.length}건과 확인이 필요한 {doubtful.length}
+            건이 함께 지워져요.
+          </p>
+        )}
+        <p className="text-small text-sub">
+          {pending
+            ? "저장 안 된 보낸 기록도 없어져요."
+            : "저장된 주문 기록은 그대로예요."}
+        </p>
+      </div>
       <button
         type="button"
         onClick={() => setConfirming(false)}
@@ -465,6 +525,7 @@ export function PasteBoard() {
               item={item}
               result={result}
               label={`빠진 주문 ${index + 1}번`}
+              onRemove={() => remove(item.id)}
             />
           ))}
         </section>
@@ -475,15 +536,18 @@ export function PasteBoard() {
           <h2 className="mt-2 text-strong font-bold">
             {formatHeader(ready.length, new Date())}
           </h2>
-          <CopyBar
-            total={ready.length}
-            count={selection.selected.length}
-            onToggleAll={selection.toggleAll}
-            makeBodies={copyBodies}
-            // 보내기처럼, 확인이 끝나기 전에는 복사하지 않아요.
-            disabled={editing || searching}
-            extra={clearButton}
-          />
+          <div className="flex items-center gap-4">
+            <label className="flex min-h-11 cursor-pointer items-center gap-2">
+              <input
+                type="checkbox"
+                checked={selection.selected.length === ready.length}
+                onChange={selection.toggleAll}
+                className="size-5"
+              />
+              전체 선택
+            </label>
+            {clearButton}
+          </div>
           {clearConfirm}
 
           {ready.map(({ item, result }) => (
@@ -493,6 +557,8 @@ export function PasteBoard() {
               result={result}
               label={`${result.number}번 주문`}
               lookup={lookups[postcodeNeeded(result)]}
+              onRemove={() => remove(item.id)}
+              // 보내기처럼, 확인이 끝나기 전에는 복사하지 않아요.
               checkbox={
                 <OrderCheckbox
                   checked={selection.has(item.id)}
@@ -500,6 +566,8 @@ export function PasteBoard() {
                   label={`${result.number}번 주문 선택`}
                 />
               }
+              onCopy={() => copyOne(item, result)}
+              copyDisabled={editing || searching}
             />
           ))}
         </section>
@@ -526,7 +594,36 @@ export function PasteBoard() {
               ? "보내는 중…"
               : searching
                 ? "확인 중 · · ·🫐"
-                : `${ready.length}건 보내기${excluded}`}
+                : `${targets.length}건 보내기`}
+          </button>
+        </div>
+      )}
+
+      <Toast
+        raised={ready.length > 0}
+        error={copyResult === "failed"}
+        message={
+          copyResult === ""
+            ? ""
+            : copyResult === "done"
+              ? "주소를 복사했어요."
+              : "복사하지 못했어요."
+        }
+        onDone={clearCopyResult}
+      />
+
+      {removed && (
+        <div
+          role="status"
+          className={`fixed inset-x-5 z-10 mx-auto flex max-w-xl items-center justify-between gap-3 rounded-xl bg-foreground py-2 pl-5 pr-2 font-bold text-background ${ready.length > 0 && !typing ? "bottom-[128px]" : "bottom-[76px]"}`}
+        >
+          주문을 삭제했어요.
+          <button
+            type="button"
+            onClick={undoRemove}
+            className="min-h-11 shrink-0 cursor-pointer px-3 underline underline-offset-4"
+          >
+            실행 취소
           </button>
         </div>
       )}
@@ -620,15 +717,21 @@ function OrderCard({
   label,
   lookup,
   checkbox,
+  onCopy,
+  copyDisabled = false,
+  onRemove,
 }: {
   item: Item;
   result: Judged;
   label: string;
   lookup?: Lookup;
   checkbox?: React.ReactNode;
+  // 전달할 수 있는 주문에만 복사 아이콘을 둬요.
+  onCopy?: () => void;
+  copyDisabled?: boolean;
+  onRemove: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [asking, setAsking] = useState(false);
   const excluded = result.number === null;
   const doubtful = excluded && !result.sentOnly;
   // 찾은 우편번호는 화면에만 붙여요. 주소를 고치면 다시 찾아요.
@@ -667,8 +770,8 @@ function OrderCard({
       ) : null}
 
       {item.editing === undefined ? (
-        <div className="flex gap-3">
-          {checkbox}
+        <div className="flex gap-2">
+          {checkbox && <span className="mr-1 flex">{checkbox}</span>}
           <button
             type="button"
             onClick={() => setOpen(!open)}
@@ -678,6 +781,17 @@ function OrderCard({
             {title && <span className="text-strong font-bold">{title}</span>}
             {body}
           </button>
+          {onCopy && (
+            <button
+              type="button"
+              onClick={onCopy}
+              disabled={copyDisabled}
+              aria-label={`${label} 복사`}
+              className="-mr-2 -mt-2 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-sub disabled:cursor-default disabled:text-disabled-text"
+            >
+              <Icon name="copy" className="size-5" />
+            </button>
+          )}
         </div>
       ) : (
         <textarea
@@ -727,31 +841,9 @@ function OrderCard({
         </div>
       )}
 
-      {/* 지우면 되돌릴 수 없어서 한 번 물어봐요. */}
-      {asking && (
-        <p role="alert" className="text-small text-error">
-          이 주문을 삭제할까요?
-        </p>
-      )}
+      {/* 지운 주문은 "실행 취소"로 되돌릴 수 있어서 묻지 않아요. */}
       <div className={CARD_ACTIONS}>
-        {asking ? (
-          <>
-            <button
-              type="button"
-              onClick={() => setAsking(false)}
-              className={CARD_BUTTON}
-            >
-              취소
-            </button>
-            <button
-              type="button"
-              onClick={() => removeItem(item.id)}
-              className={`${CARD_BUTTON} font-semibold text-error`}
-            >
-              삭제
-            </button>
-          </>
-        ) : item.editing !== undefined ? (
+        {item.editing !== undefined ? (
           <>
             <button
               type="button"
@@ -810,7 +902,7 @@ function OrderCard({
             </button>
             <button
               type="button"
-              onClick={() => setAsking(true)}
+              onClick={onRemove}
               aria-label={`${label} 삭제`}
               className={CARD_BUTTON}
             >

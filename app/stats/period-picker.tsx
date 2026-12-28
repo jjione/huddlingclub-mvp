@@ -12,6 +12,12 @@ const CHIPS = [
   { kind: "half", name: "6개월" },
 ] as const;
 
+// 고른 기간을 이 브라우저를 닫을 때까지 기억해서, 달력이나 다른 탭에 다녀와도
+// 그대로 보여 줘요. 날짜만 담아요.
+function remember(period: string) {
+  document.cookie = `stats-period=${period}; path=/stats; SameSite=Lax`;
+}
+
 // 통계 기간 한 줄 + 누르면 아래에서 올라오는 기간 고르기 (S19).
 // 은행 앱의 조회 기간 창처럼 버튼과 시작일·끝일을 한곳에 모았어요.
 // 주소에는 기간만 담아요 (고객 정보는 넣지 않아요).
@@ -43,7 +49,16 @@ export function PeriodPicker({
     if (from < "2000-01-01" || to < "2000-01-01") return;
     const [start, end] = from <= to ? [from, to] : [to, from];
     ref.current?.close();
-    router.push(`/stats?range=custom&from=${start}&to=${end}`);
+    // 1주·1개월·6개월을 골랐으면 날짜가 지나도 따라가게 이름으로 기억해요.
+    const preset = CHIPS.find(
+      (chip) => end === today && start === presetFirst(chip.kind, today),
+    );
+    remember(preset ? preset.kind : `${start}.${end}`);
+    router.push(
+      preset
+        ? `/stats?range=${preset.kind}`
+        : `/stats?range=custom&from=${start}&to=${end}`,
+    );
   }
 
   return (

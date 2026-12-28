@@ -172,6 +172,16 @@ export function hasUnit(address: string) {
   return /\d\s*호(?![가-힣])|\d\s*-\s*\d/.test(detail);
 }
 
+// "101동"까지만 있고 호수가 없는 주소. 동 번호는 공동주택이라는 뜻이라,
+// 우편번호를 찾지 못해도 확인을 받아요. "역삼2동" 같은 동네 이름은 앞이 한글이라 걸리지 않고,
+// "101동 1002"처럼 뒤에 숫자를 적었으면 호수로 봐요.
+function missingUnit(address: string) {
+  return (
+    /(?:^|[\s,(])\d{1,4}\s*동(?![가-힣]|\s*\d)/.test(address) &&
+    !hasUnit(address)
+  );
+}
+
 // 줄 맨 앞의 순번("1.", "2)", "3번", "①")은 주문 내용이 아니라서 떼요.
 // "1.5kg", "010.0000.1234"처럼 바로 숫자가 이어지면 그대로 둬요.
 const LINE_NUMBER =
@@ -433,8 +443,9 @@ export function problemNote(problems: string[]): string {
 export function judgeOrders(entries: Entry[]): Judged[] {
   const seen = new Map<string, number>();
   let count = 0;
-  return entries.map(({ text, accepted, sentKey, noUnit = false }) => {
+  return entries.map(({ text, accepted, sentKey, noUnit: apartment }) => {
     const { order, problems } = analyze(text);
+    const noUnit = Boolean(apartment) || missingUnit(order.address);
     const asIs = problems.length > 0;
     const key = orderKey(order);
     const first = key ? seen.get(key) : undefined;

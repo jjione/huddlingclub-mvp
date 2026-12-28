@@ -7,7 +7,7 @@ import {
   type SaveResult,
 } from "@/app/delivery/actions";
 import { Icon } from "@/app/icons";
-import { CARD_BUTTON, FIELD, PRIMARY, SOFT } from "@/app/ui";
+import { CARD_BUTTON, FIELD, PRIMARY, TEXT_BUTTON } from "@/app/ui";
 import { MAX_PACK_COUNT, packLabel, wonLabel } from "@/lib/delivery-setup";
 
 export type LeftoverValue = {
@@ -237,10 +237,11 @@ export function Leftover({
               {message}
             </p>
           )}
+          {/* 키보드가 열려도 누를 수 있게 상자 아래에 붙여 둬요. */}
           <button
             type="submit"
-            // 팝업의 마무리는 "완료"라서, "추가"는 연보라 버튼이에요.
-            className={SOFT}
+            // 실제로 저장하는 버튼이 이 팝업의 핵심 버튼이에요.
+            className={`${PRIMARY} sticky bottom-0 cursor-pointer disabled:cursor-default`}
             disabled={pending || count < 1 || (kind === "할인" && price === "")}
           >
             {pending ? "저장 중 · · ·🫐" : "추가"}
@@ -276,7 +277,7 @@ export function Leftover({
           </div>
         )}
 
-        <button type="button" className={PRIMARY} onClick={close}>
+        <button type="button" className={TEXT_BUTTON} onClick={close}>
           완료
         </button>
       </dialog>

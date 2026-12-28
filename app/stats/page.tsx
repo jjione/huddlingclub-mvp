@@ -1,9 +1,11 @@
 import { io } from "next/cache";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { LoadFailed } from "@/app/history/states";
 import { Icon } from "@/app/icons";
+import { KeepPlace } from "@/app/stats/keep-place";
 import { PeriodPicker } from "@/app/stats/period-picker";
 import { TabBar } from "@/app/tab-bar";
 import { cutOf, type Adjustment } from "@/lib/adjustments";
@@ -128,7 +130,13 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
   if (!auth?.claims) redirect("/login");
 
   const today = todayInKorea();
-  const query = await searchParams;
+  let query = await searchParams;
+  // 주소에 기간이 없으면 마지막에 고른 기간을 보여 줘요.
+  if (!query.range) {
+    const saved = (await cookies()).get("stats-period")?.value ?? "";
+    const [from, to] = saved.split(".");
+    query = to ? { range: "custom", from, to } : { range: saved };
+  }
   const range: Range = RANGES.includes(query.range as Range)
     ? (query.range as Range)
     : "month";
@@ -578,6 +586,7 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <>
+      <KeepPlace period={`${first}.${last}`} />
       {picker}
       {/* 이 금액은 맨 위에: 이 화면에서 가장 알고 싶은 숫자예요. */}
       <section

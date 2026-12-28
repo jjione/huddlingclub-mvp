@@ -8,11 +8,14 @@ export function Toast({
   message,
   onDone,
   error = false,
+  raised = false,
 }: {
   message: string;
   onDone: () => void;
   // 실패 알림은 연한 빨강 바탕에 빨간 글자로 보여 줘요.
   error?: boolean;
+  // 탭 바 위에 버튼이 떠 있는 화면에서는 그 위에 보여 줘요.
+  raised?: boolean;
 }) {
   useEffect(() => {
     if (!message) return;
@@ -25,7 +28,7 @@ export function Toast({
       role="status"
       className={
         message
-          ? `fixed inset-x-5 bottom-[76px] z-10 mx-auto flex max-w-xl items-center gap-3 rounded-xl px-5 py-4 font-bold ${error ? "bg-error-bg text-error" : "bg-foreground text-background"}`
+          ? `fixed inset-x-5 ${raised ? "bottom-[128px]" : "bottom-[76px]"} z-10 mx-auto flex max-w-xl items-center gap-3 rounded-xl px-5 py-4 font-bold ${error ? "bg-error-bg text-error" : "bg-foreground text-background"}`
           : "sr-only"
       }
     >
