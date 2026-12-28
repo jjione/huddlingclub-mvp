@@ -119,7 +119,7 @@ export function NumberSetting({
         type="button"
         aria-label={`${name} 설명`}
         aria-expanded={helpOpen}
-        className="flex size-11 cursor-pointer items-center justify-center"
+        className="-ml-0.5 flex size-11 cursor-pointer items-center justify-center"
         onClick={() => setHelpOpen(!helpOpen)}
       >
         <span
