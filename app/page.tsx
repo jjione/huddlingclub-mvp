@@ -2,6 +2,7 @@ import { io } from "next/cache";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { Onboarding } from "@/app/onboarding/onboarding";
 import { PasteBoard } from "@/app/paste-board";
 import { TabBar } from "@/app/tab-bar";
 import { createClient } from "@/lib/supabase/server";
@@ -47,6 +48,15 @@ async function PasteScreen() {
   const { data } = await supabase.auth.getClaims();
   if (!data?.claims) redirect("/login");
 
+  // 연습을 저절로 보여 줄지: 보낸 기록·매장·수확이 모두 없는 새 계정만.
+  // 읽지 못하면 새 계정으로 보지 않아요.
+  const found = await Promise.all(
+    (["sent_orders", "stores", "harvests"] as const).map((table) =>
+      supabase.from(table).select("*", { head: true, count: "exact" }),
+    ),
+  );
+  const newUser = found.every(({ error, count }) => !error && count === 0);
+
   return (
     <>
       <header className="flex items-center justify-between gap-2">
@@ -61,7 +71,9 @@ async function PasteScreen() {
           </Link>
         </span>
       </header>
-      <PasteBoard />
+      <Onboarding userId={data.claims.sub} newUser={newUser}>
+        <PasteBoard />
+      </Onboarding>
     </>
   );
 }

@@ -1,6 +1,8 @@
 import { io } from "next/cache";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { Icon } from "@/app/icons";
 import { LargeToggle } from "@/app/large-toggle";
 import { LogoutButton } from "@/app/logout-button";
 import { NumberSetting } from "@/app/settings/number-setting";
@@ -50,6 +52,12 @@ function Rows({
             <NumberSetting kind={kind} today={rates.today} {...rates[kind]} />
           </div>
         ))}
+      <div className={ROW}>
+        <Link href="/?guide=1" className="flex min-h-11 flex-1 items-center">
+          사용법 다시 보기
+        </Link>
+        <Icon name="right" className="size-5 text-sub" />
+      </div>
       <div className={ROW}>
         {logout && (
           <LogoutButton className="flex min-h-11 cursor-pointer items-center" />

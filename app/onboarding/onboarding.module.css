@@ -1,0 +1,154 @@
+/* 연습 코치마크. 글자 크기는 "큰글"을 켜면 함께 커져요. */
+.layer,
+.done {
+  --primary-line: #b5a2ff;
+  --title-color: #191d24;
+  --desc-color: #525361;
+  --title-size: 20px;
+  --text-size: 16px;
+  --step-size: 14px;
+}
+:global(:root[data-large]) .layer,
+:global(:root[data-large]) .done {
+  --title-size: 24px;
+  --text-size: 19px;
+  --step-size: 16px;
+}
+
+.block {
+  position: fixed;
+  z-index: 40;
+}
+
+/* 아주 큰 그림자로 바깥을 어둡게 하고 대상만 밝게 남겨요. */
+.spot {
+  position: fixed;
+  z-index: 40;
+  box-sizing: border-box;
+  border-radius: 16px;
+  outline: 3px solid var(--primary-line);
+  box-shadow: 0 0 0 200vmax rgba(21, 20, 39, 0.58);
+  pointer-events: none;
+}
+
+.holder {
+  position: fixed;
+  z-index: 41;
+}
+
+.bubble {
+  overflow-y: auto;
+  border-radius: 20px;
+  background: #ffffff;
+  padding: 20px;
+  box-shadow: 0 10px 30px rgb(21 20 39 / 0.18);
+  outline: none;
+  word-break: keep-all;
+}
+
+.tailUp,
+.tailDown {
+  position: absolute;
+  z-index: 1;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  background: #ffffff;
+  transform: rotate(45deg);
+  border-radius: 3px;
+}
+.tailUp { top: -7px; }
+.tailDown { bottom: -7px; }
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 8px;
+  margin-top: -8px;
+}
+.step {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--step-size);
+  font-weight: 600;
+  color: #6554c0;
+  white-space: nowrap;
+}
+.skip {
+  min-height: 44px;
+  min-width: 44px;
+  margin-left: auto;
+  cursor: pointer;
+  font-size: var(--step-size);
+  color: var(--desc-color);
+}
+
+.title {
+  margin: 6px 0 6px;
+  font-size: var(--title-size);
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--title-color);
+  word-break: keep-all;
+}
+.text {
+  font-size: var(--text-size);
+  line-height: 1.6;
+  color: var(--desc-color);
+  word-break: keep-all;
+}
+.strong {
+  font-weight: 700;
+  color: #6554c0;
+}
+
+.done {
+  margin: auto;
+  width: calc(100% - 40px);
+  max-width: 400px;
+  max-height: calc(100dvh - 40px);
+  border-radius: 20px;
+  background: #ffffff;
+  padding: 24px 20px calc(16px + env(safe-area-inset-bottom));
+  text-align: center;
+}
+.done::backdrop {
+  background: rgba(21, 20, 39, 0.58);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .layer { animation: fade 200ms ease-out; }
+  .bubble, .done[open] { animation: rise 250ms ease-out; }
+  .spot {
+    transition: top 250ms ease-out, left 250ms ease-out, width 250ms ease-out,
+      height 250ms ease-out;
+  }
+  .pop { animation: pop 300ms ease-out; }
+}
+
+@keyframes fade {
+  from { opacity: 0; }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(8px); }
+}
+@keyframes pop {
+  from { opacity: 0; transform: scale(0.6); }
+}
+
+/* 연습 뒤 "여기에 넣으세요" 표시 */
+.invite {
+  border-color: #b5a2ff;
+  box-shadow: 0 0 0 3px rgb(181 162 255 / 0.35);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .invite { animation: invite 900ms ease-out 2; }
+}
+
+@keyframes invite {
+  50% { box-shadow: 0 0 0 7px rgb(181 162 255 / 0.18); }
+}

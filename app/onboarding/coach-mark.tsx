@@ -1,0 +1,255 @@
+"use client";
+
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import styles from "./onboarding.module.css";
+import { ParcelBox } from "./parcel-box";
+
+const PAD = 7; // 밝은 칸이 대상보다 넓은 만큼
+const GAP = 22; // 밝은 칸과 말풍선 사이
+const EDGE = 20; // 화면 가장자리 여백
+const WIDEST = 420;
+
+const TITLES = {
+  1: "받은 문자를 그대로 넣어요",
+  2: "빠진 호수를 채워 볼까요?",
+  3: "마지막은 보내기예요",
+};
+
+type Box = { top: number; left: number; width: number; height: number };
+type Place = {
+  box: Box;
+  above: boolean;
+  top: number;
+  left: number;
+  width: number;
+  maxHeight: number;
+  tail: number;
+};
+
+const Strong = ({ children }: { children: React.ReactNode }) => (
+  <b className={styles.strong}>{children}</b>
+);
+
+function Description({ step, above }: { step: 1 | 2 | 3; above: boolean }) {
+  if (step === 1)
+    return (
+      <>
+        여러 건이면 주문 사이에 한 줄을 비워 주세요. {above ? "아래" : "위"}의{" "}
+        <Strong>‘주문 추가하기’</Strong>를 눌러 보세요.
+      </>
+    );
+  if (step === 2)
+    return (
+      <>
+        고객에게 확인한 호수를 입력하세요. 이번 연습에서는{" "}
+        <Strong>502호</Strong>를 넣어 보세요.
+      </>
+    );
+  return (
+    <>
+      문자 앱에서 기사님께 <Strong>전송까지</Strong> 눌러야 보내져요.
+    </>
+  );
+}
+
+// 대상 하나만 밝게 두고 말풍선으로 설명해요. 위치는 실제 화면의 대상에서 재요.
+export function CoachMark({
+  step,
+  target,
+  onSkip,
+}: {
+  step: 1 | 2 | 3;
+  target: HTMLElement | null;
+  onSkip: () => void;
+}) {
+  const bubble = useRef<HTMLDivElement>(null);
+  const [place, setPlace] = useState<Place | null>(null);
+
+  useLayoutEffect(() => {
+    const card = bubble.current;
+    if (!target || !card) return;
+
+    const sizes = () => {
+      const view = window.visualViewport;
+      const screen = view?.height ?? window.innerHeight;
+      const across = document.documentElement.clientWidth;
+      const width = Math.min(across - EDGE * 2, WIDEST);
+      card.style.width = `${width}px`;
+      return { screen, across, width, height: card.scrollHeight };
+    };
+
+    const measure = () => {
+      const { screen, across, width, height } = sizes();
+      const rect = target.getBoundingClientRect();
+      const box = {
+        top: rect.top - PAD,
+        left: rect.left - PAD,
+        width: rect.width + PAD * 2,
+        height: rect.height + PAD * 2,
+      };
+      const below = screen - (box.top + box.height) - GAP - EDGE / 2;
+      const over = box.top - GAP - EDGE / 2;
+      // 3단계는 버튼을 가리지 않게 늘 위에, 나머지는 아래가 모자랄 때만 위에
+      const above =
+        (step === 3 && over >= Math.min(height, 160)) ||
+        (below < height && over > below);
+      const maxHeight = Math.max(150, above ? over : below);
+      const shown = Math.min(height, maxHeight);
+      const center = rect.left + rect.width / 2;
+      const left = Math.min(
+        Math.max(center - width / 2, EDGE),
+        across - EDGE - width,
+      );
+      setPlace({
+        box,
+        above,
+        left,
+        width,
+        maxHeight,
+        top: above
+          ? Math.max(EDGE / 2, box.top - GAP - shown)
+          : Math.min(box.top + box.height + GAP, screen - shown - EDGE / 2),
+        tail: Math.min(Math.max(center - left, 28), width - 28),
+      });
+    };
+
+    // 대상과 말풍선이 함께 보이게 화면을 옮겨요.
+    const fit = () => {
+      const { screen, height } = sizes();
+      const rect = target.getBoundingClientRect();
+      const both = rect.height + PAD * 2 + GAP + height + EDGE;
+      let want = rect.top; // 대상의 윗변이 있어야 할 곳
+      if (both > screen) {
+        // 다 들어가지 않으면 대상의 아래(누를 버튼)가 보이게
+        want = step === 3 ? screen - rect.height - EDGE : EDGE;
+      } else if (step === 3) {
+        want = Math.max(rect.top, height + GAP + PAD + EDGE / 2);
+        want = Math.min(want, screen - rect.height - PAD - EDGE);
+      } else if (rect.top + rect.height + GAP + PAD + height + EDGE > screen) {
+        want = screen - both + PAD + EDGE / 2;
+      } else if (rect.top < EDGE) {
+        want = EDGE;
+      }
+      window.scrollBy(0, rect.top - want);
+      measure();
+    };
+
+    fit();
+    const watcher = new ResizeObserver(measure);
+    watcher.observe(target);
+    watcher.observe(card);
+    window.addEventListener("resize", fit);
+    window.addEventListener("scroll", measure, true);
+    window.visualViewport?.addEventListener("resize", fit);
+    return () => {
+      watcher.disconnect();
+      window.removeEventListener("resize", fit);
+      window.removeEventListener("scroll", measure, true);
+      window.visualViewport?.removeEventListener("resize", fit);
+    };
+  }, [step, target]);
+
+  // Escape는 건너뛰기, Tab은 밝은 칸과 말풍선 안에서만 돌아요.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") return onSkip();
+      if (event.key !== "Tab") return;
+      const list = [target, bubble.current].flatMap((root) =>
+        Array.from(
+          root?.querySelectorAll<HTMLElement>(
+            "button:not(:disabled), textarea",
+          ) ?? [],
+        ),
+      );
+      if (!list.length) return;
+      event.preventDefault();
+      const now = list.indexOf(document.activeElement as HTMLElement);
+      const next = event.shiftKey ? now - 1 : now + 1;
+      list[(next + list.length) % list.length].focus();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [target, onSkip]);
+
+  useEffect(() => {
+    bubble.current?.focus({ preventScroll: true });
+  }, [step]);
+
+  const box = place?.box;
+
+  return (
+    <div className={styles.layer}>
+      {box && (
+        <>
+          {/* 밝은 칸 바깥은 네 조각으로 눌리지 않게 막아요. */}
+          <div
+            className={styles.block}
+            style={{ top: 0, left: 0, right: 0, height: Math.max(0, box.top) }}
+          />
+          <div
+            className={styles.block}
+            style={{ top: box.top + box.height, left: 0, right: 0, bottom: 0 }}
+          />
+          <div
+            className={styles.block}
+            style={{
+              top: box.top,
+              left: 0,
+              width: Math.max(0, box.left),
+              height: box.height,
+            }}
+          />
+          <div
+            className={styles.block}
+            style={{
+              top: box.top,
+              left: box.left + box.width,
+              right: 0,
+              height: box.height,
+            }}
+          />
+          <div aria-hidden="true" className={styles.spot} style={box} />
+        </>
+      )}
+      <div
+        className={styles.holder}
+        style={{
+          top: place?.top ?? 0,
+          left: place?.left ?? EDGE,
+          visibility: place ? "visible" : "hidden",
+        }}
+      >
+        {place && (
+          <span
+            aria-hidden="true"
+            className={place.above ? styles.tailDown : styles.tailUp}
+            style={{ left: place.tail }}
+          />
+        )}
+        <div
+          key={step}
+          ref={bubble}
+          role="dialog"
+          aria-label={`첫 주문 연습 ${step}/3`}
+          tabIndex={-1}
+          className={styles.bubble}
+          style={{ maxHeight: place?.maxHeight }}
+        >
+          <div className={styles.head}>
+            <p className={styles.step}>
+              <ParcelBox className="size-7 shrink-0" />첫 주문 연습
+              <span className="whitespace-nowrap">{step} / 3</span>
+            </p>
+            <button type="button" onClick={onSkip} className={styles.skip}>
+              건너뛰기
+            </button>
+          </div>
+          <h2 className={styles.title}>{TITLES[step]}</h2>
+          <p className={styles.text}>
+            <Description step={step} above={place?.above ?? false} />
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
