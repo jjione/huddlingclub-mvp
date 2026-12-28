@@ -4,7 +4,6 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { LoadFailed } from "@/app/history/states";
 import { Icon } from "@/app/icons";
-import { LargeToggle } from "@/app/large-toggle";
 import { PeriodPicker } from "@/app/stats/period-picker";
 import { TabBar } from "@/app/tab-bar";
 import { cutOf, type Adjustment } from "@/lib/adjustments";
@@ -104,7 +103,6 @@ export default function StatsPage({
           >
             <Icon name="calendar" className="size-6" />
           </Link>
-          <LargeToggle />
         </span>
       </header>
       <Suspense
@@ -648,17 +646,6 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
           <section className={GROUP}>
             <GroupTitle name="매출" value={wonLabel(sales)} />
             <ul aria-label="매출" className="flex flex-col pl-3">
-              {deliverySalesLines.length > 0 && (
-                <Row
-                  name="로컬 매장"
-                  value={
-                    deliverySales === 0 && unpricedPacks > 0
-                      ? "아직 안 적음"
-                      : wonLabel(deliverySales)
-                  }
-                  lines={deliverySalesLines}
-                />
-              )}
               {orders.length > 0 && (
                 <Row
                   name="택배"
@@ -668,6 +655,17 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
                       : wonLabel(parcelSales)
                   }
                   lines={parcelSalesLines}
+                />
+              )}
+              {deliverySalesLines.length > 0 && (
+                <Row
+                  name="로컬 매장"
+                  value={
+                    deliverySales === 0 && unpricedPacks > 0
+                      ? "아직 안 적음"
+                      : wonLabel(deliverySales)
+                  }
+                  lines={deliverySalesLines}
                 />
               )}
               {direct.length > 0 && (

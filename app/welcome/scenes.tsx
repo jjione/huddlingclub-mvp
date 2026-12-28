@@ -36,7 +36,7 @@ function Screen({
   );
 }
 
-// 화면 제목 줄: 제목 + 오른쪽에 글자 버튼과 "큰글" 알약
+// 화면 제목 줄: 제목 + 오른쪽에 글자 버튼
 function Header({
   history = false,
 }: {
@@ -51,9 +51,6 @@ function Header({
       <span className="flex items-center gap-3 text-[14px] text-sub">
         <span className="relative">
           {history ? "파일 다운 ⤓" : "주문 기록 ›"}
-        </span>
-        <span className="flex h-8 w-14 items-center justify-center rounded-full border border-line-strong text-[13px] font-semibold text-foreground">
-          큰글
         </span>
       </span>
     </div>

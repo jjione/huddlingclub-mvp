@@ -10,7 +10,6 @@ import { DeliveryCards, type CardStore } from "@/app/delivery/delivery-cards";
 import { MonthSummary } from "@/app/delivery/month-summary";
 import { LoadFailed, TotalsLoading } from "@/app/history/states";
 import { BackToCalendar } from "@/app/from-calendar";
-import { LargeToggle } from "@/app/large-toggle";
 import { BackToStats, NextDay, NextMissing } from "@/app/next-missing";
 import { TabBar } from "@/app/tab-bar";
 import { readDay, shiftDay, todayInKorea } from "@/lib/days";
@@ -52,7 +51,6 @@ export default function DeliveryPage({
         <h1 className="flex min-h-11 items-center text-title font-bold">
           로컬 매장
         </h1>
-        <LargeToggle />
       </header>
       <Suspense
         fallback={

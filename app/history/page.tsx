@@ -8,7 +8,6 @@ import { NextMissing } from "@/app/next-missing";
 import { ExportButton } from "@/app/history/export-button";
 import { ListLoading, LoadFailed, TotalsLoading } from "@/app/history/states";
 import { BackToCalendar, HideFromCalendar } from "@/app/from-calendar";
-import { LargeToggle } from "@/app/large-toggle";
 import { TabBar } from "@/app/tab-bar";
 import {
   dayInKorea,
@@ -72,7 +71,6 @@ export default function HistoryPage({
         </div>
         <span className="flex items-center gap-3">
           <ExportButton />
-          <LargeToggle />
         </span>
       </header>
       <Suspense fallback={<ListLoading />}>
@@ -96,6 +94,18 @@ async function History({ searchParams }: { searchParams: SearchParams }) {
   const day = readDay(query.date, today);
   const fix = query.fix === "1";
   const from = query.from === "calendar" ? "calendar" : "";
+
+  // 날짜를 고르지 않고 열었는데 오늘 보낸 것이 없으면, 마지막으로 보낸 날을 보여 줘요.
+  if (!query.date && !fix) {
+    const latest = await supabase
+      .from("sent_orders")
+      .select("sent_at")
+      .order("sent_at", { ascending: false })
+      .limit(1);
+    const sentAt = latest.data?.[0]?.sent_at;
+    const last = sentAt ? dayInKorea(sentAt) : null;
+    if (last && last < today) redirect(`/history?date=${last}`);
+  }
 
   return (
     <>

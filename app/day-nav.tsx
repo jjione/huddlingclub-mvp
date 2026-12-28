@@ -52,7 +52,7 @@ export function DayNav({
       </nav>
       {day < today && (
         <Link
-          href={from ? `${base}?date=${today}${keep}` : base}
+          href={`${base}?date=${today}${keep}`}
           className="flex min-h-11 items-center self-center text-small font-semibold"
         >
           오늘 보기

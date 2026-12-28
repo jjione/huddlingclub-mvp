@@ -4,7 +4,6 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { LoadFailed } from "@/app/history/states";
 import { Icon } from "@/app/icons";
-import { LargeToggle } from "@/app/large-toggle";
 import { Diary } from "@/app/stats/diary";
 import { TabBar } from "@/app/tab-bar";
 import { monthOf, todayInKorea } from "@/lib/days";
@@ -35,7 +34,6 @@ export default function CalendarPage({
           </Link>
           <h1 className="text-title font-bold">달력</h1>
         </div>
-        <LargeToggle />
       </header>
       <Suspense
         fallback={

@@ -2,7 +2,6 @@ import { io } from "next/cache";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { LargeToggle } from "@/app/large-toggle";
 import { PasteBoard } from "@/app/paste-board";
 import { TabBar } from "@/app/tab-bar";
 import { createClient } from "@/lib/supabase/server";
@@ -33,7 +32,6 @@ function PasteLoading() {
             주문 기록
             <Icon name="right" className="size-5" />
           </Link>
-          <LargeToggle />
         </span>
       </header>
       <p className="text-center text-small text-sub">확인 중 · · ·🫐</p>
@@ -61,7 +59,6 @@ async function PasteScreen() {
             주문 기록
             <Icon name="right" className="size-5" />
           </Link>
-          <LargeToggle />
         </span>
       </header>
       <PasteBoard />
