@@ -138,7 +138,7 @@ export async function MonthSummary({ day }: { day: string }) {
   return (
     <details
       aria-label={`${label} 합계`}
-      className="group rounded-xl bg-surface px-4 py-3"
+      className="group rounded-xl border border-line bg-background px-4 py-3"
     >
       <summary
         className={`flex list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden ${

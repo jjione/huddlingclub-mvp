@@ -188,7 +188,7 @@ export function Diary({
       </p>
 
       {day ? (
-        <div className="flex flex-col rounded-xl bg-surface px-4 py-2">
+        <div className="flex flex-col rounded-xl border border-line bg-background px-4 py-2">
           <p className="py-2 font-bold">{dayLabel(day, today)}</p>
           {picked ? (
             <>

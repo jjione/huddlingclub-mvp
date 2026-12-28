@@ -343,7 +343,7 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
     return (
       <>
         {picker}
-        <p className="rounded-xl border border-line-strong px-4 py-6 text-center text-sub">
+        <p className="rounded-xl border border-line bg-background px-4 py-6 text-center text-sub">
           이 기간에는 택배와 로컬 매장 기록이 없어요.
         </p>
       </>
@@ -591,7 +591,7 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
       {/* 이 금액은 맨 위에: 이 화면에서 가장 알고 싶은 숫자예요. */}
       <section
         aria-label="수수료·택배비 제외 금액"
-        className="flex flex-col gap-1 rounded-xl bg-surface px-4 py-4"
+        className="flex flex-col gap-1 rounded-xl border border-line bg-background px-4 py-4"
       >
         <p className="text-small text-sub">수수료·택배비 제외 금액</p>
         {sales > 0 ? (
@@ -723,7 +723,7 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
 }
 
 // 출고량·매출·비용을 한 카드씩 묶어요.
-const GROUP = "rounded-xl border border-line-strong px-4 py-1";
+const GROUP = "rounded-xl border border-line bg-background px-4 py-1";
 
 // 금액 묶음의 제목과 합. 오른쪽 여백은 아래 줄의 ∨ 자리만큼이에요.
 // 금액이 없을 때는 설명 대신 적으러 가는 한 줄만 보여요.

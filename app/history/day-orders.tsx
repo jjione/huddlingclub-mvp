@@ -31,7 +31,7 @@ export function HistoryList({
   if (!orders.length) {
     return (
       <>
-        <p className="rounded-xl border border-line-strong p-4 text-center">
+        <p className="rounded-xl border border-line bg-background p-4 text-center">
           이 날은 보낸 택배가 없어요.
         </p>
         {toast}

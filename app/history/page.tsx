@@ -155,7 +155,7 @@ async function MonthTotals({ day }: { day: string }) {
   ];
 
   return (
-    <div className="rounded-xl bg-surface px-4 py-3">
+    <div className="rounded-xl border border-line bg-background px-4 py-3">
       <div className="grid grid-cols-[auto_1fr] gap-6">
         {[
           [`${label} 택배`, String(parcel.count), "건"],

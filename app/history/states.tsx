@@ -4,7 +4,7 @@ import { ReloadIcon } from "@/app/reload-icon";
 
 export function TotalsLoading() {
   return (
-    <div className="flex min-h-20 items-center justify-center rounded-xl bg-surface px-4 py-3">
+    <div className="flex min-h-20 items-center justify-center rounded-xl border border-line bg-background px-4 py-3">
       <p className="text-small text-sub">합계를 확인 중 · · ·🫐</p>
     </div>
   );
@@ -34,7 +34,7 @@ export function LoadFailed({
     <div
       role="alert"
       data-list-failed={list || undefined}
-      className="flex flex-col gap-2 rounded-xl border border-line-strong p-4"
+      className="flex flex-col gap-2 rounded-xl border border-line-strong bg-background p-4"
     >
       <p className="text-error">{message}</p>
       {/* 새로 불러와야 하므로 일반 링크를 써요. */}

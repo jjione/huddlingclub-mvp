@@ -58,6 +58,7 @@ import {
   type Lookup,
 } from "@/lib/postcode-store";
 import { amountFor, parseKgPrice } from "@/lib/sale-price";
+import { kgLabel, sumWeights } from "@/lib/totals";
 import { deliver } from "@/lib/send";
 
 function updateItem(id: string, change: (item: Item) => Item) {
@@ -123,6 +124,9 @@ export function PasteBoard() {
     () => false,
   );
   const [confirming, setConfirming] = useState(false);
+  // 주문이 있을 때 "+ 주문 추가하기"를 눌러 입력창을 편 상태
+  const [openInput, setOpenInput] = useState(false);
+  const input = useRef<HTMLTextAreaElement>(null);
   const [sending, setSending] = useState(false);
   // 저장까지 끝난 건수. 0보다 크면 완료 화면을 보여 줘요.
   const [done, setDone] = useState(0);
@@ -209,6 +213,7 @@ export function PasteBoard() {
   const { text, items, pending } = draft;
   const rows = items.map((item, index) => ({ item, result: judged[index] }));
   const ready = rows.filter(({ result }) => result.number !== null);
+  const total = sumWeights(ready.map(({ result }) => result.order.weight));
   // 전달 문자에서 빠진 주문. 이미 보낸 것뿐인 주문은 뒤에 두고, 확인 필요로 세지 않아요.
   const doubtful = rows
     .filter(({ result }) => result.number === null)
@@ -227,7 +232,17 @@ export function PasteBoard() {
       ? ready.filter(({ item }) => selection.has(item.id))
       : ready;
 
+  // 주문을 검토할 때는 입력창을 접어 자리를 넓혀요. 적던 글이 있거나 저장이 안 될 때는 그대로 둬요.
+  const collapsed = items.length > 0 && !text && !openInput && !saveFailed;
+
+  function expandInput() {
+    setOpenInput(true);
+    // 펼쳐진 뒤에 바로 붙여넣을 수 있게 해요.
+    setTimeout(() => input.current?.focus(), 50);
+  }
+
   function add() {
+    setOpenInput(false);
     const added = splitBlocks(text).map((block) => ({
       id: orderId(),
       original: block,
@@ -244,6 +259,7 @@ export function PasteBoard() {
   // 원문은 비워 둬요. 붙여넣은 글이 아니라서 저장할 원문이 없어요.
   function addFromHistory(current: string) {
     const id = orderId();
+    setOpenInput(false);
     updateDraft((previous) => ({
       ...previous,
       items: [
@@ -382,6 +398,7 @@ export function PasteBoard() {
 
   function clearAll() {
     clearDraft();
+    setOpenInput(false);
     setRemoved(null);
     setConfirming(false);
   }
@@ -462,27 +479,48 @@ export function PasteBoard() {
         </a>
       )}
 
-      <textarea
-        value={text}
-        onChange={(event) => {
-          const value = event.target.value;
-          updateDraft((previous) => ({ ...previous, text: value }));
-        }}
-        aria-label="받은 주문 문자"
-        placeholder="주문 문자를 붙여넣어 주세요. 여러 건이면 한 줄씩 띄워주세요."
-        rows={5}
-        spellCheck={false}
-        autoComplete="off"
-        className={`${FIELD} placeholder:text-sub`}
-      />
-      <button
-        type="button"
-        onClick={add}
-        disabled={!text.trim()}
-        className={PRIMARY}
-      >
-        추가하기
-      </button>
+      <div>
+        {/* 높이를 0으로 줄여 부드럽게 접어요. 접힌 입력창은 누를 수 없어요(inert). */}
+        <div
+          inert={collapsed}
+          className={`grid transition-[grid-template-rows,opacity] duration-[220ms] motion-reduce:transition-none ${collapsed ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr] opacity-100"}`}
+        >
+          <div className="-m-0.5 flex min-h-0 flex-col gap-3 overflow-hidden p-0.5">
+            <textarea
+              ref={input}
+              onFocus={() => setOpenInput(true)}
+              value={text}
+              onChange={(event) => {
+                const value = event.target.value;
+                updateDraft((previous) => ({ ...previous, text: value }));
+              }}
+              aria-label="받은 주문 문자"
+              placeholder="주문 문자를 붙여넣어 주세요. 여러 건이면 한 줄씩 띄워주세요."
+              rows={5}
+              spellCheck={false}
+              autoComplete="off"
+              className={`${FIELD} placeholder:text-sub`}
+            />
+            <button
+              type="button"
+              onClick={add}
+              disabled={!text.trim()}
+              className={PRIMARY}
+            >
+              추가하기
+            </button>
+          </div>
+        </div>
+        {collapsed && (
+          <button
+            type="button"
+            onClick={expandInput}
+            className={`${SOFT} w-full`}
+          >
+            + 주문 추가하기
+          </button>
+        )}
+      </div>
       <PastOrders
         added={judged.map(({ order }) => order)}
         onPick={addFromHistory}
@@ -535,6 +573,13 @@ export function PasteBoard() {
         <section aria-label="전달 문자" className="flex flex-col gap-3">
           <h2 className="mt-2 text-strong font-bold">
             {formatHeader(ready.length, new Date())}
+            {/* 무게는 화면에만 보여 줘요. 보내는 글의 제목은 그대로예요. */}
+            {total.grams > 0 && ` · ${kgLabel(total.grams)}`}
+            {total.unknown > 0 && (
+              <span className="ml-2 text-small font-normal text-sub">
+                무게 모름 {total.unknown}건
+              </span>
+            )}
           </h2>
           <div className="flex items-center gap-4">
             <label className="flex min-h-11 cursor-pointer items-center gap-2">
@@ -731,7 +776,9 @@ function OrderCard({
   copyDisabled?: boolean;
   onRemove: () => void;
 }) {
+  // 펼친 카드인지, 원문을 보는 중인지
   const [open, setOpen] = useState(false);
+  const [showOriginal, setShowOriginal] = useState(false);
   const excluded = result.number === null;
   const doubtful = excluded && !result.sentOnly;
   // 찾은 우편번호는 화면에만 붙여요. 주소를 고치면 다시 찾아요.
@@ -748,12 +795,24 @@ function OrderCard({
   const title = lines.slice(0, titleLines).join(" ");
   const rest = lines.slice(titleLines).join("\n");
   const body = title ? `\n${rest}` : rest;
+  // 정리된 주문은 주문 기록처럼 평소에 한 줄이고, 누르면 펼쳐져요.
+  const row = numbered && !result.asIs && item.editing === undefined;
+  const expanded = !row || open;
+  // 접었을 때는 시·구까지만 보여서 누구인지 알아보게 해요.
+  const area = result.order.address.split(" ").slice(0, 2).join(" ");
+  // 펼쳤을 때는 이름과 무게 줄을 빼고 보여 줘요 (둘 다 윗줄에 있어요).
+  const details = orderLines({
+    ...result.order,
+    name: "",
+    weight: "",
+    postcode: result.order.postcode || postcode,
+  }).join("\n");
 
   return (
     <div
       id={`order-${item.id}`}
       // 고치는 중인 카드는 어느 것인지 알 수 있게 바탕을 깔아요.
-      className={`${doubtful || item.editing !== undefined ? CARD_CHECK : CARD} flex flex-col gap-2`}
+      className={`${doubtful || item.editing !== undefined ? CARD_CHECK : CARD} flex flex-col gap-2 ${row ? "!py-2" : ""}`}
     >
       {/* 확인할 주문은 이유와 "확인 필요"를 한 줄에 둬요. */}
       {doubtful ? (
@@ -769,14 +828,53 @@ function OrderCard({
         <p className="text-small text-sub">방금 보낸 주문이라 뺐어요.</p>
       ) : null}
 
-      {item.editing === undefined ? (
+      {row ? (
+        <>
+          <div className="flex gap-3 [&>label]:self-center">
+            {checkbox}
+            <button
+              type="button"
+              aria-expanded={open}
+              onClick={() => {
+                setOpen(!open);
+                setShowOriginal(false);
+              }}
+              className="flex min-h-11 min-w-0 flex-1 cursor-pointer flex-wrap content-center items-baseline gap-x-3 text-left leading-relaxed"
+            >
+              <span className="shrink-0 text-strong font-bold">
+                {result.order.name}
+              </span>
+              <span className="min-w-0 flex-1 truncate text-small text-sub">
+                {open ? "" : area}
+              </span>
+              <span className="shrink-0">{result.order.weight}</span>
+            </button>
+            {onCopy && (
+              <button
+                type="button"
+                onClick={onCopy}
+                disabled={copyDisabled}
+                aria-label={`${label} 복사`}
+                className="-mr-2 flex size-11 shrink-0 cursor-pointer items-center justify-center self-center rounded-lg text-sub disabled:cursor-default disabled:text-disabled-text"
+              >
+                <Icon name="copy" className="size-5" />
+              </button>
+            )}
+          </div>
+          {open && (
+            <p className="whitespace-pre-wrap break-words leading-relaxed">
+              {details}
+            </p>
+          )}
+        </>
+      ) : item.editing === undefined ? (
         <div className="flex gap-2">
           {checkbox && <span className="mr-1 flex">{checkbox}</span>}
           <button
             type="button"
-            onClick={() => setOpen(!open)}
-            aria-expanded={open}
-            className="flex-1 whitespace-pre-wrap break-words text-left leading-relaxed"
+            onClick={() => setShowOriginal(!showOriginal)}
+            aria-expanded={showOriginal}
+            className="flex-1 whitespace-pre-wrap break-words text-left leading-snug"
           >
             {title && <span className="text-strong font-bold">{title}</span>}
             {body}
@@ -804,7 +902,7 @@ function OrderCard({
           rows={Math.max(5, item.editing.split("\n").length + 1)}
           spellCheck={false}
           autoComplete="off"
-          className={`${FIELD} bg-background`}
+          className={FIELD}
         />
       )}
 
@@ -829,7 +927,7 @@ function OrderCard({
         </div>
       )}
 
-      {open && (
+      {expanded && showOriginal && (
         <div className="border-t border-line-strong pt-2">
           <p className="text-small font-bold">원문</p>
           <p className="whitespace-pre-wrap text-small">
@@ -842,75 +940,88 @@ function OrderCard({
       )}
 
       {/* 지운 주문은 "실행 취소"로 되돌릴 수 있어서 묻지 않아요. */}
-      <div className={CARD_ACTIONS}>
-        {item.editing !== undefined ? (
-          <>
-            <button
-              type="button"
-              onClick={() =>
-                updateItem(item.id, (old) => ({ ...old, editing: undefined }))
-              }
-              className={CARD_BUTTON}
-            >
-              취소
-            </button>
-            <button
-              type="button"
-              onClick={() => saveEdit(item.id)}
-              disabled={!item.editing.trim()}
-              className={`${CARD_BUTTON} font-bold text-primary`}
-            >
-              수정 완료
-            </button>
-          </>
-        ) : (
-          <>
-            {excluded && (
+      {expanded && (
+        <div className={`${CARD_ACTIONS} ${row ? "!mb-0" : ""}`}>
+          {item.editing !== undefined ? (
+            <>
+              <button
+                type="button"
+                onClick={() =>
+                  updateItem(item.id, (old) => ({ ...old, editing: undefined }))
+                }
+                className={CARD_BUTTON}
+              >
+                취소
+              </button>
+              <button
+                type="button"
+                onClick={() => saveEdit(item.id)}
+                disabled={!item.editing.trim()}
+                className={`${CARD_BUTTON} font-bold text-primary`}
+              >
+                수정 완료
+              </button>
+            </>
+          ) : (
+            <>
+              {row && (
+                <button
+                  type="button"
+                  onClick={() => setShowOriginal(!showOriginal)}
+                  aria-expanded={showOriginal}
+                  aria-label={`${label} 원문`}
+                  className={CARD_BUTTON}
+                >
+                  원문
+                </button>
+              )}
+              {excluded && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateItem(item.id, (old) => ({
+                      ...old,
+                      accepted: {
+                        duplicate: result.duplicate,
+                        unit: result.noUnit,
+                      },
+                    }))
+                  }
+                  aria-label={`${label} ${doubtful ? "이대로" : "다시"} 넣기`}
+                  className={CARD_BUTTON}
+                >
+                  {doubtful ? "이대로 넣기" : "다시 넣기"}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() =>
                   updateItem(item.id, (old) => ({
                     ...old,
-                    accepted: {
-                      duplicate: result.duplicate,
-                      unit: result.noUnit,
-                    },
+                    // 화면에 보이는 글을 그대로 고치게 해요.
+                    editing:
+                      result.number !== null && !result.asIs
+                        ? orderLines(result.order).join("\n")
+                        : old.current,
                   }))
                 }
-                aria-label={`${label} ${doubtful ? "이대로" : "다시"} 넣기`}
+                aria-label={`${label} 수정`}
                 className={CARD_BUTTON}
               >
-                {doubtful ? "이대로 넣기" : "다시 넣기"}
+                수정
               </button>
-            )}
-            <button
-              type="button"
-              onClick={() =>
-                updateItem(item.id, (old) => ({
-                  ...old,
-                  // 화면에 보이는 글을 그대로 고치게 해요.
-                  editing:
-                    result.number !== null && !result.asIs
-                      ? orderLines(result.order).join("\n")
-                      : old.current,
-                }))
-              }
-              aria-label={`${label} 수정`}
-              className={CARD_BUTTON}
-            >
-              수정
-            </button>
-            <button
-              type="button"
-              onClick={onRemove}
-              aria-label={`${label} 삭제`}
-              className={CARD_BUTTON}
-            >
-              삭제
-            </button>
-          </>
-        )}
-      </div>
+              <button
+                type="button"
+                onClick={onRemove}
+                aria-label={`${label} 삭제`}
+                className={CARD_BUTTON}
+              >
+                삭제
+              </button>
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }

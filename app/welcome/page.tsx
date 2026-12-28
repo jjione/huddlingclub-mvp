@@ -32,5 +32,10 @@ export const metadata: Metadata = {
 };
 
 export default function WelcomePage() {
-  return <Landing />;
+  // 소개 화면은 흰 바탕 그대로예요. 앱 화면의 옅은 바탕을 쓰지 않아요.
+  return (
+    <div className="flex-1 bg-background">
+      <Landing />
+    </div>
+  );
 }

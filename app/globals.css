@@ -2,18 +2,21 @@
 
 /* docs/design.md의 값. 밝은 화면 하나만 써요. */
 :root {
+  /* 화면 바탕은 아주 옅게, 카드·입력칸·아래 막대는 흰색 */
+  --page: #f8f8fb;
   --background: #ffffff;
-  --foreground: #001114;
+  --foreground: #18212b;
   --primary: #6554c0;
+  --primary-hover: #5544ad;
   --on-primary: #ffffff;
-  --primary-soft: #eeebfb;
+  --primary-soft: #f0edff;
   --on-primary-soft: #43349b;
-  --sub: #5b6366;
-  --surface: #f5f6f7;
-  --line: #e8eaec;
-  --line-strong: #d9dce0;
+  --sub: #586172;
+  --surface: #f0f1f5;
+  --line: #e6e7ed;
+  --line-strong: #d6d8e0;
   --error: #b42318;
-  --error-bg: #fef3f2;
+  --error-bg: #fff0f0;
   --disabled: #e4e7ec;
   --disabled-text: #98a2b3;
 
@@ -40,6 +43,7 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
   --color-on-primary: var(--on-primary);
   --color-primary-soft: var(--primary-soft);
   --color-on-primary-soft: var(--on-primary-soft);
@@ -57,10 +61,12 @@
   --text-badge: var(--badge);
   --text-number: var(--number);
   --font-sans: "SUIT Variable", system-ui, sans-serif;
+  /* 버튼·입력칸 모서리 */
+  --radius-lg: 0.625rem;
 }
 
 body {
-  background: var(--background);
+  background: var(--page);
   color: var(--foreground);
   font-family: var(--font-sans);
   font-size: var(--body);

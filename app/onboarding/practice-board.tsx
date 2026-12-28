@@ -118,15 +118,23 @@ export function PracticeBoard({
                 rows={5}
                 className={`${FIELD} bg-background`}
               />
+            ) : solved ? (
+              <p className="flex min-h-11 items-center gap-3 leading-relaxed">
+                <span className="shrink-0 text-strong font-bold">{name}</span>
+                <span className="min-w-0 flex-1 truncate text-small text-sub">
+                  {fixed.address.split(" ").slice(0, 2).join(" ")}
+                </span>
+                <span className="shrink-0">{fixed.weight}</span>
+              </p>
             ) : (
-              <p className="whitespace-pre-wrap leading-relaxed">
+              <p className="whitespace-pre-wrap leading-snug">
                 <span className="text-strong font-bold">1. {name}</span>
                 {`\n${rest.join("\n")}`}
               </p>
             )}
 
             {/* 이번에 누를 버튼만 눌려요. 나머지는 모양만 보여 줘요. */}
-            <div className={CARD_ACTIONS}>
+            <div className={`${CARD_ACTIONS} ${solved ? "hidden" : ""}`}>
               {editing ? (
                 <>
                   <Shape>취소</Shape>

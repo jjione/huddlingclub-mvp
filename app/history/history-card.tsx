@@ -119,7 +119,7 @@ export function HistoryCard({
   return (
     <li
       ref={card}
-      className={`flex flex-col gap-2 rounded-xl border px-4 py-2 ${needsAmount ? "fix-blink border-error" : "border-line-strong"}`}
+      className={`flex flex-col gap-2 rounded-xl border bg-background px-4 py-2 ${needsAmount ? "fix-blink border-error" : "border-line"}`}
     >
       {editing === null ? (
         <>
