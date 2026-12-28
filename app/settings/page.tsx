@@ -41,7 +41,7 @@ function Rows({
   return (
     <div>
       <div className={ROW}>
-        <span>큰글</span>
+        <span>글자 크기</span>
         <LargeToggle />
       </div>
       {rates &&

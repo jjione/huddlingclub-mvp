@@ -1,14 +1,24 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { saveRate } from "@/app/settings/actions";
 import { CARD_BUTTON, FIELD } from "@/app/ui";
 import type { RateKind } from "@/lib/rates";
 import { formatDigits } from "@/lib/sale-price";
 
 const KINDS = {
-  fee: { name: "수수료율", unit: "%", inputMode: "decimal" },
-  shipping: { name: "택배비", unit: "원", inputMode: "numeric" },
+  fee: {
+    name: "수수료율",
+    unit: "%",
+    inputMode: "decimal",
+    help: "로컬 매장 판매 금액에서 매장이 가져가는 비율이에요. 택배에는 붙지 않아요.",
+  },
+  shipping: {
+    name: "택배비",
+    unit: "원",
+    inputMode: "numeric",
+    help: "택배 한 건을 보낼 때 드는 돈이에요. 무료배송 주문만 비용에서 빼요.",
+  },
 } as const;
 
 // "12/23"처럼 짧게. 올해가 아니면 연도도 붙여요.
@@ -43,7 +53,25 @@ export function NumberSetting({
   changes: { start: string; value: number }[];
   today: string;
 }) {
-  const { name, unit, inputMode } = KINDS[kind];
+  const { name, unit, inputMode, help } = KINDS[kind];
+  const [helpOpen, setHelpOpen] = useState(false);
+  const tip = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    if (!helpOpen) return;
+    const outside = (event: PointerEvent) => {
+      if (!tip.current?.contains(event.target as Node)) setHelpOpen(false);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setHelpOpen(false);
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [helpOpen]);
   const label = (amount: number) =>
     `${kind === "shipping" ? amount.toLocaleString("ko-KR") : amount}${unit}`;
   const [editing, setEditing] = useState(false);
@@ -84,10 +112,46 @@ export function NumberSetting({
     });
   }
 
+  // 이름 옆 "?"를 누르면 말풍선이 뜨고, 다시 누르거나 다른 곳을 누르면 닫혀요.
+  const helpTip = (
+    <span ref={tip} className="relative flex">
+      <button
+        type="button"
+        aria-label={`${name} 설명`}
+        aria-expanded={helpOpen}
+        className="flex size-11 cursor-pointer items-center justify-center"
+        onClick={() => setHelpOpen(!helpOpen)}
+      >
+        <span
+          aria-hidden="true"
+          className={`flex size-4.5 items-center justify-center rounded-full border-2 text-xs font-extrabold ${helpOpen ? "border-foreground bg-foreground text-background" : "border-sub text-sub opacity-50"}`}
+        >
+          ?
+        </span>
+      </button>
+      {helpOpen && (
+        <span
+          role="tooltip"
+          className="absolute -left-12 top-full z-10 w-60 break-keep rounded-lg bg-foreground px-3 py-2 text-small text-background shadow-lg"
+        >
+          {/* 말풍선 꼬리: "?"를 가리켜요. */}
+          <span
+            aria-hidden="true"
+            className="absolute -top-1 left-[66px] size-2 rotate-45 bg-foreground"
+          />
+          {help}
+        </span>
+      )}
+    </span>
+  );
+
   if (!editing) {
     return (
       <>
-        <span>{name}</span>
+        <span className="flex items-center">
+          {name}
+          {helpTip}
+        </span>
         <button
           type="button"
           aria-label={`${name} 수정`}
@@ -109,7 +173,10 @@ export function NumberSetting({
 
   return (
     <div className="flex w-full flex-col gap-2 py-3">
-      <label htmlFor={`setting-${kind}`}>{name}</label>
+      <div className="flex items-center">
+        <label htmlFor={`setting-${kind}`}>{name}</label>
+        {helpTip}
+      </div>
       <div className="relative flex items-center">
         <input
           id={`setting-${kind}`}
