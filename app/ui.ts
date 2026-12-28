@@ -9,9 +9,9 @@ export const SOFT =
 // 보조 버튼은 글자만. 누르는 영역은 44px
 export const TEXT_BUTTON =
   "min-h-11 cursor-pointer px-1 font-semibold disabled:cursor-default disabled:text-disabled-text";
-// 카드 안 버튼은 작고 굵지 않게
+// 카드 안 버튼은 글자는 작고 굵지 않게, 누르는 칸은 44px 이상
 export const CARD_BUTTON =
-  "min-h-10 cursor-pointer px-1 text-small disabled:cursor-default disabled:text-disabled-text";
+  "min-h-11 min-w-11 cursor-pointer px-2 text-small disabled:cursor-default disabled:text-disabled-text";
 export const CARD_ACTIONS = "-mb-2 flex flex-wrap justify-end gap-2";
 // 보통 주문은 테두리만, 확인이 필요한 주문만 회색 바탕
 export const CARD = "rounded-xl border border-line-strong p-4";

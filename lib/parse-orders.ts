@@ -33,6 +33,11 @@ const BAD_PHONE = /(?<![\d-])0\d{1,2}[-. ]?\d{3,5}[-. ]?\d{3,5}(?![\d-])/g;
 const WEIGHT =
   /(?<![\d.])\d+(?:\.\d+)?\s*(?:kg|㎏|키로|킬로)(?:\s*씩)?(?:\s*[x×*]?\s*(?:\d+|한|두|세|네)\s*(?:박스|상자|개|통))?/gi;
 
+// "500g", "두 팩", "3박스"처럼 무게를 적긴 했는데 kg가 아니라서 읽지 않는 글
+const OTHER_AMOUNT =
+  /\d\s*(?:g|그램)(?![a-z])|(?:\d|한|두|세|네)\s*(?:팩|박스|상자)/i;
+const WEIGHT_HINT = "무게를 1kg처럼 적어 주세요.";
+
 const SENDER = /^보내는\s*(?:사람|분|이)\s*[:：]?\s*(.+)$/;
 
 // "부재시 문앞에 놔주세요" 같은 배송 요청은 묻지 않고 지워요 (D30).
@@ -284,7 +289,11 @@ export function analyze(block: string): Analysis {
   for (const { found, none, many } of required) {
     // 자릿수가 틀린 번호가 있으면 "없어요" 대신 아래에서 따로 알려요.
     if (found === phones && badPhones.length > 0) continue;
-    if (found.length === 0) problems.push(none);
+    if (found.length === 0) {
+      // 다른 단위로 적었으면 지어내지 않고, 어떻게 적으면 되는지 알려 줘요.
+      const hint = found === weights && OTHER_AMOUNT.test(block);
+      problems.push(hint ? WEIGHT_HINT : none);
+    }
     if (found.length > 1) problems.push(`${many} ${found.length}개예요.`);
   }
   if (badPhones.length > 0) {
@@ -397,8 +406,16 @@ const TOPICS: [RegExp, string][] = [
 ];
 
 // 카드 위에 보여 줄 한 줄. 문제가 하나면 그대로, 둘 이상이면 볼 항목을 모아 적어요.
-export function problemNote(problems: string[]) {
+export function problemNote(problems: string[]): string {
   if (problems.length <= 1) return problems[0] ?? "";
+  // 무게를 적는 법은 늘 그대로 보여 주고, 다른 볼 것은 뒤에 붙여요.
+  if (problems.includes(WEIGHT_HINT)) {
+    const others = problems.filter((problem) => problem !== WEIGHT_HINT);
+    const rest = problemNote(others).replace(/[을를] 확인해 주세요\.$/, "");
+    return others.length > 1
+      ? `${WEIGHT_HINT} ${rest}도 확인해 주세요.`
+      : `${WEIGHT_HINT} ${rest}`;
+  }
   const topics = TOPICS.filter(([pattern]) =>
     problems.some((problem) => pattern.test(problem)),
   ).map(([, name]) => name);

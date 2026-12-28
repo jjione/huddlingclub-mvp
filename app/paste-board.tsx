@@ -366,6 +366,25 @@ export function PasteBoard() {
     </div>
   );
 
+  // 보낼 주문이 있으면 "보내기"를 탭 바 바로 위에 띄워 둬요. 주문이 많아도 내려가지 않게요.
+  // 글을 넣거나 고치는 중에는 키보드를 가리지 않게 원래 자리에 둬요.
+  const floating = ready.length > 0 && !text.trim() && !editing;
+  const sendButton = (
+    <button
+      type="button"
+      onClick={send}
+      disabled={editing || searching || sending || Boolean(pending)}
+      // 글상자에 글이 남아 있으면 "추가하기"가 핵심 버튼이에요.
+      className={text.trim() ? TEXT_BUTTON : `${PRIMARY} w-full`}
+    >
+      {sending
+        ? "보내는 중…"
+        : searching
+          ? "확인 중 · · ·🫐"
+          : `${ready.length}건 보내기${excluded}`}
+    </button>
+  );
+
   return (
     <div className="flex flex-col gap-3">
       {toCheck > 0 && (
@@ -489,21 +508,15 @@ export function PasteBoard() {
           {editing && <p className="text-error">수정을 먼저 끝내 주세요.</p>}
 
           {/* 보낼 주문이 없으면 "0건 보내기"를 두지 않아요. */}
-          {ready.length > 0 && (
-            <button
-              type="button"
-              onClick={send}
-              disabled={editing || searching || sending || Boolean(pending)}
-              // 글상자에 글이 남아 있으면 "추가하기"가 핵심 버튼이에요.
-              className={text.trim() ? TEXT_BUTTON : PRIMARY}
-            >
-              {sending
-                ? "보내는 중…"
-                : searching
-                  ? "확인 중 · · ·🫐"
-                  : `${ready.length}건 보내기${excluded}`}
-            </button>
-          )}
+          {ready.length > 0 &&
+            (floating ? (
+              // 알림(z-10)은 이 버튼 위에 보여요.
+              <div className="fixed inset-x-0 bottom-[53px] z-[9] border-t border-line bg-background px-5 py-2">
+                <div className="mx-auto max-w-[536px]">{sendButton}</div>
+              </div>
+            ) : (
+              sendButton
+            ))}
         </div>
       )}
 
@@ -563,6 +576,8 @@ export function PasteBoard() {
           }}
         />
       )}
+      {/* 떠 있는 버튼에 마지막 내용이 가리지 않게 */}
+      {floating && <div aria-hidden="true" className="h-16 shrink-0" />}
     </div>
   );
 }
@@ -623,7 +638,8 @@ function OrderCard({
   return (
     <div
       id={`order-${item.id}`}
-      className={`${doubtful ? CARD_CHECK : CARD} flex flex-col gap-2`}
+      // 고치는 중인 카드는 어느 것인지 알 수 있게 바탕을 깔아요.
+      className={`${doubtful || item.editing !== undefined ? CARD_CHECK : CARD} flex flex-col gap-2`}
     >
       {/* 확인할 주문은 이유와 "확인 필요"를 한 줄에 둬요. */}
       {doubtful ? (

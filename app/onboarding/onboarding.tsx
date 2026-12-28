@@ -11,8 +11,10 @@ import { getStatus, setStatus } from "./status";
 
 export type Step = 1 | 2 | 3 | "done";
 
-// 화면이 보인 뒤 코치마크가 뜨기까지
+// 화면이 보인 뒤 코치마크가 뜨기까지. 처음 온 사람은 화면을 알아볼 시간을 주고,
+// "사용법 다시 보기"를 누른 사람은 덜 기다려요.
 const START_DELAY = 1500;
+const REPLAY_DELAY = 500;
 
 // 연습을 마치고 시작할 때, 문자를 넣을 칸의 테두리를 잠깐 연보라로 보여 줘요.
 // 글을 넣기 시작하거나 6초가 지나면 원래대로 돌아가요.
@@ -48,6 +50,8 @@ export function Onboarding({
   // 다시 연습할 때 연습 화면을 처음 상태로 만들어요.
   const [round, setRound] = useState(0);
   const [solved, setSolved] = useState(false);
+  // 한 단계 안의 다음 동작으로 넘어갔는지: 2단계는 글을 고치는 중, 3단계는 보낸 뒤 확인.
+  const [next, setNext] = useState(false);
   const [target, setTarget] = useState<HTMLElement | null>(null);
   const before = useRef<HTMLElement | null>(null);
 
@@ -55,6 +59,7 @@ export function Onboarding({
     before.current = document.activeElement as HTMLElement | null;
     setStatus(userId, "in_progress");
     setSolved(false);
+    setNext(false);
     setRound((value) => value + 1);
     setStep(1);
     window.scrollTo(0, 0);
@@ -66,7 +71,7 @@ export function Onboarding({
     const timer = setTimeout(() => {
       start();
       window.history.replaceState(null, "", "/");
-    }, START_DELAY);
+    }, REPLAY_DELAY);
     return () => clearTimeout(timer);
   }, [guide, start]);
 
@@ -87,7 +92,10 @@ export function Onboarding({
   // 호수를 넣은 결과를 잠깐 보여 주고 다음 단계로
   useEffect(() => {
     if (step !== 2 || !solved) return;
-    const timer = setTimeout(() => setStep(3), 1400);
+    const timer = setTimeout(() => {
+      setNext(false);
+      setStep(3);
+    }, 1400);
     return () => clearTimeout(timer);
   }, [step, solved]);
 
@@ -121,16 +129,25 @@ export function Onboarding({
           <PracticeBoard
             key={round}
             step={step === "done" ? 3 : step}
+            next={next}
             solved={solved}
             targetRef={setTarget}
-            onAdd={() => setStep(2)}
-            onSolve={() => setSolved(true)}
-            onSend={() => setStep("done")}
+            onAdd={() => {
+              setNext(false);
+              setStep(2);
+            }}
+            onEdit={() => setNext(true)}
+            onSolve={() => {
+              setNext(false);
+              setSolved(true);
+            }}
+            onSend={() => setNext(true)}
+            onSent={() => setStep("done")}
           />
           {step === "done" ? (
             <DoneModal onStart={() => finish("completed")} onAgain={start} />
           ) : (
-            <CoachMark step={step} target={target} onSkip={skip} />
+            <CoachMark step={step} next={next} target={target} onSkip={skip} />
           )}
         </>
       )}

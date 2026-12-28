@@ -9,11 +9,11 @@ const GAP = 22; // 밝은 칸과 말풍선 사이
 const EDGE = 20; // 화면 가장자리 여백
 const WIDEST = 420;
 
-const TITLES = {
-  1: "받은 문자를 그대로 넣어요",
-  2: "빠진 호수를 채워 볼까요?",
-  3: "마지막은 보내기예요",
-};
+function titleOf(step: 1 | 2 | 3, next: boolean) {
+  if (step === 1) return "받은 문자를 그대로 넣어요";
+  if (step === 2) return "빠진 호수를 채워 볼까요?";
+  return next ? "‘보냈어요’를 꼭 눌러요" : "마지막은 보내기예요";
+}
 
 type Box = { top: number; left: number; width: number; height: number };
 type Place = {
@@ -30,7 +30,15 @@ const Strong = ({ children }: { children: React.ReactNode }) => (
   <b className={styles.strong}>{children}</b>
 );
 
-function Description({ step, above }: { step: 1 | 2 | 3; above: boolean }) {
+function Description({
+  step,
+  next,
+  above,
+}: {
+  step: 1 | 2 | 3;
+  next: boolean;
+  above: boolean;
+}) {
   if (step === 1)
     return (
       <>
@@ -39,13 +47,21 @@ function Description({ step, above }: { step: 1 | 2 | 3; above: boolean }) {
       </>
     );
   if (step === 2)
-    return (
+    return next ? (
       <>
-        고객에게 확인한 호수를 입력하세요. 이번 연습에서는{" "}
-        <Strong>502호</Strong>를 넣어 보세요.
+        여기에 호수를 적어요. 연습이라 <Strong>502호</Strong>를 넣어 뒀어요.{" "}
+        <Strong>‘수정 완료’</Strong>를 눌러 주세요.
+      </>
+    ) : (
+      <>
+        고객에게 호수를 확인했다면 <Strong>‘수정’</Strong>을 눌러 보세요.
       </>
     );
-  return (
+  return next ? (
+    <>
+      눌러야 <Strong>주문 기록에 남아요.</Strong>
+    </>
+  ) : (
     <>
       문자 앱에서 기사님께 <Strong>전송까지</Strong> 눌러야 보내져요.
     </>
@@ -55,10 +71,12 @@ function Description({ step, above }: { step: 1 | 2 | 3; above: boolean }) {
 // 대상 하나만 밝게 두고 말풍선으로 설명해요. 위치는 실제 화면의 대상에서 재요.
 export function CoachMark({
   step,
+  next,
   target,
   onSkip,
 }: {
   step: 1 | 2 | 3;
+  next: boolean;
   target: HTMLElement | null;
   onSkip: () => void;
 }) {
@@ -147,7 +165,7 @@ export function CoachMark({
       window.removeEventListener("scroll", measure, true);
       window.visualViewport?.removeEventListener("resize", fit);
     };
-  }, [step, target]);
+  }, [step, next, target]);
 
   // Escape는 건너뛰기, Tab은 밝은 칸과 말풍선 안에서만 돌아요.
   useEffect(() => {
@@ -244,9 +262,13 @@ export function CoachMark({
               건너뛰기
             </button>
           </div>
-          <h2 className={styles.title}>{TITLES[step]}</h2>
+          <h2 className={styles.title}>{titleOf(step, next)}</h2>
           <p className={styles.text}>
-            <Description step={step} above={place?.above ?? false} />
+            <Description
+              step={step}
+              next={next}
+              above={place?.above ?? false}
+            />
           </p>
         </div>
       </div>
