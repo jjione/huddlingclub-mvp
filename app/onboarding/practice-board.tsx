@@ -133,7 +133,7 @@ export function PracticeBoard({
                   <button
                     type="button"
                     onClick={onSolve}
-                    className={`${CARD_BUTTON} font-semibold text-primary`}
+                    className={`${CARD_BUTTON} font-bold text-primary`}
                   >
                     수정 완료
                   </button>

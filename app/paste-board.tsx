@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type FocusEvent,
+} from "react";
 import { saveSentOrders } from "@/app/actions";
 import { CopyBar, OrderCheckbox, useSelection } from "@/app/copy-bar";
 import { PastOrders } from "@/app/past-orders";
@@ -15,6 +21,7 @@ import {
   ERROR_BOX,
   FIELD,
   PRIMARY,
+  SOFT,
   TEXT_BUTTON,
 } from "@/app/ui";
 import {
@@ -128,6 +135,10 @@ export function PasteBoard() {
     login: boolean;
     again: boolean;
   } | null>(null);
+
+  // 타자를 치는 중인지. 그동안은 아래에 고정한 "보내기"를 숨겨서 키보드 위를 가리지 않아요.
+  const [typing, setTyping] = useState(false);
+  const afterTyping = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const judged = judgeOrders(
     (draft?.items ?? []).map((item) => {
@@ -366,27 +377,21 @@ export function PasteBoard() {
     </div>
   );
 
-  // 보낼 주문이 있으면 "보내기"를 탭 바 바로 위에 띄워 둬요. 주문이 많아도 내려가지 않게요.
-  // 글을 넣거나 고치는 중에는 키보드를 가리지 않게 원래 자리에 둬요.
-  const floating = ready.length > 0 && !text.trim() && !editing;
-  const sendButton = (
-    <button
-      type="button"
-      onClick={send}
-      disabled={editing || searching || sending || Boolean(pending)}
-      // 글상자에 글이 남아 있으면 "추가하기"가 핵심 버튼이에요.
-      className={text.trim() ? TEXT_BUTTON : `${PRIMARY} w-full`}
-    >
-      {sending
-        ? "보내는 중…"
-        : searching
-          ? "확인 중 · · ·🫐"
-          : `${ready.length}건 보내기${excluded}`}
-    </button>
-  );
+  function onFocus(event: FocusEvent) {
+    const target = event.target as HTMLElement;
+    if (!target.matches('textarea, input:not([type="checkbox"])')) return;
+    clearTimeout(afterTyping.current);
+    setTyping(true);
+  }
+
+  // 누르는 순간 버튼이 나타나 누름을 가로채지 않게, 조금 뒤에 다시 보여 줘요.
+  function onBlur() {
+    clearTimeout(afterTyping.current);
+    afterTyping.current = setTimeout(() => setTyping(false), 250);
+  }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3" onFocus={onFocus} onBlur={onBlur}>
       {toCheck > 0 && (
         <a
           href="#doubtful"
@@ -500,23 +505,29 @@ export function PasteBoard() {
         </section>
       )}
 
-      {items.length > 0 && (
+      {items.length > 0 && text.trim() && (
         <div className="flex flex-col gap-2">
-          {text.trim() && (
-            <p className="text-error">입력한 내용을 추가해 주세요.</p>
-          )}
-          {editing && <p className="text-error">수정을 먼저 끝내 주세요.</p>}
+          <p className="text-error">입력한 내용을 추가해 주세요.</p>
+        </div>
+      )}
 
-          {/* 보낼 주문이 없으면 "0건 보내기"를 두지 않아요. */}
-          {ready.length > 0 &&
-            (floating ? (
-              // 알림(z-10)은 이 버튼 위에 보여요.
-              <div className="fixed inset-x-0 bottom-[53px] z-[9] border-t border-line bg-background px-5 py-2">
-                <div className="mx-auto max-w-[536px]">{sendButton}</div>
-              </div>
-            ) : (
-              sendButton
-            ))}
+      {/* 보낼 주문이 있으면 "보내기"는 늘 탭 바 바로 위에 있어요. 0건이면 두지 않아요.
+          알림(z-10)은 이 버튼 위에 보여요. */}
+      {ready.length > 0 && !typing && (
+        <div className="fixed inset-x-0 bottom-[53px] z-[9] border-t border-line bg-background px-5 py-2">
+          <button
+            type="button"
+            onClick={send}
+            disabled={editing || searching || sending || Boolean(pending)}
+            // 글상자에 글이 남아 있으면 "추가하기"가 핵심 버튼이라 연하게 둬요.
+            className={`${text.trim() ? SOFT : PRIMARY} mx-auto block w-full max-w-[536px]`}
+          >
+            {sending
+              ? "보내는 중…"
+              : searching
+                ? "확인 중 · · ·🫐"
+                : `${ready.length}건 보내기${excluded}`}
+          </button>
         </div>
       )}
 
@@ -577,7 +588,7 @@ export function PasteBoard() {
         />
       )}
       {/* 떠 있는 버튼에 마지막 내용이 가리지 않게 */}
-      {floating && <div aria-hidden="true" className="h-16 shrink-0" />}
+      {ready.length > 0 && <div aria-hidden="true" className="h-16 shrink-0" />}
     </div>
   );
 }
@@ -755,7 +766,7 @@ function OrderCard({
               type="button"
               onClick={() => saveEdit(item.id)}
               disabled={!item.editing.trim()}
-              className={CARD_BUTTON}
+              className={`${CARD_BUTTON} font-bold text-primary`}
             >
               수정 완료
             </button>
