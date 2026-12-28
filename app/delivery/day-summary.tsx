@@ -37,7 +37,7 @@ export function DaySummary({
       aria-label="그날 합계"
       className="flex flex-col rounded-xl bg-surface px-4 py-2"
     >
-      <div data-coach="harvest">{harvestBox}</div>
+      {harvestBox}
       <div className="border-y border-line py-1">
         <Minus name="택배" grams={parcelGrams} />
         <Minus name="로컬 매장" grams={deliveryGrams} />

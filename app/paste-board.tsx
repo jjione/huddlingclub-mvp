@@ -2,7 +2,6 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { saveSentOrders } from "@/app/actions";
-import { CoachMarks } from "@/app/coach-marks";
 import { CopyBar, OrderCheckbox, useSelection } from "@/app/copy-bar";
 import { PastOrders } from "@/app/past-orders";
 import { ReloadIcon } from "@/app/reload-icon";
@@ -379,11 +378,7 @@ export function PasteBoard() {
         </a>
       )}
 
-      {/* 처음 들어온 빈 화면에서만 안내해요. 작업 중이면 끼어들지 않아요. */}
-      {items.length === 0 && !text && <CoachMarks id="parcel" />}
-
       <textarea
-        data-coach="paste"
         value={text}
         onChange={(event) => {
           const value = event.target.value;
@@ -398,7 +393,6 @@ export function PasteBoard() {
       />
       <button
         type="button"
-        data-coach="add"
         onClick={add}
         disabled={!text.trim()}
         className={PRIMARY}
@@ -412,7 +406,7 @@ export function PasteBoard() {
 
       {/* 아직 아무것도 없을 때, 붙여넣으면 무엇이 되는지 알려 줘요. */}
       {items.length === 0 && !text && (
-        <p data-coach-hide className="py-6 text-center text-small text-sub">
+        <p className="py-6 text-center text-small text-sub">
           붙여넣으면 여기에 주문이 정리돼요.
         </p>
       )}

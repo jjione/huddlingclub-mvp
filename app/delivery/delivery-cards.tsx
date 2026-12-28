@@ -15,14 +15,7 @@ import {
 } from "@/app/delivery/actions";
 import { Icon } from "@/app/icons";
 import { Leftover, type LeftoverValue } from "@/app/delivery/leftover";
-import {
-  CARD,
-  CARD_BUTTON,
-  FIELD,
-  PRIMARY,
-  STEP_BUTTON,
-  TEXT_BUTTON,
-} from "@/app/ui";
+import { CARD, CARD_BUTTON, FIELD, PRIMARY, TEXT_BUTTON } from "@/app/ui";
 import {
   MAX_PACK_COUNT,
   cleanStoreName,
@@ -51,6 +44,8 @@ type Saved = {
 
 const key = (store: string, grams: number) => `${store}\n${grams}`;
 const STEP = 100; // 팩 규격은 − + 로 100g씩 바꿔요
+const STEP_BUTTON =
+  "flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-line-strong text-xl disabled:opacity-40";
 const SMALL_STEP =
   "flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-line-strong text-base disabled:opacity-40";
 const DASHED =
@@ -113,7 +108,7 @@ export function DeliveryCards({
   return (
     <section aria-label="그날 로컬 매장" className="flex flex-col gap-3 pb-3">
       {!onlyAdd && stores.length === 0 && (
-        <p data-coach-hide className="text-small text-sub">
+        <p className="text-small text-sub">
           아래 버튼을 눌러 로컬 매장을 등록해 주세요.
         </p>
       )}
@@ -509,14 +504,12 @@ function StoreCard({
         </div>
       )}
       {leftovers !== null && store.sizes.length > 0 && (
-        <div data-coach="leftover">
-          <Leftover
-            day={day}
-            store={name}
-            sizes={store.sizes.map(({ grams }) => grams)}
-            saved={leftovers}
-          />
-        </div>
+        <Leftover
+          day={day}
+          store={name}
+          sizes={store.sizes.map(({ grams }) => grams)}
+          saved={leftovers}
+        />
       )}
     </div>
   );
@@ -566,7 +559,7 @@ function SizeRow({
             </span>
           )}
         </div>
-        <div data-coach="count" className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
             aria-label={`${store} ${packLabel(grams)} 팩 줄이기`}
@@ -1031,7 +1024,6 @@ function AddStoreCard({ day }: { day: string }) {
       <button
         type="button"
         aria-label="매장 추가하기"
-        data-coach="store"
         className={`${DASHED} min-h-20`}
         onClick={() => {
           setMessage("");
