@@ -32,11 +32,10 @@
 
 ## 참고 화면
 
-모양과 구성만 참고한다. 자세한 표는 [design.md](../design.md)의 "납품·통계 참고 화면".
+모양과 구성만 참고한다. 지금 화면 모양은 [design.md](../design.md)를 따른다.
 
 - **달력과 날짜별 합계:** [오일나우](https://uibowl.io/name/%EC%98%A4%EC%9D%BC%EB%82%98%EC%9A%B0?patterns=%EB%82%B4%EC%97%AD&patternName=%EC%9C%A0%EC%A7%80%EB%B9%84), [하나원큐](https://uibowl.io/name/%ED%95%98%EB%82%98%EC%9B%90%ED%81%90?patterns=%EB%82%B4%EC%97%AD&patternName=%EC%A7%80%EC%B6%9C)
 - **통계 화면:** [달다방](https://uibowl.io/name/%EB%8B%AC%EB%8B%A4%EB%B0%A9?patterns=%ED%86%B5%EA%B3%84%C2%B7%EB%A6%AC%ED%8F%AC%ED%8A%B8&patternName=%EC%A3%BC%EA%B8%B0), [럽맘](https://uibowl.io/name/%EB%9F%BD%EB%A7%98?patterns=%ED%86%B5%EA%B3%84%C2%B7%EB%A6%AC%ED%8F%AC%ED%8A%B8&patternName=%EC%84%B1%EC%9E%A5%20%EA%B8%B0%EB%A1%9D%20%EB%B3%B4%EA%B8%B0)
-- **통계 탭의 기준 모양:** 코빗(자산현황·통합내역). 위쪽 탭, 알약 필터, 기간 드롭다운, 숫자를 오른쪽에 맞춘 목록. 사용자가 고름 (2026-12-22)
 
 ## MVP 관점에서 읽을 점
 
