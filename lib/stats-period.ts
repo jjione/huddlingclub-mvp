@@ -129,11 +129,8 @@ export function spanLabel(first: string, last: string, today: string) {
 
 export function periodLabel(period: Period, today: string) {
   if (period.range === "day") return dayLabel(period.first, today);
-  // 월간은 "12월"이면 충분해요. 올해가 아니면 "2025년 12월".
   if (period.range === "month") {
-    const year = period.first.slice(0, 4);
-    const head = year === today.slice(0, 4) ? "" : `${year}년 `;
-    return `${head}${Number(period.first.slice(5, 7))}월`;
+    return `${period.first.slice(0, 4)}년 ${Number(period.first.slice(5, 7))}월`;
   }
   return spanLabel(period.first, period.last, today);
 }

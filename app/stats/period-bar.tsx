@@ -15,36 +15,29 @@ import {
   periodLabel,
   periodOf,
   savedValue,
+  spanLabel,
   unitPeriod,
   type Period,
   type Tab,
 } from "@/lib/stats-period";
 
 const TABS: { tab: Tab; name: string }[] = [
-  { tab: "day", name: "오늘" },
+  { tab: "day", name: "일간" },
   { tab: "week", name: "주간" },
   { tab: "month", name: "월간" },
 ];
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
 
-type Preset = "today" | "yesterday" | "week" | "month" | "last" | "year";
+// 오늘·이번 달은 위의 탭에서 볼 수 있어서 여기에는 없어요.
+type Preset = "week" | "last" | "year";
 const PRESETS: { kind: Preset; name: string }[] = [
-  { kind: "today", name: "오늘" },
-  { kind: "yesterday", name: "어제" },
   { kind: "week", name: "최근 7일" },
-  { kind: "month", name: "이번 달" },
   { kind: "last", name: "지난달" },
   { kind: "year", name: "올해" },
 ];
 
 function presetDays(kind: Preset, today: string): [string, string] {
-  if (kind === "today") return [today, today];
-  if (kind === "yesterday") {
-    const day = shiftDay(today, -1);
-    return [day, day];
-  }
   if (kind === "week") return [shiftDay(today, -6), today];
-  if (kind === "month") return [monthStart(today), today];
   if (kind === "last") {
     const end = shiftDay(monthStart(today), -1);
     return [monthStart(end), end];
@@ -69,7 +62,6 @@ export function PeriodBar({
   const [open, setOpen] = useState(false);
   const [start, setStart] = useState(period.first);
   const [end, setEnd] = useState<string | null>(period.end);
-  const [field, setField] = useState<"start" | "end">("start");
   const [chosen, setChosen] = useState<Preset | null>(null);
   const [view, setView] = useState(period.end.slice(0, 7));
   // 달 → 기록이 있는 날 (읽지 못하면 null)
@@ -93,7 +85,6 @@ export function PeriodBar({
     setStart(period.first);
     setEnd(period.end);
     setView(period.end.slice(0, 7));
-    setField("start");
     setChosen(period.range === "year" ? "year" : null);
     // 기록을 새로 적었을 수 있으니 점은 열 때마다 다시 읽어요.
     setDots({});
@@ -106,36 +97,33 @@ export function PeriodBar({
     setStart(from);
     setEnd(to);
     setView(to.slice(0, 7));
-    setField("start");
     setChosen(kind);
   }
 
+  // 한 번 누르면 하루, 다른 날을 더 누르면 그 사이 기간이에요 (순서는 상관없어요).
+  // 기간이 정해진 뒤에 누르면 새로 골라요.
   function pickDay(day: string) {
     setChosen(null);
-    if (field === "start") {
-      setStart(day);
-      if (end !== null && end < day) setEnd(null);
-      setField("end");
-    } else if (day < start) {
+    if (end !== null) {
       setStart(day);
       setEnd(null);
+    } else if (day < start) {
+      setStart(day);
+      setEnd(start);
     } else {
       setEnd(day);
-      setField("start");
     }
   }
 
-  // 끝날을 아직 안 골랐으면 하루만 봐요. 1년을 넘으면 마지막 1년만 봐요.
+  // 하루만 눌렀으면 하루만 봐요. 1년을 넘으면 마지막 1년만 봐요.
   const last = end ?? start;
   const limit = shiftDay(last, -365);
   const from = start < limit ? limit : start;
-  const count = daysBetween(from, last);
 
   function apply() {
     let next = periodOf({ range: "custom", from, to: last }, today);
-    // 1일에는 "이번 달"이, 1월에는 "올해"가 하루·한 달과 날짜가 같아서 누른 버튼을 따라요.
+    // 1월에는 "올해"가 하루·한 달과 날짜가 같아서 누른 버튼을 따라요.
     if (chosen === "year") next = periodOf({ range: "year" }, today);
-    if (chosen === "month") next = unitPeriod("month", today, today);
     if (chosen === "last") next = unitPeriod("month", from, today);
     ref.current?.close();
     router.push(hrefOf(next, today));
@@ -174,10 +162,7 @@ export function PeriodBar({
                 active ? "bg-background font-bold" : "text-sub"
               }`}
             >
-              {/* 지난 날을 보고 있으면 "오늘"이 아니에요. */}
-              {tab === "day" && active && period.first !== today
-                ? "일간"
-                : name}
+              {name}
             </Link>
           );
         })}
@@ -234,18 +219,18 @@ export function PeriodBar({
           // 어두운 바깥을 누르면 닫아요.
           if (event.target === ref.current) ref.current?.close();
         }}
-        className="mx-auto mt-auto mb-0 max-h-[92dvh] w-full max-w-xl flex-col overflow-y-auto rounded-t-2xl bg-background text-foreground backdrop:bg-foreground/40 open:flex"
+        className="mx-auto mt-auto mb-0 max-h-[90dvh] w-full max-w-xl flex-col overflow-y-auto rounded-t-2xl bg-background text-foreground backdrop:bg-foreground/40 open:flex"
       >
-        <div className="flex flex-col gap-3 px-3 pt-3 pb-6">
-          <div className="flex items-center justify-between pl-2">
+        <div className="flex flex-col gap-4 p-5 pb-8">
+          <div className="flex items-center justify-between">
             <h2 className="text-strong font-bold">기간 선택</h2>
             <button
               type="button"
               aria-label="닫기"
               onClick={() => ref.current?.close()}
-              className="flex size-11 cursor-pointer items-center justify-center"
+              className="-mr-2 flex size-12 cursor-pointer items-center justify-center rounded-lg"
             >
-              <Icon name="close" className="size-6" />
+              <Icon name="close" />
             </button>
           </div>
 
@@ -261,7 +246,7 @@ export function PeriodBar({
                   type="button"
                   aria-pressed={active}
                   onClick={() => preset(kind)}
-                  className={`min-h-11 cursor-pointer rounded-lg border text-small font-semibold ${
+                  className={`min-h-11 cursor-pointer rounded-lg border text-small font-semibold whitespace-nowrap ${
                     active
                       ? "border-primary bg-primary-soft text-on-primary-soft"
                       : "border-line-strong"
@@ -271,30 +256,6 @@ export function PeriodBar({
                 </button>
               );
             })}
-          </div>
-
-          <div className="grid grid-cols-2 gap-2">
-            {(
-              [
-                ["start", "시작일", start],
-                ["end", "종료일", end],
-              ] as const
-            ).map(([key, name, value]) => (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={field === key}
-                onClick={() => setField(key)}
-                className={`flex min-h-14 cursor-pointer flex-col items-center justify-center rounded-lg border ${
-                  field === key ? "border-2 border-primary" : "border-line"
-                }`}
-              >
-                <span className="text-small text-sub">{name}</span>
-                <span className="font-semibold">
-                  {value ? shortDay(value, today) : "선택"}
-                </span>
-              </button>
-            ))}
           </div>
 
           <div className="flex items-center justify-between">
@@ -318,7 +279,7 @@ export function PeriodBar({
             </button>
           </div>
 
-          <div className="grid grid-cols-7 gap-y-1">
+          <div className="-mx-3 grid grid-cols-7 gap-y-1">
             {WEEK.map((name) => (
               <span key={name} className="text-center text-small text-sub">
                 {name}
@@ -333,15 +294,15 @@ export function PeriodBar({
               const edge = day === start || day === end;
               const inside = end !== null && day > start && day < end;
               const recorded = dots[view]?.includes(day);
-              // 시작과 끝 사이는 연보라 띠로 이어요.
+              // 시작과 끝 사이는 보랏빛 없는 연회색 띠로 이어요.
               const band =
                 end !== null && start !== end
                   ? inside
-                    ? "bg-primary-soft"
+                    ? "bg-[#ececec]"
                     : day === start
-                      ? "rounded-l-full bg-primary-soft"
+                      ? "rounded-l-full bg-[#ececec]"
                       : day === end
-                        ? "rounded-r-full bg-primary-soft"
+                        ? "rounded-r-full bg-[#ececec]"
                         : ""
                   : "";
               return (
@@ -357,7 +318,7 @@ export function PeriodBar({
                   <span
                     className={`flex size-11 flex-col items-center justify-center rounded-full text-[length:calc(var(--strong)-1px)] leading-none ${
                       edge
-                        ? "bg-primary font-bold text-on-primary"
+                        ? "bg-foreground font-bold text-background"
                         : day === today
                           ? "border border-foreground"
                           : ""
@@ -367,7 +328,7 @@ export function PeriodBar({
                     <span
                       aria-hidden="true"
                       className={`mt-0.5 size-1.5 rounded-full ${
-                        recorded ? (edge ? "bg-on-primary" : "bg-primary") : ""
+                        recorded ? (edge ? "bg-background" : "bg-sub") : ""
                       }`}
                     />
                   </span>
@@ -376,13 +337,11 @@ export function PeriodBar({
             })}
           </div>
 
-          <p aria-live="polite" className="text-center text-small text-sub">
-            {start < limit
-              ? "1년까지 볼 수 있어 마지막 1년만 보여요"
-              : field === "end"
-                ? "종료일을 눌러 주세요. 같은 날을 누르면 하루만 봐요"
-                : "점은 판 기록이 있는 날이에요"}
-          </p>
+          {start < limit && (
+            <p role="status" className="text-center text-small text-sub">
+              1년까지 볼 수 있어 마지막 1년만 보여요
+            </p>
+          )}
           {dots[view] === null && (
             <p role="alert" className="text-center text-small text-error">
               기록이 있는 날을 읽지 못했어요.
@@ -390,9 +349,10 @@ export function PeriodBar({
           )}
 
           <button type="button" onClick={apply} className={PRIMARY}>
-            {count === 1
-              ? `${shortDay(last, today)} 조회하기`
-              : `${count}일간 조회하기`}
+            {from === last
+              ? shortDay(last, today)
+              : spanLabel(from, last, today)}{" "}
+            조회하기
           </button>
           {/* 날짜별 택배·매장 기록으로 가는 기존 달력 화면 */}
           <Link

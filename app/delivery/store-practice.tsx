@@ -223,7 +223,7 @@ export function StorePractice({
             ref={setTarget}
             className="flex flex-col gap-4 rounded-2xl border border-line bg-background p-5"
           >
-            <p className="text-strong">매장 추가</p>
+            <p className="text-strong font-bold">매장 추가</p>
             <label className="flex flex-col gap-1">
               <span className="text-small text-sub">매장 이름</span>
               <input
@@ -292,7 +292,7 @@ export function StorePractice({
       {step >= 3 && !(step === 4 && next) && (
         <div ref={setTarget} className={`${CARD} flex flex-col gap-2`}>
           <div className="-mb-1 -mt-2 flex items-center justify-between gap-2">
-            <p className="flex items-center gap-2 text-strong">
+            <p className="flex items-center gap-2 text-strong font-bold">
               <Icon name="store" className="size-5 text-sub" />
               연습 매장
             </p>

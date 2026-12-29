@@ -516,7 +516,7 @@ function StoreCard({
         className={`${CARD} flex flex-col gap-2 ${needsPrice ? "fix-blink !border-error" : ""}`}
       >
         <div className="-mb-1 -mt-2 flex items-center justify-between gap-2">
-          <h2 className="flex min-w-0 items-center gap-2 text-strong">
+          <h2 className="flex min-w-0 items-center gap-2 text-strong font-bold">
             <Icon name="store" className="size-5 text-sub" />
             <span className="min-w-0 break-words">{name}</span>
           </h2>
@@ -855,7 +855,7 @@ function CardEditor({
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-strong">매장 수정</h2>
+          <h2 className="text-strong font-bold">매장 수정</h2>
           <button
             type="button"
             aria-label="닫기"
@@ -1192,7 +1192,7 @@ function AddStoreCard({
             }}
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-strong">매장 추가</h2>
+              <h2 className="text-strong font-bold">매장 추가</h2>
               <button
                 type="button"
                 aria-label="닫기"

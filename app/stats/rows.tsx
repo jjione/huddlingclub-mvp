@@ -24,7 +24,7 @@ export const GROUP = "rounded-xl border border-line bg-background px-4 py-1";
 // 묶음의 제목과 합. 오른쪽 여백은 아래 줄의 ∨ 자리만큼이에요.
 export function GroupTitle({ name, value }: { name: string; value: string }) {
   return (
-    <p className="flex min-h-12 items-center justify-between pr-6 font-bold">
+    <p className="flex min-h-12 items-center justify-between pr-6 text-strong font-bold">
       <span>{name}</span>
       <span>{value}</span>
     </p>

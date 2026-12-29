@@ -91,7 +91,12 @@ export function Diary({
             <Icon name="right" className="size-6" />
           </Link>
         ) : (
-          <span className="size-11" aria-hidden="true" />
+          <span
+            aria-hidden="true"
+            className="flex size-11 items-center justify-center text-disabled-text"
+          >
+            <Icon name="right" className="size-6" />
+          </span>
         )}
       </div>
       <div
@@ -125,31 +130,38 @@ export function Diary({
           ]
             .filter(Boolean)
             .join(" ");
+          // 기간 선택 창의 달력과 같아요: 고른 날은 검정 동그라미, 오늘은 테두리
           const inner = (
-            <>
-              <span className="text-small">{number}</span>
+            <span
+              className={`flex size-11 flex-col items-center justify-center gap-0.5 rounded-full text-[length:calc(var(--strong)-1px)] leading-none ${
+                selected
+                  ? "bg-foreground font-bold text-background"
+                  : date === today
+                    ? "border border-foreground"
+                    : ""
+              }`}
+            >
+              <span>{number}</span>
               <span className="flex h-2 items-center gap-1" aria-hidden="true">
                 {parcel > 0 && (
-                  <span className="size-2 rounded-full bg-foreground" />
+                  <span
+                    className={`size-1.5 rounded-full ${selected ? "bg-background" : "bg-sub"}`}
+                  />
                 )}
                 {delivery > 0 && (
-                  <span className="size-2 rounded-full border border-foreground" />
+                  <span
+                    className={`size-1.5 rounded-full border ${selected ? "border-background" : "border-sub"}`}
+                  />
                 )}
               </span>
-            </>
+            </span>
           );
-          const cell = `flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-lg ${
-            selected
-              ? "border border-primary bg-primary-soft text-on-primary-soft"
-              : date === today
-                ? "border border-foreground"
-                : ""
-          }`;
+          const cell = "flex h-12 items-center justify-center";
           return future ? (
             <span
               key={date}
               role="gridcell"
-              className={`${cell} text-sub opacity-40`}
+              className={`${cell} text-disabled-text`}
             >
               {inner}
             </span>
@@ -169,15 +181,12 @@ export function Diary({
       </div>
       <p className="flex items-center gap-4 text-small text-sub">
         <span className="flex items-center gap-1">
-          <span
-            className="size-2 rounded-full bg-foreground"
-            aria-hidden="true"
-          />
+          <span className="size-1.5 rounded-full bg-sub" aria-hidden="true" />
           택배
         </span>
         <span className="flex items-center gap-1">
           <span
-            className="size-2 rounded-full border border-foreground"
+            className="size-1.5 rounded-full border border-sub"
             aria-hidden="true"
           />
           로컬 매장
