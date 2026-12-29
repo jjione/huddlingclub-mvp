@@ -643,7 +643,14 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
           {orders.length > 0 && (
             <Row
               name="택배"
-              value={`${orders.length}건 · ${kgLabel(parcel.grams)}`}
+              value={
+                <>
+                  <span className="mr-2 text-small text-sub">
+                    {orders.length}건
+                  </span>
+                  {kgLabel(parcel.grams)}
+                </>
+              }
               lines={parcelLines}
             />
           )}
@@ -787,7 +794,7 @@ function Row({
   strong = false,
 }: {
   name: string;
-  value: string;
+  value: React.ReactNode;
   lines: Line[];
   // 묶음 제목처럼 굵게 (위의 선은 목록이 그려요)
   strong?: boolean;
