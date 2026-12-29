@@ -38,7 +38,7 @@ export function LoginForm() {
           {Array.from({ length: 6 }, (_, index) => (
             <div
               key={index}
-              className={`flex h-14 min-w-0 flex-1 items-center justify-center rounded-lg text-title font-bold ${
+              className={`flex h-14 min-w-0 flex-1 items-center justify-center rounded-lg bg-background text-title font-bold ${
                 focused && index === Math.min(count, 5)
                   ? "border-2 border-foreground"
                   : "border border-line-strong"
@@ -56,7 +56,6 @@ export function LoginForm() {
           pattern="[0-9]{6}"
           maxLength={6}
           autoComplete="current-password"
-          autoFocus
           required
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}

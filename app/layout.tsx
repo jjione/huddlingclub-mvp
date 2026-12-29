@@ -18,7 +18,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         {/* 저장된 "큰글"을 첫 화면부터 적용해요. 늦으면 작은 글자가 잠깐 보였다가 커져요. */}
         <Script id="large-text" strategy="beforeInteractive">
-          {'try{if(localStorage.getItem("large-text")!=="0")document.documentElement.setAttribute("data-large","")}catch(e){}'}
+          {
+            'try{if(localStorage.getItem("large-text")!=="0")document.documentElement.setAttribute("data-large","")}catch(e){}'
+          }
+        </Script>
+        {/* 로그인 화면이 먼저 번쩍 보이지 않게, 시작 화면이 붙기 전까지 보라색으로 덮어요. */}
+        <Script id="splash-cover" strategy="beforeInteractive">
+          {
+            'try{if(location.pathname==="/login"&&!sessionStorage.getItem("splash-seen"))document.documentElement.setAttribute("data-splash","")}catch(e){}'
+          }
         </Script>
         <link
           rel="stylesheet"

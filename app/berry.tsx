@@ -1,6 +1,6 @@
 // 웃는 블루베리 그림 (public/blueberry). 꾸미기용이라 화면을 읽어 주는 기능에는 알리지 않아요.
 /* eslint-disable @next/next/no-img-element */
-import { LOGIN_ART, MESSAGE_ART } from "@/lib/blueberry-inline";
+import { MESSAGE_ART } from "@/lib/blueberry-inline";
 
 // 기다리는 동안 글 옆에서 차례로 뛰는 블루베리 세 알. 글자 크기에 맞춰 커져요.
 export function Berries() {
@@ -54,17 +54,6 @@ export function Art({
       width={width}
       height={height}
       className={`shrink-0 ${className}`}
-    />
-  );
-}
-
-// 로그인 위의 세 알. 3초마다 눈을 깜빡여요.
-export function LoginArt() {
-  return (
-    <div
-      aria-hidden="true"
-      className="login-art mx-auto size-[100px]"
-      dangerouslySetInnerHTML={{ __html: LOGIN_ART }}
     />
   );
 }

@@ -226,3 +226,18 @@ main[data-practice] > :not([data-practice-board], nav[aria-label="화면 이동"
     box-shadow: 0 0 0 5px var(--error-bg);
   }
 }
+
+/* 시작 화면 덮개 (app/layout.tsx). 스크립트가 멈춰도 4초 뒤에는 걷혀요. */
+html[data-splash]::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: #6251b9;
+  animation: splash-off 200ms 4s forwards;
+}
+@keyframes splash-off {
+  to {
+    visibility: hidden;
+  }
+}
