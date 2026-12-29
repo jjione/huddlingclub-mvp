@@ -400,7 +400,7 @@ export function SendScene() {
           <span
             className={`${sendBase} flex-1 border border-line-strong bg-background`}
           >
-            안 보냈어요
+            아직이요
           </span>
           <span className="relative flex-1">
             <span className={`${sendBase} bg-primary text-on-primary`}>

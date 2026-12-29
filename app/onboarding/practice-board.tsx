@@ -194,7 +194,7 @@ export function PracticeBoard({
                   aria-hidden="true"
                   className="flex min-h-12 flex-1 items-center justify-center rounded-lg border border-line-strong px-2 font-bold text-sub"
                 >
-                  안 보냈어요
+                  아직이요
                 </span>
                 <button
                   type="button"

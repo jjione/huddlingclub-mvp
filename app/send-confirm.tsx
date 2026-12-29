@@ -109,7 +109,7 @@ export function SendConfirm({
           // 테두리 버튼으로 "보냈어요"보다 덜 눈에 띄게 해요. 눌리는 버튼이에요.
           className="min-h-12 flex-1 cursor-pointer rounded-lg border border-line-strong bg-background px-4 font-bold"
         >
-          안 보냈어요
+          아직이요
         </button>
         <button
           type="button"
