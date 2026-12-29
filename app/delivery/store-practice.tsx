@@ -197,7 +197,10 @@ export function StorePractice({
             {left !== null && (
               <p className="text-primary">
                 <strong className="text-number leading-tight font-extrabold">
-                  {left}kg
+                  {left}
+                  <span className="text-strong font-semibold text-foreground">
+                    kg
+                  </span>
                 </strong>{" "}
                 <span className="text-strong font-bold text-foreground">
                   남음

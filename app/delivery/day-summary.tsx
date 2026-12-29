@@ -49,7 +49,13 @@ export function DaySummary({
           {left !== null && (
             <p className={short ? "text-error" : "text-primary"}>
               <strong className="text-number leading-tight font-extrabold">
-                {kgLabel(Math.abs(left))}
+                {/* 숫자만 색을 주고 kg은 글자색 (더 보낸 날은 전부 빨간색) */}
+                {kgLabel(Math.abs(left)).slice(0, -2)}
+                <span
+                  className={`text-strong font-semibold ${short ? "" : "text-foreground"}`}
+                >
+                  kg
+                </span>
               </strong>{" "}
               <span
                 className={`text-strong font-bold ${short ? "" : "text-foreground"}`}
