@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { StorePractice } from "@/app/delivery/store-practice";
+import { HELP_BUTTON, HELP_MARK } from "@/app/ui";
 
 // "?"가 무엇인지 처음 한 번만 알려 줘요. 봤다는 표시만 이 휴대폰에 남겨요.
 const TIP_KEY = "store-guide-tip-seen";
@@ -70,12 +71,9 @@ export function StoreGuide() {
           aria-label="사용법"
           // 동그라미는 작게, 누르는 칸은 44px
           aria-describedby={tip ? "store-guide-tip" : undefined}
-          className="flex size-11 shrink-0 cursor-pointer items-center justify-center"
+          className={HELP_BUTTON}
         >
-          <span
-            aria-hidden="true"
-            className="flex size-6 items-center justify-center rounded-full border-[1.5px] border-line-strong text-small font-bold text-sub"
-          >
+          <span aria-hidden="true" className={HELP_MARK}>
             ?
           </span>
         </button>

@@ -12,7 +12,7 @@ import { getStatus, setStatus } from "./status";
 export type Step = 1 | 2 | 3 | "done";
 
 // 화면이 보인 뒤 코치마크가 뜨기까지. 처음 온 사람은 화면을 알아볼 시간을 주고,
-// "사용법 다시 보기"를 누른 사람은 덜 기다려요.
+// 택배 제목 줄의 "?"를 누른 사람은 덜 기다려요.
 const START_DELAY = 1500;
 const REPLAY_DELAY = 500;
 
@@ -65,7 +65,7 @@ export function Onboarding({
     window.scrollTo(0, 0);
   }, [userId]);
 
-  // 설정의 "사용법 다시 보기"로 온 경우
+  // 제목 줄의 "?"로 온 경우
   useEffect(() => {
     if (guide !== "1") return;
     const timer = setTimeout(() => {

@@ -7,6 +7,7 @@ import { Suspense } from "react";
 import { Onboarding } from "@/app/onboarding/onboarding";
 import { PasteBoard } from "@/app/paste-board";
 import { TabBar } from "@/app/tab-bar";
+import { HELP_BUTTON, HELP_MARK } from "@/app/ui";
 import { createClient } from "@/lib/supabase/server";
 import { Icon } from "@/app/icons";
 
@@ -21,23 +22,36 @@ export default function Home() {
   );
 }
 
+// 제목 옆에 "주문 기록", 오른쪽 끝에 "?"(첫 주문 연습). 로컬 매장의 "?"와 같은 자리예요.
+function ParcelHeader() {
+  return (
+    <header className="flex items-center gap-2">
+      <h1 className="text-title font-bold">주문 붙여넣기</h1>
+      <Link href="/history" className="flex min-h-11 items-center">
+        <span className="flex items-center whitespace-nowrap rounded-lg border border-line-strong bg-background py-1 pl-2.5 pr-1 text-small text-sub">
+          주문 기록
+          <Icon name="right" className="size-5" />
+        </span>
+      </Link>
+      <Link
+        href="/?guide=1"
+        aria-label="사용법"
+        className={`${HELP_BUTTON} -mr-2.5 ml-auto`}
+      >
+        <span aria-hidden="true" className={HELP_MARK}>
+          ?
+        </span>
+      </Link>
+    </header>
+  );
+}
+
 // 불러오는 동안에도 메뉴와 제목은 같은 자리에 둬요.
 function PasteLoading() {
   return (
     <>
       <Brand className="-mb-0.5" />
-      <header className="flex items-center justify-between gap-2">
-        <h1 className="text-title font-bold">주문 붙여넣기</h1>
-        <span className="flex items-center gap-3">
-          <Link
-            href="/history"
-            className="flex min-h-11 items-center text-small text-sub"
-          >
-            주문 기록
-            <Icon name="right" className="size-5" />
-          </Link>
-        </span>
-      </header>
+      <ParcelHeader />
       <p className="text-center text-small text-sub">
         확인 중 <Berries />
       </p>
@@ -65,18 +79,7 @@ async function PasteScreen() {
   return (
     <>
       <Brand className="-mb-0.5" />
-      <header className="flex items-center justify-between gap-2">
-        <h1 className="text-title font-bold">주문 붙여넣기</h1>
-        <span className="flex items-center gap-3">
-          <Link
-            href="/history"
-            className="flex min-h-11 items-center text-small text-sub"
-          >
-            주문 기록
-            <Icon name="right" className="size-5" />
-          </Link>
-        </span>
-      </header>
+      <ParcelHeader />
       <Onboarding userId={data.claims.sub} newUser={newUser}>
         <PasteBoard />
       </Onboarding>
