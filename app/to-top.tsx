@@ -25,7 +25,7 @@ export function ToTop({ raised = false }: { raised?: boolean }) {
     >
       <button
         type="button"
-        aria-label="맨 위로"
+        aria-label="맨 위로 이동"
         onClick={() => {
           const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
           window.scrollTo({
@@ -35,7 +35,7 @@ export function ToTop({ raised = false }: { raised?: boolean }) {
         }}
         className="pointer-events-auto flex size-11 cursor-pointer items-center justify-center rounded-full bg-foreground/80 text-background backdrop-blur-sm"
       >
-        <Icon name="up" />
+        <Icon name="top" />
       </button>
     </div>
   );

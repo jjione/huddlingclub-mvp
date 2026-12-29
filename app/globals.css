@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+/* 로고 글자 "basket"에만 쓰는 HS산토끼체 (토끼네활자공장, 눈누 배포본). */
+@font-face {
+  font-family: "HsSantoki";
+  src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2201-2@1.0/HS-Regular.woff") format("woff");
+  font-display: swap;
+}
+
 /* docs/design.md의 값. 밝은 화면 하나만 써요. */
 :root {
   /* 화면 바탕은 아주 옅게, 카드·입력칸·아래 막대는 흰색 */
@@ -40,6 +47,7 @@
 }
 
 @theme inline {
+  --font-brand: "HsSantoki", cursive;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-primary: var(--primary);
