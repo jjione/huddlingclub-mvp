@@ -120,7 +120,8 @@ export function HistoryCard({
   return (
     <li
       ref={card}
-      className={`flex flex-col gap-2 rounded-xl border bg-background px-4 py-2 ${needsAmount ? "fix-blink border-error" : "border-line"}`}
+      // 고치는 중인 카드는 택배 화면처럼 연보라빛 바탕이에요.
+      className={`flex flex-col gap-2 rounded-xl border px-4 py-2 ${editing === null ? "bg-background" : "bg-surface"} ${needsAmount ? "fix-blink border-error" : editing === null ? "border-line" : "border-line-strong"}`}
     >
       {editing === null ? (
         <>
@@ -195,7 +196,7 @@ export function HistoryCard({
           rows={Math.max(5, editing.split("\n").length + 1)}
           spellCheck={false}
           autoComplete="off"
-          className={FIELD}
+          className={`${FIELD} bg-background`}
         />
       )}
 

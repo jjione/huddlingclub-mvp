@@ -3,7 +3,7 @@
 /* docs/design.md의 값. 밝은 화면 하나만 써요. */
 :root {
   /* 화면 바탕은 아주 옅게, 카드·입력칸·아래 막대는 흰색 */
-  --page: #f8f8fb;
+  --page: #f6f4fc;
   --background: #ffffff;
   --foreground: #18212b;
   --primary: #6554c0;
@@ -12,9 +12,9 @@
   --primary-soft: #f0edff;
   --on-primary-soft: #43349b;
   --sub: #586172;
-  --surface: #f0f1f5;
-  --line: #e6e7ed;
-  --line-strong: #d6d8e0;
+  --surface: #efecf7;
+  --line: #e8e5f2;
+  --line-strong: #d9d5e8;
   --error: #b42318;
   --error-bg: #fff0f0;
   --disabled: #e4e7ec;
@@ -240,4 +240,9 @@ html[data-splash]::after {
   to {
     visibility: hidden;
   }
+}
+
+/* 보라 테두리는 지금 쓰는 칸 하나에만. 검색 중에는 붙여넣기 칸을 회색으로 돌려요. */
+main:has(input[type="search"]:focus) .paste-box {
+  border-color: var(--line-strong);
 }

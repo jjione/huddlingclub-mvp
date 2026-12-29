@@ -532,7 +532,7 @@ export function PasteBoard() {
                 rows={5}
                 spellCheck={false}
                 autoComplete="off"
-                className="rounded-lg border-2 border-primary bg-background p-3 placeholder:text-sub"
+                className="paste-box rounded-lg border-2 border-primary bg-background p-3 placeholder:text-sub"
               />
             </div>
             <button
@@ -589,13 +589,6 @@ export function PasteBoard() {
       {saveFailed && (
         <div role="alert" className={ERROR_BOX}>
           <p className="text-error">저장이 안 돼요. 화면을 닫지 마세요.</p>
-        </div>
-      )}
-
-      {items.length === 0 && text && (
-        <div className="flex flex-col items-start gap-2">
-          {clearButton}
-          {clearConfirm}
         </div>
       )}
 

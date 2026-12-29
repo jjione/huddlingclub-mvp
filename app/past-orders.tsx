@@ -73,7 +73,7 @@ export function PastOrders({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex min-h-12 items-center gap-2 rounded-lg border border-line-strong bg-background px-3 focus-within:border-foreground">
+      <div className="flex min-h-12 items-center gap-2 rounded-lg border border-line-strong bg-background px-3 focus-within:border-primary focus-within:ring-1 focus-within:ring-primary">
         <input
           ref={input}
           type="search"
