@@ -175,10 +175,11 @@ export function ShipmentCard({ all, bars }: { all: Shipment; bars: Bar[] }) {
 
       {/* 구간이 바뀌면 펼쳐 둔 줄도 새로 그려요. */}
       <div key={picked ?? "all"}>
-        <ul aria-label="출고량 내역" className="flex flex-col pl-3">
+        <ul aria-label="출고량 내역" className="flex flex-col pl-2">
           {/* 그 기간에 없는 항목은 0으로 보여 주지 않고 줄을 빼요. */}
           {data.parcelCount > 0 && (
             <Row
+              icon="box"
               name="택배"
               value={
                 <>
@@ -193,6 +194,7 @@ export function ShipmentCard({ all, bars }: { all: Shipment; bars: Bar[] }) {
           )}
           {data.deliveryLines.length > 0 && (
             <Row
+              icon="store"
               name="로컬 매장"
               value={kgLabel(data.deliveryGrams)}
               lines={data.deliveryLines}
@@ -200,6 +202,7 @@ export function ShipmentCard({ all, bars }: { all: Shipment; bars: Bar[] }) {
           )}
           {data.directCount > 0 && (
             <Row
+              icon="direct"
               name="직접 배송"
               value={kgLabel(data.directGrams)}
               lines={data.directLines}
@@ -209,10 +212,11 @@ export function ShipmentCard({ all, bars }: { all: Shipment; bars: Bar[] }) {
         {data.otherGrams > 0 && (
           <ul
             aria-label="기타"
-            className="flex flex-col border-t border-line-strong pl-3"
+            className="flex flex-col border-t border-line-strong pl-2"
           >
             <Row
               bare
+              icon="other"
               name="기타"
               value={kgLabel(data.otherGrams)}
               lines={data.otherLines}

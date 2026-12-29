@@ -1,6 +1,6 @@
 // 통계 카드의 줄. 이름은 왼쪽, 숫자는 오른쪽이고 누르면 내역이 펼쳐져요.
 import Link from "next/link";
-import { Icon } from "@/app/icons";
+import { Icon, type IconName } from "@/app/icons";
 
 // 펼친 설명의 한 줄. 객체면 가운데의 건수를 눌러서 고치러 갈 수 있어요.
 export type Line =
@@ -32,23 +32,31 @@ export function GroupTitle({ name, value }: { name: string; value: string }) {
 }
 
 export function Row({
+  icon,
   name,
   value,
   lines,
   bare = false,
 }: {
+  icon: IconName;
   name: string;
   value: React.ReactNode;
   lines: Line[];
   // 위의 선을 목록이 그릴 때 (기타)
   bare?: boolean;
 }) {
+  const label = (
+    <span className="flex items-center gap-2">
+      <Icon name={icon} className="size-6 text-[#716F80]" />
+      {name}
+    </span>
+  );
   // 펼칠 내용이 없으면 누를 수 없는 한 줄이에요.
   if (lines.length === 0) {
     return (
       <li className={bare ? "" : "border-t border-line"}>
         <p className="flex min-h-12 items-center justify-between gap-2 pr-6">
-          <span>{name}</span>
+          {label}
           <span>{value}</span>
         </p>
       </li>
@@ -58,7 +66,7 @@ export function Row({
     <li className={bare ? "" : "border-t border-line"}>
       <details className="group/row">
         <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
-          <span>{name}</span>
+          {label}
           <span className="flex items-center gap-1">
             {value}
             <Icon
@@ -67,7 +75,7 @@ export function Row({
             />
           </span>
         </summary>
-        <div className="relative -mt-3 flex flex-col pb-1 text-small font-normal text-sub">
+        <div className="relative -mt-3 flex flex-col pb-1 pl-8 max-[359px]:pl-0 text-small font-normal text-sub">
           {lines.map((line) =>
             typeof line === "string" ? (
               // 읽는 줄도 누르는 줄(44px)과 같은 간격이에요.

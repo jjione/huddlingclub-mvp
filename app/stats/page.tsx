@@ -670,9 +670,10 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
       {showMoney && (
         <section aria-label="매출" className={GROUP}>
           <GroupTitle name="매출" value={wonLabel(sales)} />
-          <ul aria-label="매출 내역" className="flex flex-col pl-3">
+          <ul aria-label="매출 내역" className="flex flex-col pl-2">
             {orders.length > 0 && (
               <Row
+                icon="box"
                 name="택배"
                 value={
                   parcelSales === 0 && noAmountOrders > 0
@@ -684,6 +685,7 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
             )}
             {deliverySalesLines.length > 0 && (
               <Row
+                icon="store"
                 name="로컬 매장"
                 value={
                   deliverySales === 0 && unpricedPacks > 0
@@ -695,6 +697,7 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
             )}
             {direct.length > 0 && (
               <Row
+                icon="direct"
                 name="직접 배송"
                 value={
                   directSales === 0 && noAmountDirect.length > 0
