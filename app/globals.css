@@ -241,3 +241,9 @@ html[data-splash]::after {
     visibility: hidden;
   }
 }
+
+/* "매장 추가하기"의 점선. 테두리 점선은 길이를 정할 수 없어서 그림으로 그려요. */
+.dashed-box {
+  border: 0;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3e%3crect x='.5' y='.5' rx='8' fill='none' stroke='%23a59ec6' stroke-width='1' stroke-dasharray='6 4' style='width:calc(100%25 - 1px);height:calc(100%25 - 1px)'/%3e%3c/svg%3e");
+}

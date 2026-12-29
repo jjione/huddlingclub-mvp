@@ -438,7 +438,7 @@ function StoreCard({
       ref={card}
       className={`${CARD} flex flex-col gap-2 ${needsPrice ? "fix-blink !border-error" : ""}`}
     >
-      <div className="flex items-center justify-between gap-2">
+      <div className="-mb-1 -mt-2 flex items-center justify-between gap-2">
         <h2 className="flex min-w-0 items-center gap-2 text-strong">
           <Icon name="store" className="size-5 text-sub" />
           <span className="min-w-0 break-words">{name}</span>
@@ -537,7 +537,7 @@ function SizeRow({
     <div className="flex flex-col gap-1 border-t border-line pt-3 first:border-t-0 first:pt-0">
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col items-start">
-          <span className="text-strong">{packLabel(grams)}</span>
+          <span className="text-strong font-bold">{packLabel(grams)}</span>
           {price !== null ? (
             <span className="text-small text-sub">
               × {price.toLocaleString("ko-KR")}원
@@ -1031,7 +1031,7 @@ function AddStoreCard({ day }: { day: string }) {
       <button
         type="button"
         aria-label="매장 추가하기"
-        className={`${DASHED} min-h-20`}
+        className={`${DASHED} dashed-box min-h-14`}
         onClick={() => {
           setMessage("");
           setOpen(true);

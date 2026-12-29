@@ -254,7 +254,7 @@ export function StorePractice({
             ref={setTarget}
             type="button"
             onClick={() => setNext(true)}
-            className={`${DASHED} min-h-20 bg-background`}
+            className={`${DASHED} dashed-box min-h-14 bg-background`}
           >
             <Icon name="plus" className="size-5" />
             매장 추가하기
@@ -263,7 +263,7 @@ export function StorePractice({
 
       {step >= 3 && !(step === 4 && next) && (
         <div ref={setTarget} className={`${CARD} flex flex-col gap-2`}>
-          <div className="flex items-center justify-between gap-2">
+          <div className="-mb-1 -mt-2 flex items-center justify-between gap-2">
             <p className="flex items-center gap-2 text-strong">
               <Icon name="store" className="size-5 text-sub" />
               연습 매장
@@ -272,7 +272,7 @@ export function StorePractice({
           </div>
           <div className="flex items-center justify-between gap-3">
             <div className="flex min-w-0 flex-col items-start">
-              <span className="text-strong">500g</span>
+              <span className="text-strong font-bold">500g</span>
               <span className="text-small text-sub">
                 × {PRICE.toLocaleString("ko-KR")}원
               </span>
