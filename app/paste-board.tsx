@@ -1,6 +1,6 @@
 "use client";
 
-import { Berries, BerryArt } from "@/app/berry";
+import { Art, Berries, BerryArt } from "@/app/berry";
 import {
   useCallback,
   useEffect,
@@ -141,6 +141,9 @@ export function PasteBoard() {
     () => NO_LOOKUPS,
   );
 
+  // 주문을 추가할 때마다 올라가요. 제목 옆 블루베리가 한 번 뛰어요.
+  const [hop, setHop] = useState(0);
+
   // 보낸 기록을 저장하지 못한 까닭
   const [failure, setFailure] = useState<{
     login: boolean;
@@ -253,6 +256,7 @@ export function PasteBoard() {
 
   function add() {
     setOpenInput(false);
+    setHop((count) => count + 1);
     const added = splitBlocks(text).map((block) => ({
       id: orderId(),
       original: block,
@@ -488,6 +492,19 @@ export function PasteBoard() {
         >
           <div className="-m-0.5 flex min-h-0 flex-col gap-3 overflow-hidden p-0.5">
             {/* 여기에 붙여넣으라는 뜻으로 처음부터 주색 테두리. 자동으로 커서를 두면 휴대폰 자판이 올라와서 두지 않아요. */}
+            {/* 입력창 모서리의 한 알. 글을 넣으면 쏙 숨어요. */}
+            <div className="relative flex flex-col pt-7">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute right-4 top-0 h-7 w-9 overflow-hidden"
+              >
+                <Art
+                  name="face-smile"
+                  width={36}
+                  height={36}
+                  className={`transition-transform duration-200 ease-out motion-reduce:transition-none ${text.trim() ? "translate-y-10" : "translate-y-1"}`}
+                />
+              </span>
             <textarea
               ref={input}
               onFocus={() => setOpenInput(true)}
@@ -503,6 +520,7 @@ export function PasteBoard() {
               autoComplete="off"
               className="rounded-lg border-2 border-primary bg-background p-3 placeholder:text-sub"
             />
+            </div>
             <button
               type="button"
               onClick={add}
@@ -575,6 +593,13 @@ export function PasteBoard() {
       {ready.length > 0 && (
         <section aria-label="전달 문자" className="flex flex-col gap-3">
           <h2 className="mt-2 text-strong font-bold">
+            <Art
+              key={hop}
+              name="berry-plain"
+              width={28}
+              height={28}
+              className={`mr-1.5 inline-block align-middle ${hop > 0 ? "berry-hop" : ""}`}
+            />
             {formatHeader(ready.length, new Date())}
             {/* 무게는 화면에만 보여 줘요. 보내는 글의 제목은 그대로예요. */}
             {total.grams > 0 && ` · ${kgLabel(total.grams)}`}
@@ -676,6 +701,7 @@ export function PasteBoard() {
       {!typing && <ToTop raised={ready.length > 0} />}
 
       <Toast
+        berry
         raised={ready.length > 0}
         error={copyResult === "failed"}
         message={
@@ -715,6 +741,12 @@ export function PasteBoard() {
 
       {pending?.confirmed && failure && (
         <div role="alert" className={ERROR_BOX}>
+          <Art
+            name="face-flustered"
+            width={56}
+            height={56}
+            className="berry-shake self-center"
+          />
           {/* 할 일 하나만 알려 줘요. */}
           <p className="text-error">
             {failure.login
@@ -865,7 +897,13 @@ function OrderCard({
       {/* 확인할 주문은 이유와 "확인 필요"를 한 줄에 둬요. */}
       {doubtful ? (
         <div className="flex items-start justify-between gap-2">
-          <p className="text-small text-error">
+          <p className="flex items-center gap-2 text-small text-error">
+            <Art
+              name="face-tilt"
+              width={32}
+              height={32}
+              className="berry-tilt"
+            />
             {problemNote(result.problems)}
           </p>
           <span className="shrink-0 rounded-full border border-error/40 bg-background px-3 py-0.5 text-badge font-semibold text-error">

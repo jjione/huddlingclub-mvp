@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CheckIcon } from "@/app/toast";
+import { MessageArt } from "@/app/berry";
+import { Berry } from "@/app/toast";
 import { FIELD, PRIMARY } from "@/app/ui";
 import { formatDigits } from "@/lib/sale-price";
 
@@ -74,11 +75,12 @@ export function SendConfirm({
       >
         {toast && (
           <>
-            <CheckIcon />
+            <Berry />
             주소를 복사했어요.
           </>
         )}
       </p>
+      <MessageArt />
       <p className="break-keep font-bold">기사님께 문자를 보내셨나요?</p>
       <p className="text-small text-sub">
         {names.length}건 · {who}

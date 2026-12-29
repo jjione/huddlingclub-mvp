@@ -63,7 +63,7 @@ export function SendDone({
       className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none flex-col bg-background px-5 pb-6 text-foreground outline-none open:flex"
     >
       <div className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center gap-2 text-center">
-        <div ref={art} aria-hidden="true" className="h-40 w-60" />
+        <div ref={art} aria-hidden="true" className="aspect-[240/214] w-[124px]" />
         <p className="text-title font-bold">총 {count}건을 보냈어요</p>
       </div>
       <div className="mx-auto flex w-full max-w-xl flex-col gap-2">

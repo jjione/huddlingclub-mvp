@@ -1,6 +1,6 @@
 // 보낸 기록의 로딩·실패 모양 (docs/design.md "상태와 로딩").
 
-import { Berries } from "@/app/berry";
+import { Art, Berries } from "@/app/berry";
 import { ReloadIcon } from "@/app/reload-icon";
 
 export function TotalsLoading() {
@@ -39,6 +39,12 @@ export function LoadFailed({
       data-list-failed={list || undefined}
       className="flex flex-col gap-2 rounded-xl border border-line-strong bg-background p-4"
     >
+      <Art
+        name="face-flustered"
+        width={56}
+        height={56}
+        className="berry-shake self-center"
+      />
       <p className="text-error">{message}</p>
       {/* 새로 불러와야 하므로 일반 링크를 써요. */}
       <a

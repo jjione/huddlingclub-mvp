@@ -1,6 +1,6 @@
 "use client";
 
-import { Berries } from "@/app/berry";
+import { Art, Berries } from "@/app/berry";
 import { useRef, useState } from "react";
 import { getPastOrders } from "@/app/actions";
 import { Icon } from "@/app/icons";
@@ -127,7 +127,13 @@ export function PastOrders({
               확인 중 <Berries />
             </p>
           ) : found.length === 0 ? (
-            <p role="status" className="text-small">
+            <p role="status" className="text-center text-small">
+              <Art
+                name="search-empty"
+                width={88}
+                height={88}
+                className="mx-auto mb-1 block"
+              />
               찾는 주문이 없어요.
             </p>
           ) : (

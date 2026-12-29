@@ -91,6 +91,117 @@ input[type="checkbox"] {
   }
 }
 
+/* 블루베리의 움직임 (블루베리 디자인 1.2). 움직임 줄이기를 켜면 모두 멈춰요. */
+.login-art svg,
+.message-art svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.login-art .closed {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .berry-appear {
+    animation: rise 600ms ease-out;
+  }
+  .berry-hop {
+    animation: berry-hop 420ms;
+  }
+  .berry-tilt {
+    animation: berry-tilt 460ms 400ms;
+  }
+  .berry-shake {
+    animation: berry-shake 320ms ease-out 300ms;
+  }
+  .berry-peek {
+    animation: berry-peek 600ms cubic-bezier(0.15, 0.65, 0.29, 1) 120ms
+      backwards;
+  }
+  .message-art #berry {
+    animation: letter-peek 420ms cubic-bezier(0.2, 0.65, 0.3, 1);
+  }
+  .login-art .open {
+    animation: blink-open 3s step-end infinite;
+  }
+  .login-art .closed {
+    animation: blink-closed 3s step-end infinite;
+  }
+}
+
+@keyframes berry-hop {
+  40% {
+    translate: 0 -8px;
+  }
+  80% {
+    scale: 1.08 0.92;
+  }
+}
+
+@keyframes berry-tilt {
+  37%,
+  57% {
+    rotate: 24deg;
+  }
+}
+
+@keyframes berry-shake {
+  20% {
+    translate: -4px;
+  }
+  40% {
+    translate: 4px;
+  }
+  60% {
+    translate: -2px;
+  }
+  80% {
+    translate: 2px;
+  }
+}
+
+@keyframes berry-peek {
+  from {
+    translate: 0 100%;
+  }
+}
+
+@keyframes letter-peek {
+  from {
+    transform: translateY(36px);
+  }
+  83% {
+    transform: translateY(-2px);
+  }
+}
+
+/* 3초 중 0.22초만 눈을 감아요 */
+@keyframes blink-open {
+  0% {
+    opacity: 1;
+  }
+  94% {
+    opacity: 0;
+  }
+  97% {
+    opacity: 1;
+  }
+}
+
+@keyframes blink-closed {
+  0% {
+    opacity: 0;
+  }
+  94% {
+    opacity: 1;
+  }
+  97% {
+    opacity: 0;
+  }
+}
+
 /* 고칠 곳 표시: 도착했을 때 두 번만 부드럽게 깜빡여요. 움직임 줄이기를 켜면 깜빡이지 않아요. */
 @media (prefers-reduced-motion: no-preference) {
   .fix-blink {

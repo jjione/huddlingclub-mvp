@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { Art } from "@/app/berry";
 
 function subscribe(listener: () => void) {
   window.addEventListener("online", listener);
@@ -26,9 +27,15 @@ export function OfflineNotice() {
       <div aria-hidden="true" className="h-48 shrink-0" />
       <p
         role="alert"
-      className="fixed inset-x-5 bottom-[76px] z-10 mx-auto max-w-xl rounded-xl bg-error-bg p-4 text-error"
-    >
-      인터넷 연결을 확인해 주세요.
+        className="fixed inset-x-5 bottom-[76px] z-10 mx-auto flex max-w-xl items-center gap-3 rounded-xl bg-error-bg p-4 text-error"
+      >
+        <Art
+          name="face-flustered"
+          width={40}
+          height={40}
+          className="berry-shake"
+        />
+        인터넷 연결을 확인해 주세요.
       </p>
     </>
   );

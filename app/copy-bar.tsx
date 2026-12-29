@@ -113,7 +113,7 @@ export function CopyBar({
       >
         {count}건 복사
       </button>
-      <Toast error={failed} message={toast} onDone={clearToast} />
+      <Toast berry error={failed} message={toast} onDone={clearToast} />
     </div>
   );
 }

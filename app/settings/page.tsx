@@ -2,6 +2,7 @@ import { io } from "next/cache";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { Art } from "@/app/berry";
 import { Icon } from "@/app/icons";
 import { LargeToggle } from "@/app/large-toggle";
 import { LogoutButton } from "@/app/logout-button";
@@ -63,6 +64,7 @@ function Rows({
           <LogoutButton className="flex min-h-11 cursor-pointer items-center" />
         )}
       </div>
+      <Art name="cluster" width={64} height={64} className="mx-auto mt-6 block" />
     </div>
   );
 }

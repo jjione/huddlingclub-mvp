@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Art } from "@/app/berry";
 import { OtherAmounts, type OtherItem } from "@/app/delivery/other-amounts";
 import { kgLabel } from "@/lib/totals";
 
@@ -50,8 +51,9 @@ export function DaySummary({
       </div>
       {/* 전날 딴 것을 보낸 날은 마이너스 대신 "수확보다 더 보냄"으로 보여 줘요. */}
       <div className="flex min-h-12 items-center justify-between gap-2">
-        <span className="font-semibold">
+        <span className="flex items-center gap-2 font-semibold">
           {short ? "수확보다 더 보냄" : "남은 양"}
+          <Art name="harvest" width={56} height={48} />
         </span>
         {left === null ? (
           <span className="text-sub">-</span>

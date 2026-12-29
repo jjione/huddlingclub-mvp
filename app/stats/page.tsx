@@ -1,4 +1,4 @@
-import { Berries, BerryArt } from "@/app/berry";
+import { Art, Berries, BerryArt } from "@/app/berry";
 import { Brand } from "@/app/brand";
 import { io } from "next/cache";
 import Link from "next/link";
@@ -608,6 +608,13 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
       <KeepPlace period={`${first}.${last}`} />
       {picker}
       {/* 이 금액은 맨 위에: 이 화면에서 가장 알고 싶은 숫자예요. */}
+      {/* 두 알이 합계 카드 윗변 뒤에서 올라와요. */}
+      <div
+        aria-hidden="true"
+        className="-mb-3 flex h-[43px] justify-end overflow-hidden pr-4"
+      >
+        <Art name="peek" width={68} height={43} className="berry-peek" />
+      </div>
       <section
         aria-label="수수료·택배비 제외 금액"
         className="flex flex-col gap-1 rounded-xl border border-line bg-background px-4 py-4"
