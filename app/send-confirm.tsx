@@ -68,7 +68,7 @@ export function SendConfirm({
         role="status"
         className={
           toast
-            ? "absolute inset-x-0 bottom-full mb-3 flex items-center gap-3 rounded-xl bg-foreground px-5 py-4 font-bold text-background"
+            ? "absolute inset-x-0 bottom-full mb-3 flex items-center gap-3 rounded-xl bg-foreground/80 backdrop-blur-sm px-5 py-4 font-bold text-background"
             : "sr-only"
         }
       >
