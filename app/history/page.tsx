@@ -9,6 +9,7 @@ import { ExportButton } from "@/app/history/export-button";
 import { ListLoading, LoadFailed, TotalsLoading } from "@/app/history/states";
 import { BackToCalendar, HideFromCalendar } from "@/app/from-calendar";
 import { TabBar } from "@/app/tab-bar";
+import { ToTop } from "@/app/to-top";
 import {
   dayInKorea,
   monthOf,
@@ -76,6 +77,7 @@ export default function HistoryPage({
       <Suspense fallback={<ListLoading />}>
         <History searchParams={searchParams} />
       </Suspense>
+      <ToTop />
       <TabBar current="parcel" />
     </main>
   );

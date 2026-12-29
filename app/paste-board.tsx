@@ -17,6 +17,7 @@ import { ReloadIcon } from "@/app/reload-icon";
 import { SendConfirm } from "@/app/send-confirm";
 import { SendDone } from "@/app/send-done";
 import { Toast } from "@/app/toast";
+import { ToTop } from "@/app/to-top";
 import {
   CARD,
   CARD_ACTIONS,
@@ -671,6 +672,8 @@ export function PasteBoard() {
           </button>
         </div>
       )}
+
+      {!typing && <ToTop raised={ready.length > 0} />}
 
       <Toast
         raised={ready.length > 0}
