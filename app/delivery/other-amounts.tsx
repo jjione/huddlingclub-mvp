@@ -48,6 +48,11 @@ export function OtherAmounts({
   const [message, setMessage] = useState("");
   const [amountFirst, setAmountFirst] = useState(openDirect);
   const [pending, startTransition] = useTransition();
+  // 적은 알약을 펼쳤는지. 금액이 빠진 직접 배송이 있으면 처음부터 펼쳐요.
+  const [open, setOpen] = useState(
+    openDirect ||
+      items.some((item) => item.kind === "직접 배송" && item.amount == null),
+  );
   // 금액을 안 적어서 고치러 온 경우: 다른 "미기재" 칸처럼 직접 배송 알약을 빨간 테두리로 알려요.
   const needsAmount = direct !== undefined && direct.amount == null;
   const box = useRef<HTMLDivElement>(null);
@@ -76,194 +81,231 @@ export function OtherAmounts({
     });
   }
 
-  return (
-    <div ref={box} className="flex flex-col gap-2">
-      <div>
-        <div className="flex min-h-10 items-center gap-2">
-          <span className="text-sub">기타</span>
-          {unused.length > 0 && !picked && (
-            <button
-              type="button"
-              aria-label="기타 추가"
-              className="relative flex size-6 cursor-pointer after:absolute after:-inset-2.5 items-center justify-center rounded-full border border-line-strong bg-background text-base leading-none"
-              onClick={() => {
-                setMessage("");
-                setText("");
-                setWon("");
-                setAmountFirst(false);
-                setPicked({ kind: unused[0], existing: false });
-              }}
-            >
-              <Icon name="plus" className="size-4" />
-            </button>
-          )}
-          <span className="ml-auto">
-            {kgLabel(items.reduce((sum, item) => sum + item.grams, 0))}
-          </span>
-        </div>
-        {items.length > 0 && (
-          <div className="flex flex-wrap gap-2 pb-1">
-            {items.map((item) => (
-              <button
-                key={item.kind}
-                type="button"
-                aria-label={`${item.kind} ${kgLabel(item.grams)} 수정`}
-                aria-pressed={picked?.kind === item.kind}
-                className={`relative cursor-pointer rounded-full border bg-background px-3 py-1 text-small after:absolute after:inset-x-0 after:-inset-y-2 ${
-                  needsAmount &&
-                  item.kind === "직접 배송" &&
-                  item.amount == null
-                    ? "fix-blink border-error"
-                    : picked?.kind === item.kind
-                      ? "border-foreground"
-                      : "border-line-strong"
-                }`}
-                onClick={() => {
-                  setMessage("");
-                  setText(gramsToKgText(item.grams));
-                  setWon(item.amount?.toLocaleString("ko-KR") ?? "");
-                  setAmountFirst(
-                    item.kind === "직접 배송" && item.amount == null,
-                  );
-                  setPicked({ kind: item.kind, existing: true });
-                }}
-              >
-                {item.kind} {kgLabel(item.grams)}
-                {item.amount != null && ` · ${wonLabel(item.amount)}`}
-                {/* 입력칸이 열려 있으면 이미 적는 중이라 숨겨요. */}
-                {item.kind === "직접 배송" &&
-                  item.amount == null &&
-                  picked?.kind !== item.kind && (
-                    <>
-                      {" · "}
-                      <span className="text-small text-error underline">
-                        금액 없음
-                      </span>
-                    </>
-                  )}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+  function add() {
+    setMessage("");
+    setText("");
+    setWon("");
+    setAmountFirst(false);
+    setPicked({ kind: unused[0], existing: false });
+  }
 
-      {picked && (
-        <form
-          className="flex flex-col gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            run(() => saveOtherAmount(day, picked.kind, text, won));
-          }}
+  // "기타" 칸 전체를 눌러요. 적은 것이 없으면 바로 입력칸, 있으면 알약을 펼치거나 접어요.
+  function toggle() {
+    if (items.length === 0) {
+      if (picked) setPicked(null);
+      else add();
+      return;
+    }
+    if (open) setPicked(null);
+    setOpen(!open);
+  }
+
+  const shown = open && items.length > 0;
+  const total = kgLabel(items.reduce((sum, item) => sum + item.grams, 0));
+
+  // 세 칸 중 셋째 칸과, 그 아래 한 줄을 다 쓰는 펼침 칸
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={`기타 ${total} ${items.length === 0 ? "추가" : "보기"}`}
+        aria-expanded={shown || picked !== null}
+        className="flex min-h-12 cursor-pointer flex-col items-center justify-center border-l border-line py-1"
+        onClick={toggle}
+      >
+        <span className="flex items-center gap-1 text-small text-sub">
+          기타
+          <span className="flex size-5 items-center justify-center rounded-full border border-line-strong">
+            <Icon name="plus" className="size-3" />
+          </span>
+        </span>
+        <span className={items.length === 0 ? "text-sub" : "font-semibold"}>
+          {total}
+        </span>
+      </button>
+      {(shown || picked) && (
+        <div
+          ref={box}
+          className="col-span-3 flex flex-col gap-2 border-t border-line pt-2"
         >
-          {!picked.existing && (
-            <div
-              className="flex flex-wrap gap-2"
-              role="group"
-              aria-label="종류"
-            >
-              {unused.map((kind) => (
+          {shown && (
+            <div className="flex flex-wrap gap-2 pb-1">
+              {items.map((item) => (
                 <button
-                  key={kind}
+                  key={item.kind}
                   type="button"
-                  aria-pressed={picked.kind === kind}
-                  className={`relative cursor-pointer rounded-full border bg-background px-3 py-1 after:absolute after:inset-x-0 after:-inset-y-1.5 ${
-                    picked.kind === kind
-                      ? "border-foreground"
-                      : "border-line-strong"
+                  aria-label={`${item.kind} ${kgLabel(item.grams)} 수정`}
+                  aria-pressed={picked?.kind === item.kind}
+                  className={`relative cursor-pointer rounded-full border bg-background px-3 py-1 text-small after:absolute after:inset-x-0 after:-inset-y-2 ${
+                    needsAmount &&
+                    item.kind === "직접 배송" &&
+                    item.amount == null
+                      ? "fix-blink border-error"
+                      : picked?.kind === item.kind
+                        ? "border-foreground"
+                        : "border-line-strong"
                   }`}
-                  onClick={() => setPicked({ kind, existing: false })}
+                  onClick={() => {
+                    setMessage("");
+                    setText(gramsToKgText(item.grams));
+                    setWon(item.amount?.toLocaleString("ko-KR") ?? "");
+                    setAmountFirst(
+                      item.kind === "직접 배송" && item.amount == null,
+                    );
+                    setPicked({ kind: item.kind, existing: true });
+                  }}
                 >
-                  {kind}
+                  {item.kind} {kgLabel(item.grams)}
+                  {item.amount != null && ` · ${wonLabel(item.amount)}`}
+                  {/* 입력칸이 열려 있으면 이미 적는 중이라 숨겨요. */}
+                  {item.kind === "직접 배송" &&
+                    item.amount == null &&
+                    picked?.kind !== item.kind && (
+                      <>
+                        {" · "}
+                        <span className="text-small text-error underline">
+                          금액 없음
+                        </span>
+                      </>
+                    )}
                 </button>
               ))}
+              {unused.length > 0 && !picked && (
+                <button
+                  type="button"
+                  aria-label="기타 추가"
+                  className="relative flex cursor-pointer items-center gap-1 rounded-full border border-dashed border-line-strong bg-background px-3 py-1 text-small text-sub after:absolute after:inset-x-0 after:-inset-y-2"
+                  onClick={add}
+                >
+                  <Icon name="plus" className="size-4" />
+                  추가
+                </button>
+              )}
             </div>
           )}
-          <div className="flex items-center gap-2">
-            {picked.existing && <span>{picked.kind}</span>}
-            <input
-              type="text"
-              inputMode="decimal"
-              autoComplete="off"
-              autoFocus={!amountFirst}
-              aria-label={`${picked.kind} 양 (kg)`}
-              placeholder="양 (예: 3 또는 2.5)"
-              value={text}
-              onChange={(event) => {
-                setMessage("");
-                setText(event.target.value);
+
+          {picked && (
+            <form
+              className="flex flex-col gap-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                setOpen(true);
+                run(() => saveOtherAmount(day, picked.kind, text, won));
               }}
-              disabled={pending}
-              className={`${FIELD} min-h-12 min-w-0 flex-1 bg-background`}
-            />
-            <span>kg</span>
-          </div>
-          {picked.kind === "직접 배송" && (
-            <div className="flex items-center gap-2">
-              <input
-                type="text"
-                inputMode="numeric"
-                autoComplete="off"
-                autoFocus={amountFirst}
-                aria-label="받은 금액 (원)"
-                placeholder="받은 금액"
-                value={won}
-                onChange={(event) => {
-                  setMessage("");
-                  setWon(formatDigits(event.target.value));
-                }}
-                disabled={pending}
-                className={`${FIELD} min-h-12 min-w-0 flex-1 bg-background`}
-              />
-              <span>원</span>
-            </div>
-          )}
-          {message && (
-            <p role="alert" className="text-small text-error">
-              {message}
-            </p>
-          )}
-          <div className="flex items-center justify-between gap-2">
-            {picked.existing ? (
-              <button
-                type="button"
-                className={`${TEXT_BUTTON} text-error`}
-                disabled={pending}
-                onClick={() => run(() => deleteOtherAmount(day, picked.kind))}
-              >
-                지우기
-              </button>
-            ) : (
-              <span />
-            )}
-            <div className="flex gap-2">
-              <button
-                type="button"
-                className={TEXT_BUTTON}
-                disabled={pending}
-                onClick={() => {
-                  setPicked(null);
-                  setMessage("");
-                }}
-              >
-                취소
-              </button>
-              <button
-                type="submit"
-                className={PRIMARY}
-                disabled={pending || text.trim() === ""}
-              >
-                {pending ? (
-                  <>
-                    저장 중 <Berries />
-                  </>
+            >
+              {!picked.existing && (
+                <div
+                  className="flex flex-wrap gap-2"
+                  role="group"
+                  aria-label="종류"
+                >
+                  {unused.map((kind) => (
+                    <button
+                      key={kind}
+                      type="button"
+                      aria-pressed={picked.kind === kind}
+                      className={`relative cursor-pointer rounded-full border bg-background px-3 py-1 after:absolute after:inset-x-0 after:-inset-y-1.5 ${
+                        picked.kind === kind
+                          ? "border-foreground"
+                          : "border-line-strong"
+                      }`}
+                      onClick={() => setPicked({ kind, existing: false })}
+                    >
+                      {kind}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="flex items-center gap-2">
+                {picked.existing && <span>{picked.kind}</span>}
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  autoFocus={!amountFirst}
+                  aria-label={`${picked.kind} 양 (kg)`}
+                  placeholder="양 (예: 3 또는 2.5)"
+                  value={text}
+                  onChange={(event) => {
+                    setMessage("");
+                    setText(event.target.value);
+                  }}
+                  disabled={pending}
+                  className={`${FIELD} min-h-12 min-w-0 flex-1 bg-background`}
+                />
+                <span>kg</span>
+              </div>
+              {picked.kind === "직접 배송" && (
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    autoFocus={amountFirst}
+                    aria-label="받은 금액 (원)"
+                    placeholder="받은 금액"
+                    value={won}
+                    onChange={(event) => {
+                      setMessage("");
+                      setWon(formatDigits(event.target.value));
+                    }}
+                    disabled={pending}
+                    className={`${FIELD} min-h-12 min-w-0 flex-1 bg-background`}
+                  />
+                  <span>원</span>
+                </div>
+              )}
+              {message && (
+                <p role="alert" className="text-small text-error">
+                  {message}
+                </p>
+              )}
+              <div className="flex items-center justify-between gap-2">
+                {picked.existing ? (
+                  <button
+                    type="button"
+                    className={`${TEXT_BUTTON} text-error`}
+                    disabled={pending}
+                    onClick={() =>
+                      run(() => deleteOtherAmount(day, picked.kind))
+                    }
+                  >
+                    지우기
+                  </button>
                 ) : (
-                  "저장"
+                  <span />
                 )}
-              </button>
-            </div>
-          </div>
-        </form>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    className={TEXT_BUTTON}
+                    disabled={pending}
+                    onClick={() => {
+                      setPicked(null);
+                      setMessage("");
+                    }}
+                  >
+                    취소
+                  </button>
+                  <button
+                    type="submit"
+                    className={PRIMARY}
+                    disabled={pending || text.trim() === ""}
+                  >
+                    {pending ? (
+                      <>
+                        저장 중 <Berries />
+                      </>
+                    ) : (
+                      "저장"
+                    )}
+                  </button>
+                </div>
+              </div>
+            </form>
+          )}
+        </div>
       )}
-    </div>
+    </>
   );
 }

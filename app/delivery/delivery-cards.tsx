@@ -76,6 +76,8 @@ export function DeliveryCards({
   // 눌러서 바꾼 값. 없으면 서버에 저장된 값을 써요.
   const [edits, setEdits] = useState<Record<string, number>>({});
   const [message, setMessage] = useState("");
+  // 알약으로 고른 매장. null이면 전체를 보여요.
+  const [picked, setPicked] = useState<string | null>(null);
 
   // 그날 적은 칸의 가격. 칸이 없으면 null이에요.
   const savedPrice = new Map(
@@ -106,6 +108,14 @@ export function DeliveryCards({
     setEdits((all) => ({ ...all, [key(store, grams)]: before }));
   }
 
+  const showPills = !onlyAdd && stores.length > 0;
+  // 고른 매장이 목록에서 사라지면(이름 바꾸기·지우기) 전체로 돌아가요.
+  const active = stores.some((store) => store.name === picked) ? picked : null;
+  // 그날 팩 수나 회수·할인을 적은 매장은 알약에 점을 찍어요.
+  const recorded = (store: CardStore) =>
+    store.sizes.some(({ grams }) => countOf(store.name, grams) > 0) ||
+    Boolean(leftovers?.some((item) => item.store === store.name));
+
   return (
     <section aria-label="그날 로컬 매장" className="flex flex-col gap-3 pb-3">
       {!onlyAdd && stores.length === 0 && (
@@ -113,39 +123,105 @@ export function DeliveryCards({
           아래 버튼을 눌러 로컬 매장을 등록해 주세요.
         </p>
       )}
-      {(onlyAdd ? [] : stores).map((store) => (
-        <StoreCard
-          key={store.name}
+      {/* 매장 추가 창이 저장 중에 닫히지 않게, AddStoreCard는 늘 이 자리에 둬요. */}
+      <div className="flex flex-wrap gap-1.5">
+        {showPills && (
+          <>
+            {stores.length > 1 && (
+              <StorePill
+                selected={active === null}
+                onClick={() => setPicked(null)}
+              >
+                전체
+              </StorePill>
+            )}
+            {stores.map((store) => (
+              <StorePill
+                key={store.name}
+                selected={stores.length === 1 || active === store.name}
+                recorded={recorded(store)}
+                onClick={() => setPicked(store.name)}
+              >
+                {store.name}
+              </StorePill>
+            ))}
+          </>
+        )}
+        <AddStoreCard
           day={day}
-          store={store}
-          leftovers={
-            leftovers?.filter((item) => item.store === store.name) ?? null
-          }
-          countOf={countOf}
-          priceOf={priceOf}
-          change={change}
-          // 저장된 기록에 가격이 없는 칸이 있는 매장
-          needsPrice={
-            fix &&
-            saved.some(
-              (row) =>
-                row.store === store.name &&
-                !row.price &&
-                countOf(row.store, row.grams) > 0,
-            )
-          }
-          cleared={(name, grams) =>
-            setEdits((all) => ({ ...all, [key(name, grams)]: 0 }))
-          }
+          pill={showPills}
+          onAdded={() => setPicked(null)}
         />
+      </div>
+      {(onlyAdd ? [] : stores).map((store) => (
+        // 안 보이는 카드도 그대로 둬서, 고치던 내용이 사라지지 않아요.
+        <div key={store.name} hidden={active !== null && active !== store.name}>
+          <StoreCard
+            day={day}
+            store={store}
+            leftovers={
+              leftovers?.filter((item) => item.store === store.name) ?? null
+            }
+            countOf={countOf}
+            priceOf={priceOf}
+            change={change}
+            // 저장된 기록에 가격이 없는 칸이 있는 매장
+            needsPrice={
+              fix &&
+              saved.some(
+                (row) =>
+                  row.store === store.name &&
+                  !row.price &&
+                  countOf(row.store, row.grams) > 0,
+              )
+            }
+            cleared={(name, grams) =>
+              setEdits((all) => ({ ...all, [key(name, grams)]: 0 }))
+            }
+          />
+        </div>
       ))}
-      <AddStoreCard day={day} />
       {message && (
         <p role="alert" className="text-small text-error">
           {message}
         </p>
       )}
     </section>
+  );
+}
+
+// 매장을 골라 보는 알약
+function StorePill({
+  selected,
+  recorded = false,
+  onClick,
+  children,
+}: {
+  selected: boolean;
+  recorded?: boolean;
+  onClick: () => void;
+  children: string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      aria-label={recorded ? `${children} (적음)` : undefined}
+      className={`flex min-h-11 min-w-0 cursor-pointer items-center gap-1.5 rounded-full border bg-background px-3.5 ${
+        selected
+          ? "border-foreground font-semibold"
+          : "border-line-strong text-sub"
+      }`}
+      onClick={onClick}
+    >
+      <span className="min-w-0 break-words">{children}</span>
+      {recorded && (
+        <span
+          aria-hidden="true"
+          className="size-1.5 shrink-0 rounded-full bg-primary"
+        />
+      )}
+    </button>
   );
 }
 
@@ -941,9 +1017,17 @@ function CardEditor({
   );
 }
 
-// 카드들 맨 끝의 점선 카드를 누르면 아래에서 올라오는 창(모달)이 열려요.
+// "+ 매장" 알약(매장이 없으면 큰 점선 버튼)을 누르면 아래에서 올라오는 창(모달)이 열려요.
 // 매장 이름과 규격 무게(여러 개, 비워도 돼요)를 적고 한 번에 저장해요.
-function AddStoreCard({ day }: { day: string }) {
+function AddStoreCard({
+  day,
+  pill,
+  onAdded,
+}: {
+  day: string;
+  pill: boolean;
+  onAdded: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [sizes, setSizes] = useState<{ text: string; price: string }[]>([
@@ -1031,14 +1115,18 @@ function AddStoreCard({ day }: { day: string }) {
       <button
         type="button"
         aria-label="매장 추가하기"
-        className={`${DASHED} dashed-box min-h-14`}
+        className={
+          pill
+            ? "dashed-pill flex min-h-11 cursor-pointer items-center gap-1 rounded-full px-3 text-sub"
+            : `${DASHED} dashed-box min-h-14`
+        }
         onClick={() => {
           setMessage("");
           setOpen(true);
         }}
       >
         <Icon name="plus" className="size-5" />
-        매장 추가하기
+        {pill ? "매장" : "매장 추가하기"}
       </button>
       {open && (
         <div
@@ -1055,7 +1143,10 @@ function AddStoreCard({ day }: { day: string }) {
             onClick={(event) => event.stopPropagation()}
             onSubmit={(event) => {
               event.preventDefault();
-              run(save, close);
+              run(save, () => {
+                close();
+                onAdded();
+              });
             }}
           >
             <div className="flex items-center justify-between">

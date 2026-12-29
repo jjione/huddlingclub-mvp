@@ -6,7 +6,6 @@ import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { DayNav } from "@/app/day-nav";
-import { HarvestBox } from "@/app/delivery/harvest-box";
 import { DaySummary } from "@/app/delivery/day-summary";
 import type { OtherItem } from "@/app/delivery/other-amounts";
 import { DeliveryCards, type CardStore } from "@/app/delivery/delivery-cards";
@@ -269,9 +268,6 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
             deliveryGrams={deliveryGrams}
             day={day}
             others={(others.data ?? []) as OtherItem[]}
-            harvestBox={
-              <HarvestBox key={day} day={day} grams={data?.grams ?? null} />
-            }
           />
           {empty && day !== today && (
             <p className="py-6 text-center text-sub">

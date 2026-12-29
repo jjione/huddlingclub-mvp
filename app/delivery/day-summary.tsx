@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
 import { Art } from "@/app/berry";
+import { HarvestBox } from "@/app/delivery/harvest-box";
 import { OtherAmounts, type OtherItem } from "@/app/delivery/other-amounts";
 import { kgLabel } from "@/lib/totals";
 
@@ -12,7 +12,6 @@ export function DaySummary({
   deliveryGrams,
   day,
   others,
-  harvestBox,
   openDirect = false,
 }: {
   harvestGrams: number | null;
@@ -21,7 +20,6 @@ export function DaySummary({
   deliveryGrams: number;
   day: string;
   others: OtherItem[];
-  harvestBox: ReactNode;
   openDirect?: boolean;
 }) {
   const otherGrams = others.reduce((sum, item) => sum + item.grams, 0);
@@ -32,16 +30,56 @@ export function DaySummary({
 
   const short = left !== null && left < 0;
 
-  // 위에서 아래로 빼는 영수증 모양이라, 남은 양이 어떻게 나왔는지 보여요.
+  // 위: "수확 30kg 중 / 11kg 남음" 한 문장, 가운데: 막대, 아래: 나간 양 세 칸.
+  // 그림 칸은 크기를 고정해서, 그림이 바뀌어도 다른 것이 밀리지 않아요.
   return (
     <section
       aria-label="그날 합계"
       className="flex flex-col rounded-xl border border-line bg-background px-4 py-2"
     >
-      {harvestBox}
-      <div className="border-y border-line py-1">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-col">
+          <HarvestBox key={day} day={day} grams={harvestGrams} short={short} />
+          {/* 전날 딴 것을 보낸 날은 마이너스 대신 "더 보냄"으로 보여 줘요. */}
+          {left !== null && (
+            <p className={short ? "text-error" : "text-primary"}>
+              <strong className="text-[length:calc(var(--number)*1.25)] leading-tight font-extrabold">
+                {kgLabel(Math.abs(left))}
+              </strong>{" "}
+              <span
+                className={`text-strong font-bold ${short ? "" : "text-foreground"}`}
+              >
+                {short ? "더 보냄" : "남음"}
+              </span>
+            </p>
+          )}
+        </div>
+        <span className="flex h-[4.5rem] w-20 shrink-0 items-center justify-center">
+          <Art name="harvest" width={80} height={69} />
+        </span>
+      </div>
+      {/* 수확한 것 중 남은 만큼만 색칠해요. 더 보낸 날은 전부 빨간색이에요. */}
+      <div
+        role="img"
+        aria-label={
+          left === null || harvestGrams === null
+            ? "수확량을 아직 안 적었어요"
+            : short
+              ? `수확보다 ${kgLabel(-left)} 더 보냈어요`
+              : `수확 ${kgLabel(harvestGrams)} 중 ${kgLabel(left)} 남았어요`
+        }
+        className="my-1.5 h-2 overflow-hidden rounded-full bg-line-strong"
+      >
+        <div
+          className={`h-full rounded-full transition-[width] duration-200 motion-reduce:transition-none ${short ? "bg-error" : "bg-primary"}`}
+          style={{
+            width: `${short ? 100 : left !== null && harvestGrams ? (left / harvestGrams) * 100 : 0}%`,
+          }}
+        />
+      </div>
+      <div className="grid grid-cols-3 border-t border-line pt-1">
         <Minus name="택배" grams={parcelGrams} />
-        <Minus name="로컬 매장" grams={deliveryGrams} />
+        <Minus name="로컬" grams={deliveryGrams} line />
         <OtherAmounts
           key={day}
           day={day}
@@ -49,39 +87,6 @@ export function DaySummary({
           openDirect={openDirect}
         />
       </div>
-      {/* 전날 딴 것을 보낸 날은 마이너스 대신 "수확보다 더 보냄"으로 보여 줘요. */}
-      <div className="flex min-h-12 items-center justify-between gap-2">
-        <span className="flex items-center gap-2 font-semibold">
-          {short ? "수확보다 더 보냄" : "남은 양"}
-          {left !== null && <Art name="harvest" width={56} height={48} />}
-        </span>
-        {left === null ? (
-          <span className="text-sub">-</span>
-        ) : (
-          <strong className="text-strong font-bold">
-            {kgLabel(Math.abs(left))}
-          </strong>
-        )}
-      </div>
-      {/* 수확한 것 중 남은 만큼만 색칠해요. 더 보낸 날은 전부 빨간색이에요. */}
-      {left !== null && harvestGrams !== null && harvestGrams > 0 && (
-        <div
-          role="img"
-          aria-label={
-            short
-              ? `수확보다 ${kgLabel(-left)} 더 보냈어요`
-              : `수확 ${kgLabel(harvestGrams)} 중 ${kgLabel(left)} 남았어요`
-          }
-          className="mb-2 h-3 overflow-hidden rounded bg-line-strong"
-        >
-          <div
-            className={`h-full rounded transition-[width] duration-200 motion-reduce:transition-none ${short ? "bg-error" : "bg-primary"}`}
-            style={{
-              width: `${short ? 100 : (left / harvestGrams) * 100}%`,
-            }}
-          />
-        </div>
-      )}
       {parcelUnknown > 0 && (
         <p className="pb-1 text-small text-sub">택배 무게 일부는 빠져 있어요</p>
       )}
@@ -89,11 +94,24 @@ export function DaySummary({
   );
 }
 
-function Minus({ name, grams }: { name: string; grams: number }) {
+function Minus({
+  name,
+  grams,
+  line = false,
+}: {
+  name: string;
+  grams: number;
+  line?: boolean;
+}) {
   return (
-    <div className="flex min-h-8 items-center justify-between gap-2">
-      <span className="text-sub">{name}</span>
-      <span>{kgLabel(grams)}</span>
+    <div
+      className={`flex min-h-12 flex-col items-center justify-center py-1 text-center ${line ? "border-l border-line" : ""}`}
+    >
+      <span className="text-small text-sub">{name}</span>
+      {/* 0kg은 흐리게 해서, 실제로 나간 곳이 눈에 띄게 해요. */}
+      <span className={grams === 0 ? "text-sub" : "font-semibold"}>
+        {kgLabel(grams)}
+      </span>
     </div>
   );
 }

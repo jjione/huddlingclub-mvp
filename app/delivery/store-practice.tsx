@@ -22,7 +22,7 @@ const PRICE = 15000;
 const GUIDES = [
   {
     title: "그날 수확한 양을 적어요",
-    text: "수확 옆 ‘적기’를 눌러 보세요.",
+    text: "‘수확량 적기’를 눌러 보세요.",
     after: "연습이라 30을 넣어 뒀어요. ‘저장’을 눌러 주세요.",
   },
   {
@@ -57,11 +57,23 @@ function Shape({
   );
 }
 
-function Row({ name, value }: { name: string; value: string }) {
+function Cell({
+  name,
+  value,
+  line = false,
+}: {
+  name: string;
+  value: string;
+  line?: boolean;
+}) {
   return (
-    <div className="flex min-h-8 items-center justify-between gap-2">
-      <span className="text-sub">{name}</span>
-      <span>{value}</span>
+    <div
+      className={`flex min-h-12 flex-col items-center justify-center py-1 text-center ${line ? "border-l border-line" : ""}`}
+    >
+      <span className="text-small text-sub">{name}</span>
+      <span className={value === "0kg" ? "text-sub" : "font-semibold"}>
+        {value}
+      </span>
     </div>
   );
 }
@@ -124,81 +136,79 @@ export function StorePractice({
         ref={step === 1 ? setTarget : undefined}
         className="flex flex-col rounded-xl border border-line bg-background px-4 py-2"
       >
-        {step === 1 && next ? (
-          <div className="flex flex-col gap-2 py-2">
-            <span className="font-semibold">수확</span>
-            <div className="flex items-center gap-2">
-              <input
-                readOnly
-                value="30"
-                aria-label="연습 수확량 (kg)"
-                className={`${FIELD} min-h-12 min-w-0 flex-1 bg-background`}
-              />
-              <span>kg</span>
-            </div>
-            <div className="flex justify-end gap-2">
-              <Shape className={`${TEXT_BUTTON} flex items-center`}>취소</Shape>
-              <button
-                type="button"
-                onClick={() => go(2)}
-                className={`${PRIMARY} cursor-pointer`}
-              >
-                저장
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="flex min-h-12 items-center justify-between gap-2">
-            <span className="font-semibold">수확</span>
-            <span className="flex items-center gap-3">
-              {harvest === null ? (
-                <span className="text-sub">-</span>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 flex-col">
+            <div className="flex flex-wrap items-center gap-x-1">
+              {step === 1 && next ? (
+                <>
+                  <span className="text-sub">수확</span>
+                  <input
+                    readOnly
+                    value="30"
+                    aria-label="연습 수확량 (kg)"
+                    className="h-11 w-14 rounded-lg border border-line-strong bg-background text-center font-bold"
+                  />
+                  <span className="text-sub">kg</span>
+                  <button
+                    type="button"
+                    onClick={() => go(2)}
+                    className="min-h-11 cursor-pointer px-1.5 text-small font-bold text-primary"
+                  >
+                    저장
+                  </button>
+                  <Shape className="flex min-h-11 items-center px-1.5 text-small text-sub">
+                    취소
+                  </Shape>
+                </>
+              ) : harvest === null ? (
+                <>
+                  <span className="text-sub">수확량을 적어 주세요</span>
+                  <button
+                    type="button"
+                    onClick={() => setNext(true)}
+                    className="my-0.5 min-h-11 cursor-pointer rounded-lg border border-line-strong bg-background px-3 text-small"
+                  >
+                    수확량 적기
+                  </button>
+                </>
               ) : (
-                <strong className="text-title font-bold">{harvest}kg</strong>
+                <>
+                  <span className="text-sub">수확 {harvest}kg 중</span>
+                  <Shape className="flex min-h-11 min-w-11 items-center px-1.5 text-small text-sub underline underline-offset-4">
+                    수정
+                  </Shape>
+                </>
               )}
-              {step === 1 ? (
-                <button
-                  type="button"
-                  onClick={() => setNext(true)}
-                  className={CARD_BUTTON}
-                >
-                  적기
-                </button>
-              ) : (
-                <Shape className={`${CARD_BUTTON} flex items-center`}>
-                  수정
-                </Shape>
-              )}
-            </span>
+            </div>
+            {left !== null && (
+              <p className="text-primary">
+                <strong className="text-[length:calc(var(--number)*1.25)] leading-tight font-extrabold">
+                  {left}kg
+                </strong>{" "}
+                <span className="text-strong font-bold text-foreground">
+                  남음
+                </span>
+              </p>
+            )}
           </div>
-        )}
-        <div className="border-y border-line py-1">
-          <Row name="택배" value="13kg" />
-          <Row name="로컬 매장" value={`${delivery}kg`} />
-          <Row name="기타" value="0kg" />
-        </div>
-        <div className="flex min-h-12 items-center justify-between gap-2">
-          <span className="flex items-center gap-2 font-semibold">
-            남은 양
-            {left !== null && <Art name="harvest" width={56} height={48} />}
+          <span className="flex h-[4.5rem] w-20 shrink-0 items-center justify-center">
+            <Art name="harvest" width={80} height={69} />
           </span>
-          {left === null ? (
-            <span className="text-sub">-</span>
-          ) : (
-            <strong className="text-strong font-bold">{left}kg</strong>
-          )}
         </div>
-        {left !== null && (
+        <div
+          aria-hidden="true"
+          className="my-1.5 h-2 overflow-hidden rounded-full bg-line-strong"
+        >
           <div
-            aria-hidden="true"
-            className="mb-2 h-3 overflow-hidden rounded bg-line-strong"
-          >
-            <div
-              className="h-full rounded bg-primary transition-[width] duration-200 motion-reduce:transition-none"
-              style={{ width: `${(left / 30) * 100}%` }}
-            />
-          </div>
-        )}
+            className="h-full rounded-full bg-primary transition-[width] duration-200 motion-reduce:transition-none"
+            style={{ width: `${left === null ? 0 : (left / 30) * 100}%` }}
+          />
+        </div>
+        <div className="grid grid-cols-3 border-t border-line pt-1">
+          <Cell name="택배" value="13kg" />
+          <Cell name="로컬" value={`${delivery}kg`} line />
+          <Cell name="기타" value="0kg" line />
+        </div>
       </div>
 
       {step === 2 &&
@@ -260,6 +270,19 @@ export function StorePractice({
             매장 추가하기
           </button>
         ))}
+
+      {/* 매장 알약: 모양만 보여 줘요. */}
+      {step >= 3 && !(step === 4 && next) && (
+        <div aria-hidden="true" className="flex flex-wrap gap-1.5">
+          <span className="flex min-h-11 items-center rounded-full border border-foreground bg-background px-3.5 font-semibold">
+            연습 매장
+          </span>
+          <span className="dashed-pill flex min-h-11 items-center gap-1 rounded-full px-3 text-sub">
+            <Icon name="plus" className="size-5" />
+            매장
+          </span>
+        </div>
+      )}
 
       {step >= 3 && !(step === 4 && next) && (
         <div ref={setTarget} className={`${CARD} flex flex-col gap-2`}>

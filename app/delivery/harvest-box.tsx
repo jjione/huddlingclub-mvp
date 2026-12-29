@@ -3,17 +3,23 @@
 import { Berries } from "@/app/berry";
 import { useState, useTransition } from "react";
 import { saveHarvest } from "@/app/delivery/actions";
-import { CARD_BUTTON, FIELD, PRIMARY, TEXT_BUTTON } from "@/app/ui";
 import { gramsToKgText } from "@/lib/harvest";
 import { kgLabel } from "@/lib/totals";
 
-// 그날 수확량 한 칸 (D20). 적으면 "12.5kg"로 보이고, 수정으로 다시 적어요. 적지 않은 날은 "-"로 보여요.
+const SMALL_BUTTON =
+  "min-h-11 cursor-pointer px-1.5 text-small disabled:cursor-default disabled:text-disabled-text";
+
+// 그날 수확량 한 줄 (D20): "수확 30kg 중 수정".
+// "수정"을 누르면 30kg 자리만 작은 입력칸으로 바뀌어, 카드가 밀리지 않아요.
 export function HarvestBox({
   day,
   grams,
+  short,
 }: {
   day: string;
   grams: number | null;
+  // 수확보다 더 보낸 날
+  short: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState("");
@@ -37,91 +43,95 @@ export function HarvestBox({
     });
   }
 
-  // 수정하는 중이 아니면 값과 "수정" 버튼만 보여 줘요. 안 적었으면 "—"와 "적기"예요.
-  if (!editing) {
-    return (
-      <div className="flex min-h-12 items-center justify-between gap-2">
-        <span className="font-semibold">수확</span>
-        <span className="flex items-center gap-3">
-          {grams === null ? (
-            <span className="text-sub">-</span>
-          ) : (
-            <strong className="text-title font-bold">{kgLabel(grams)}</strong>
-          )}
-          <button
-            type="button"
-            aria-label={grams === null ? "수확량 적기" : "수확량 수정"}
-            className={CARD_BUTTON}
-            onClick={() => {
-              setText(grams === null ? "" : gramsToKgText(grams));
-              setMessage("");
-              setEditing(true);
-            }}
-          >
-            {grams === null ? "적기" : "수정"}
-          </button>
-        </span>
-      </div>
-    );
+  function open() {
+    setText(grams === null ? "" : gramsToKgText(grams));
+    setMessage("");
+    setEditing(true);
   }
 
-  return (
-    <form
-      className="flex flex-col gap-2 py-2"
-      onSubmit={(event) => {
-        event.preventDefault();
-        save();
-      }}
-    >
-      <label htmlFor="harvest-kg" className="font-semibold">
-        수확
-      </label>
-      <div className="flex items-center gap-2">
+  function close() {
+    setEditing(false);
+    setMessage("");
+  }
+
+  if (editing) {
+    return (
+      <form
+        className="flex flex-wrap items-center gap-x-1"
+        onSubmit={(event) => {
+          event.preventDefault();
+          save();
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Escape" && !pending) close();
+        }}
+      >
+        <span className="text-sub">수확</span>
         <input
-          id="harvest-kg"
           type="text"
           inputMode="decimal"
           autoComplete="off"
           aria-label="수확량 (kg)"
           value={text}
           onChange={(event) => setText(event.target.value)}
+          onFocus={(event) => event.target.select()}
           disabled={pending}
           autoFocus
-          className={`${FIELD} min-h-12 min-w-0 flex-1 bg-background`}
+          className="h-11 w-14 rounded-lg border border-line-strong bg-background text-center font-bold"
         />
-        <span>kg</span>
-      </div>
-      {message && (
-        <p role="alert" className="text-small text-error">
-          {message}
-        </p>
-      )}
-      <div className="flex justify-end gap-2">
+        <span className="text-sub">kg</span>
+        <button
+          type="submit"
+          className={`${SMALL_BUTTON} font-bold text-primary`}
+          disabled={pending || (text.trim() === "" && grams === null)}
+        >
+          {pending ? <Berries /> : "저장"}
+        </button>
         <button
           type="button"
-          className={TEXT_BUTTON}
+          className={`${SMALL_BUTTON} text-sub`}
           disabled={pending}
-          onClick={() => {
-            setEditing(false);
-            setMessage("");
-          }}
+          onClick={close}
         >
           취소
         </button>
-        <button
-          type="submit"
-          className={PRIMARY}
-          disabled={pending || (text.trim() === "" && grams === null)}
-        >
-          {pending ? (
-            <>
-              저장 중 <Berries />
-            </>
-          ) : (
-            "저장"
-          )}
-        </button>
-      </div>
-    </form>
+        {message && (
+          <p role="alert" className="basis-full text-small text-error">
+            {message}
+          </p>
+        )}
+      </form>
+    );
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-x-1">
+      {grams === null ? (
+        <>
+          <span className="text-sub">수확량을 적어 주세요</span>
+          <button
+            type="button"
+            className="my-0.5 min-h-11 cursor-pointer rounded-lg border border-line-strong bg-background px-3 text-small"
+            onClick={open}
+          >
+            수확량 적기
+          </button>
+        </>
+      ) : (
+        <>
+          <span className="text-sub">
+            수확 {kgLabel(grams)} {short ? "보다" : "중"}
+          </span>
+          <button
+            type="button"
+            aria-label="수확량 수정"
+            className={`${SMALL_BUTTON} min-w-11 text-sub underline underline-offset-4`}
+            onClick={open}
+          >
+            수정
+          </button>
+        </>
+      )}
+    </div>
   );
 }
