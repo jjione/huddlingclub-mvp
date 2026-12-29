@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Icon } from "@/app/icons";
 
 const TABS = [
-  { key: "parcel", href: "/", name: "택배", icon: "truck" },
+  { key: "parcel", href: "/", name: "택배", icon: "box" },
   { key: "delivery", href: "/delivery", name: "로컬 매장", icon: "store" },
   { key: "stats", href: "/stats", name: "통계", icon: "chart" },
   { key: "settings", href: "/settings", name: "설정", icon: "gear" },

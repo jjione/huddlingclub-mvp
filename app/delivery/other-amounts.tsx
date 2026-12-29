@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/app/icons";
 import { Berries } from "@/app/berry";
 import { useEffect, useRef, useState, useTransition } from "react";
 import {
@@ -93,7 +94,7 @@ export function OtherAmounts({
                 setPicked({ kind: unused[0], existing: false });
               }}
             >
-              +
+              <Icon name="plus" className="size-4" />
             </button>
           )}
           <span className="ml-auto">

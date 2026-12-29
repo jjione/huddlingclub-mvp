@@ -21,8 +21,6 @@ export const FIELD = "rounded-lg border border-line-strong bg-background p-3";
 export const ERROR_BOX =
   "flex flex-col gap-2 rounded-xl border border-line-strong bg-background p-4";
 
-// 제목 줄 오른쪽 끝의 "?" (사용법). 동그라미는 작게, 누르는 칸은 44px
+// 제목 줄 오른쪽 끝의 "?" (사용법). 그림은 작게, 누르는 칸은 44px
 export const HELP_BUTTON =
   "flex size-11 shrink-0 cursor-pointer items-center justify-center";
-export const HELP_MARK =
-  "flex size-6 items-center justify-center rounded-full border-[1.5px] border-line-strong text-small font-bold text-sub";

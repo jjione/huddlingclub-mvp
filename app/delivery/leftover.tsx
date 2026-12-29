@@ -191,7 +191,7 @@ export function Leftover({
                   setMessage("");
                 }}
               >
-                −
+                <Icon name="minus" />
               </button>
               <span className="w-12 text-center text-number font-extrabold">
                 {count}
@@ -207,7 +207,7 @@ export function Leftover({
                   setMessage("");
                 }}
               >
-                +
+                <Icon name="plus" />
               </button>
             </span>
           </div>

@@ -7,7 +7,7 @@ import { Suspense } from "react";
 import { Onboarding } from "@/app/onboarding/onboarding";
 import { PasteBoard } from "@/app/paste-board";
 import { TabBar } from "@/app/tab-bar";
-import { HELP_BUTTON, HELP_MARK } from "@/app/ui";
+import { HELP_BUTTON } from "@/app/ui";
 import { createClient } from "@/lib/supabase/server";
 import { Icon } from "@/app/icons";
 
@@ -38,9 +38,7 @@ function ParcelHeader() {
         aria-label="사용법"
         className={`${HELP_BUTTON} -mr-2.5 ml-auto`}
       >
-        <span aria-hidden="true" className={HELP_MARK}>
-          ?
-        </span>
+        <Icon name="help" className="size-6 text-sub" />
       </Link>
     </header>
   );

@@ -298,7 +298,7 @@ function GramsField({
         disabled={disabled}
         onClick={() => step(-STEP)}
       >
-        −
+        <Icon name="minus" />
       </button>
       <input
         type="text"
@@ -324,7 +324,7 @@ function GramsField({
         disabled={disabled}
         onClick={() => step(STEP)}
       >
-        +
+        <Icon name="plus" />
       </button>
     </div>
   );
@@ -568,7 +568,7 @@ function SizeRow({
             disabled={count === 0}
             onClick={() => change(count - 1)}
           >
-            −
+            <Icon name="minus" />
           </button>
           <CountField
             label={`${store} ${packLabel(grams)} 팩 수`}
@@ -582,7 +582,7 @@ function SizeRow({
             disabled={count >= MAX_PACK_COUNT}
             onClick={() => change(count + 1)}
           >
-            +
+            <Icon name="plus" />
           </button>
         </div>
       </div>
@@ -898,7 +898,7 @@ function CardEditor({
           ])
         }
       >
-        + 팩 종류 추가
+        <Icon name="plus" className="size-5" />팩 종류 추가
       </button>
       <Alert text={message} />
       <div className="flex items-center justify-between gap-2">
@@ -1037,7 +1037,8 @@ function AddStoreCard({ day }: { day: string }) {
           setOpen(true);
         }}
       >
-        + 매장 추가하기
+        <Icon name="plus" className="size-5" />
+        매장 추가하기
       </button>
       {open && (
         <div
@@ -1150,7 +1151,7 @@ function AddStoreCard({ day }: { day: string }) {
                   setSizes((all) => [...all, { text: "", price: "" }])
                 }
               >
-                + 팩 종류 추가
+                <Icon name="plus" className="size-5" />팩 종류 추가
               </button>
             </div>
             <Alert text={message} />

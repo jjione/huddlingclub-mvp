@@ -256,7 +256,8 @@ export function StorePractice({
             onClick={() => setNext(true)}
             className={`${DASHED} min-h-20 bg-background`}
           >
-            + 매장 추가하기
+            <Icon name="plus" className="size-5" />
+            매장 추가하기
           </button>
         ))}
 
@@ -284,7 +285,7 @@ export function StorePractice({
                 onClick={() => setPacks(packs - 1)}
                 className={STEP_BUTTON}
               >
-                −
+                <Icon name="minus" />
               </button>
               <span className="flex size-12 items-center justify-center text-number font-extrabold">
                 {packs}
@@ -296,7 +297,7 @@ export function StorePractice({
                 onClick={() => setPacks(packs + 1)}
                 className={STEP_BUTTON}
               >
-                +
+                <Icon name="plus" />
               </button>
             </div>
           </div>
@@ -378,7 +379,7 @@ export function StorePractice({
                 onClick={() => setBack(0)}
                 className={STEP_BUTTON}
               >
-                −
+                <Icon name="minus" />
               </button>
               <span className="w-12 text-center text-number font-extrabold">
                 {back}
@@ -390,7 +391,7 @@ export function StorePractice({
                 onClick={() => setBack(1)}
                 className={STEP_BUTTON}
               >
-                +
+                <Icon name="plus" />
               </button>
             </span>
           </div>

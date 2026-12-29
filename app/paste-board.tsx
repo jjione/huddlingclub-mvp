@@ -551,7 +551,8 @@ export function PasteBoard() {
             onClick={expandInput}
             className={`${SOFT} w-full`}
           >
-            + 주문 추가하기
+            <Icon name="plus" className="mr-1 inline size-5 align-[-3px]" />
+            주문 추가하기
           </button>
         )}
       </div>

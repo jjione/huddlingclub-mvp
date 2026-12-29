@@ -1,9 +1,10 @@
 "use client";
 
+import { Icon } from "@/app/icons";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { StorePractice } from "@/app/delivery/store-practice";
-import { HELP_BUTTON, HELP_MARK } from "@/app/ui";
+import { HELP_BUTTON } from "@/app/ui";
 
 // "?"가 무엇인지 처음 한 번만 알려 줘요. 봤다는 표시만 이 휴대폰에 남겨요.
 const TIP_KEY = "store-guide-tip-seen";
@@ -73,9 +74,7 @@ export function StoreGuide() {
           aria-describedby={tip ? "store-guide-tip" : undefined}
           className={HELP_BUTTON}
         >
-          <span aria-hidden="true" className={HELP_MARK}>
-            ?
-          </span>
+          <Icon name="help" className="size-6 text-sub" />
         </button>
         {tip && (
           <p
