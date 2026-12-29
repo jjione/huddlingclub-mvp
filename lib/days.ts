@@ -53,13 +53,3 @@ export function monthOf(day: string) {
 export function dayInKorea(iso: string) {
   return koreanDay.format(new Date(iso));
 }
-
-// 기간 버튼(이번 달·지난달·올해)이 가리키는 첫날과 끝날.
-export function presetPeriod(kind: "month" | "last" | "year", today: string) {
-  const monthStart = `${today.slice(0, 7)}-01`;
-  if (kind === "month") return { first: monthStart, last: today };
-  if (kind === "year")
-    return { first: `${today.slice(0, 4)}-01-01`, last: today };
-  const last = shiftDay(monthStart, -1);
-  return { first: `${last.slice(0, 7)}-01`, last };
-}

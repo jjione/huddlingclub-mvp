@@ -8,79 +8,184 @@ import { Suspense } from "react";
 import { LoadFailed } from "@/app/history/states";
 import { Icon } from "@/app/icons";
 import { KeepPlace } from "@/app/stats/keep-place";
-import { PeriodPicker } from "@/app/stats/period-picker";
-import { ShipmentBars } from "@/app/stats/shipment-bars";
+import { PeriodBar } from "@/app/stats/period-bar";
+import { GROUP, GroupTitle, Row, type Line } from "@/app/stats/rows";
+import { ShipmentCard, type Shipment } from "@/app/stats/shipment-card";
 import { TabBar } from "@/app/tab-bar";
 import { cutOf, type Adjustment } from "@/lib/adjustments";
-import { dayInKorea, presetPeriod, shiftDay, todayInKorea } from "@/lib/days";
+import { dayInKorea, shiftDay, todayInKorea } from "@/lib/days";
 import { wonLabel } from "@/lib/delivery-setup";
 import { readAll } from "@/lib/read-all";
 import { BASE_FEE_PERCENT, rateOn, type Rate } from "@/lib/rates";
 import { freeShippingDays, SHIPPING_PER_ORDER } from "@/lib/sale-price";
 import { backParam } from "@/lib/stats-return";
+import {
+  bucketsOf,
+  hrefOf,
+  periodOf,
+  type PeriodQuery,
+  readSaved,
+  unitPeriod,
+} from "@/lib/stats-period";
 import { createClient } from "@/lib/supabase/server";
 import { kgLabel, sumWeights } from "@/lib/totals";
 
 type SearchParams = Promise<{
   range?: string | string[];
+  at?: string | string[];
   from?: string | string[];
   to?: string | string[];
 }>;
 
-// 펼친 설명의 한 줄. 객체면 가운데의 건수를 눌러서 고치러 갈 수 있어요.
-type Line =
-  | string
-  // 매장 한 곳: 이름은 왼쪽, 합은 오른쪽. 아래 내역도 [계산식, 금액] 두 칸이에요.
-  // "1건 ›"처럼 글자 바로 옆에 화살표가 있는 링크
-  | { label: string; href: string }
-  // href가 있으면 줄 전체를 눌러 그날로 가요.
-  | {
-      name: string;
-      value: string;
-      details: [string, string][];
-      href?: string;
-      plain?: boolean;
-    }
-  | { before: string; count: string; after: string; href: string; go: string };
+type Order = {
+  sent_at: string;
+  weight: string | null;
+  sale_amount: number | null;
+  sender_name: string | null;
+  phone: string | null;
+};
+type Delivery = {
+  delivery_date: string;
+  store_name: string;
+  pack_grams: number;
+  pack_count: number;
+  pack_price: number | null;
+};
+type Other = {
+  kind: string;
+  grams: number;
+  amount_date: string;
+  amount?: number | null;
+};
+type Leftover = Adjustment & ReturnType<typeof cutOf>;
 
-const RANGES = ["month", "last", "year", "custom"] as const;
-type Range = (typeof RANGES)[number];
-
-// 날짜 글자가 실제 날짜인지 ("2026-12-09")
-function isDay(value: unknown): value is string {
-  return (
-    typeof value === "string" &&
-    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-    shiftDay(value, 0) === value
-  );
-}
-
-// 고른 기간의 첫날(포함)과 끝날(포함). 오늘까지만 볼 수 있어요.
-function periodOf(
-  range: Range,
-  today: string,
-  fromText: unknown,
-  toText: unknown,
+// 한 구간의 출고량. 전체 기간과 그래프의 막대 하나하나를 같은 방법으로 세요.
+function shipmentOf(
+  orders: Order[],
+  deliveries: Delivery[],
+  leftovers: Leftover[],
+  others: Other[],
+  back: string,
 ) {
-  if (range !== "custom") return presetPeriod(range, today);
-  // 직접: 값이 이상하면 이번 달 1일부터 오늘까지로 보여 줘요. 너무 긴 기간은 1년으로 줄여요.
-  const fallback = `${today.slice(0, 7)}-01`;
-  let first = isDay(fromText) && fromText <= today ? fromText : fallback;
-  let last = isDay(toText) && toText <= today ? toText : today;
-  if (last < first) [first, last] = [last, first];
-  const limit = shiftDay(last, -365);
-  if (first < limit) first = limit;
-  return { first, last };
-}
+  const parcel = sumWeights(orders.map((row) => row.weight));
+  // 회수한 것은 팔린 양이 아니에요.
+  // 매장별로 가져다 놓은 양에서 회수를 빼요. 가져다 놓은 것이 이 기간 밖이면
+  // 마이너스가 되므로 0에서 멈추고, 합계는 매장별 값을 더해 서로 맞춰요.
+  const netGrams = new Map<string, number>();
+  for (const row of deliveries) {
+    netGrams.set(
+      row.store_name,
+      (netGrams.get(row.store_name) ?? 0) + row.pack_grams * row.pack_count,
+    );
+  }
+  for (const row of leftovers) {
+    netGrams.set(
+      row.store_name,
+      (netGrams.get(row.store_name) ?? 0) - row.pack_grams * row.discard_count,
+    );
+  }
+  const deliveryGrams = [...netGrams.values()].reduce(
+    (sum, grams) => sum + Math.max(0, grams),
+    0,
+  );
+  // 직접 배송은 돈을 받으니 판매예요. 후숙·기타는 판매에 넣지 않아요.
+  const direct = others.filter((row) => row.kind === "직접 배송");
+  const rest = others.filter((row) => row.kind !== "직접 배송");
+  const directGrams = direct.reduce((sum, row) => sum + row.grams, 0);
+  const otherGrams = rest.reduce((sum, row) => sum + row.grams, 0);
 
-// "2026년 12월 16일 ~ 12월 22일"
-// 올해 안의 기간이면 연도를 빼요.
-function rangeText(first: string, last: string, today: string) {
-  const part = (day: string, withYear: boolean) =>
-    `${withYear ? `${day.slice(0, 4)}년 ` : ""}${Number(day.slice(5, 7))}월 ${Number(day.slice(8, 10))}일`;
-  const sameYear = first.slice(0, 4) === last.slice(0, 4);
-  const thisYear = sameYear && first.slice(0, 4) === today.slice(0, 4);
-  return `${part(first, !thisYear)} ~ ${part(last, !sameYear)}`;
+  // 펼쳤을 때 보여 줄 계산식 (글 대신 숫자로)
+  // 건수는 접은 줄에 있으니, 펼칠 것은 무게를 못 읽은 건뿐이에요.
+  const parcelLines =
+    parcel.unknown > 0 ? [`무게 못 읽음 ${parcel.unknown}건`] : [];
+  // 종류를 누르면 그 종류를 가장 최근에 적은 날로 가요.
+  const otherLines: Line[] = ["후숙", "기타"].flatMap((kind) => {
+    const rows = rest.filter((row) => row.kind === kind);
+    if (rows.length === 0) return [];
+    const day = rows
+      .map((row) => row.amount_date)
+      .sort()
+      .at(-1);
+    return {
+      name: kind,
+      value: kgLabel(rows.reduce((sum, row) => sum + row.grams, 0)),
+      details: [],
+      href: `/delivery?date=${day}&other=1${back}`,
+    };
+  });
+  // 매장별로 나눠요. 같은 규격·가격은 팩 수를 더해요.
+  const stores = new Map<
+    string,
+    { grams: number; sales: number; packs: Map<string, number> }
+  >();
+  for (const row of deliveries) {
+    if (row.pack_count === 0) continue;
+    const store = stores.get(row.store_name) ?? {
+      grams: 0,
+      sales: 0,
+      packs: new Map<string, number>(),
+    };
+    store.grams += row.pack_grams * row.pack_count;
+    store.sales += (row.pack_price ?? 0) * row.pack_count;
+    if (row.pack_price) {
+      const key = `${row.pack_grams}|${row.pack_price}`;
+      store.packs.set(key, (store.packs.get(key) ?? 0) + row.pack_count);
+    }
+    stores.set(row.store_name, store);
+  }
+  // 회수·할인만 있는 매장도 줄을 보여 줘요.
+  for (const row of leftovers) {
+    if (!stores.has(row.store_name)) {
+      stores.set(row.store_name, { grams: 0, sales: 0, packs: new Map() });
+    }
+  }
+  const storeList = [...stores].sort(([a], [b]) => a.localeCompare(b, "ko"));
+  const deliveryLines: Line[] = storeList.map(([name, store]) => {
+    // 회수가 있으면 무게가 왜 줄었는지 팩 수로 한 줄만 보여 줘요.
+    const packs = new Map<number, number>();
+    for (const row of leftovers) {
+      if (row.store_name !== name || row.discard_count === 0) continue;
+      packs.set(
+        row.pack_grams,
+        (packs.get(row.pack_grams) ?? 0) + row.discard_count,
+      );
+    }
+    const returned = [...packs]
+      .sort(([a], [b]) => a - b)
+      .map(([grams, count]) => `${grams}g ${count}팩`)
+      .join(" · ");
+    const details: [string, string][] = returned ? [["회수", returned]] : [];
+    return {
+      name,
+      value: kgLabel(Math.max(0, netGrams.get(name) ?? store.grams)),
+      details,
+      // 회수가 있는 매장만 굵어 보이지 않게 해요.
+      plain: true,
+    };
+  });
+  const directDay = direct
+    .map((row) => row.amount_date)
+    .sort()
+    .at(-1);
+  const data: Shipment = {
+    total: parcel.grams + deliveryGrams + directGrams,
+    parcelCount: orders.length,
+    parcelGrams: parcel.grams,
+    parcelLines,
+    deliveryGrams,
+    deliveryLines,
+    directCount: direct.length,
+    directGrams,
+    directLines: [
+      {
+        label: `${direct.length}건`,
+        href: `/delivery?date=${directDay}&other=1${back}`,
+      },
+    ],
+    otherGrams,
+    otherLines,
+  };
+  return { data, parcel, direct, storeList };
 }
 
 // 통계 탭 (S19): 한 달 동안 택배와 납품이 몇 대 몇인지 무게(kg)로 보여 줘요.
@@ -93,25 +198,16 @@ export default function StatsPage({
   return (
     <main className="mx-auto flex w-full max-w-xl flex-col gap-3 px-5 py-4">
       <Brand className="-mb-0.5" />
-      <header className="flex items-center justify-between gap-2">
-        <h1 className="flex min-h-11 items-center text-title font-bold">
-          통계
-        </h1>
-        <span className="flex items-center gap-3">
-          <Link
-            href="/stats/calendar"
-            aria-label="달력 보기"
-            className="flex size-11 items-center justify-center text-sub"
-          >
-            <Icon name="calendar" className="size-6" />
-          </Link>
-        </span>
-      </header>
       <Suspense
         fallback={
-          <p role="status" className="text-center text-small text-sub">
-            확인 중 <Berries />
-          </p>
+          <>
+            <h1 className="flex min-h-11 items-center text-title font-bold">
+              통계
+            </h1>
+            <p role="status" className="text-center text-small text-sub">
+              확인 중 <Berries />
+            </p>
+          </>
         }
       >
         <Stats searchParams={searchParams} />
@@ -130,31 +226,22 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
   if (!auth?.claims) redirect("/login");
 
   const today = todayInKorea();
-  let query = await searchParams;
-  // 주소에 기간이 없으면 마지막에 고른 기간을 보여 줘요.
+  let query: PeriodQuery = await searchParams;
+  // 주소에 기간이 없으면 마지막에 고른 기간을 보여 줘요. 처음에는 이번 달이에요.
   if (!query.range) {
     const saved = (await cookies()).get("stats-period")?.value ?? "";
-    const [from, to] = saved.split(".");
-    query = to ? { range: "custom", from, to } : { range: saved };
+    query = readSaved(saved);
   }
-  const range: Range = RANGES.includes(query.range as Range)
-    ? (query.range as Range)
-    : "month";
-  const { first, last } = periodOf(range, today, query.from, query.to);
+  const period = periodOf(query, today);
+  const { first, end: last } = period;
   // 다른 화면에 갔다가 돌아올 때 보던 기간을 유지해요.
-  const back = backParam(range, first, last);
+  const back = backParam(period.range, first, last);
   // 끝날 다음 날 0시까지 (끝은 포함하지 않는 날짜)
   const until = shiftDay(last, 1);
 
   // DB의 권한 규칙 때문에 로그인한 사람의 기록만 돌아와요.
   const [orders, delivered, others, adjustments] = await Promise.all([
-    readAll<{
-      sent_at: string;
-      weight: string | null;
-      sale_amount: number | null;
-      sender_name: string | null;
-      phone: string | null;
-    }>((from, to) =>
+    readAll<Order>((from, to) =>
       supabase
         .from("sent_orders")
         .select("sent_at, weight, sale_amount, sender_name, phone")
@@ -163,13 +250,7 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
         .order("id")
         .range(from, to),
     ),
-    readAll<{
-      delivery_date: string;
-      store_name: string;
-      pack_grams: number;
-      pack_count: number;
-      pack_price: number | null;
-    }>((from, to) =>
+    readAll<Delivery>((from, to) =>
       supabase
         .from("deliveries")
         .select("delivery_date, store_name, pack_grams, pack_count, pack_price")
@@ -179,12 +260,7 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
         .order("id")
         .range(from, to),
     ),
-    readAll<{
-      kind: string;
-      grams: number;
-      amount_date: string;
-      amount?: number | null;
-    }>((from, to) =>
+    readAll<Other>((from, to) =>
       supabase
         .from("other_amounts")
         // amount 칸을 만드는 SQL 전에도 화면이 열리게 "*"로 읽어요.
@@ -215,28 +291,19 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
   const rates = (changes ?? []) as Rate[];
   const baseFee = Number(settings?.fee_percent ?? BASE_FEE_PERCENT);
 
-  const picker = (
-    <PeriodPicker
-      range={range}
-      first={first}
-      last={last}
-      today={today}
-      text={rangeText(first, last, today)}
-    />
-  );
+  const picker = <PeriodBar period={period} today={today} />;
   if (!orders || !delivered || !others || !adjustments) {
     return (
       <>
         {picker}
         <LoadFailed
           message="통계를 불러오지 못했어요."
-          href={`/stats?range=${range}&from=${first}&to=${last}`}
+          href={hrefOf(period, today)}
         />
       </>
     );
   }
 
-  const parcel = sumWeights(orders.map((row) => row.weight));
   const deliveries = delivered.filter((row) => row.delivery_date >= first);
   // 회수·할인 (D31): 원래 가격은 그 전에 가져다 놓은 기록에서 찾아요.
   const leftovers = adjustments.map((row) => ({
@@ -244,51 +311,41 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
     ...cutOf(delivered, row),
   }));
   const lostSales = leftovers.reduce((sum, row) => sum + row.lost + row.off, 0);
-  // 회수한 것은 팔린 양이 아니에요.
-  // 매장별로 가져다 놓은 양에서 회수를 빼요. 가져다 놓은 것이 이 기간 밖이면
-  // 마이너스가 되므로 0에서 멈추고, 합계는 매장별 값을 더해 서로 맞춰요.
-  const netGrams = new Map<string, number>();
-  for (const row of deliveries) {
-    netGrams.set(
-      row.store_name,
-      (netGrams.get(row.store_name) ?? 0) + row.pack_grams * row.pack_count,
-    );
-  }
-  for (const row of leftovers) {
-    netGrams.set(
-      row.store_name,
-      (netGrams.get(row.store_name) ?? 0) - row.pack_grams * row.discard_count,
-    );
-  }
-  const deliveryGrams = [...netGrams.values()].reduce(
-    (sum, grams) => sum + Math.max(0, grams),
-    0,
-  );
+  const {
+    data: shipment,
+    direct,
+    storeList,
+  } = shipmentOf(orders, deliveries, leftovers, others, back);
   const unpricedDiscounts = leftovers.filter(
     (row) => row.discount_count > 0 && row.discount_price === null,
   );
-  // 직접 배송은 돈을 받으니 판매예요. 후숙·기타는 판매에 넣지 않아요.
-  const direct = others.filter((row) => row.kind === "직접 배송");
-  const rest = others.filter((row) => row.kind !== "직접 배송");
-  const directGrams = direct.reduce((sum, row) => sum + row.grams, 0);
-  const otherGrams = rest.reduce((sum, row) => sum + row.grams, 0);
-  const total = parcel.grams + deliveryGrams + directGrams;
-  // 막대그래프: 날짜별 출고량. 회수한 만큼은 가져다 놓았던 날에서 빼요.
-  const dayGrams: Record<string, number> = {};
-  const addGrams = (day: string, grams: number) => {
-    dayGrams[day] = (dayGrams[day] ?? 0) + grams;
-  };
-  for (const row of orders) {
-    addGrams(dayInKorea(row.sent_at), sumWeights([row.weight]).grams);
-  }
-  for (const row of deliveries) {
-    addGrams(row.delivery_date, row.pack_grams * row.pack_count);
-  }
-  for (const row of direct) addGrams(row.amount_date, row.grams);
-  for (const row of leftovers) {
-    addGrams(row.soldDate, -row.pack_grams * row.discard_count);
-  }
-  for (const day in dayGrams) dayGrams[day] = Math.max(0, dayGrams[day]);
+  // 그래프 막대 하나하나. 회수한 만큼은 가져다 놓았던 날에서 빼요.
+  const bars = bucketsOf(period, today).map((bucket) => {
+    const inside = (day: string) => day >= bucket.first && day <= bucket.last;
+    const unit =
+      bucket.unit === "day"
+        ? unitPeriod("day", bucket.first, today)
+        : bucket.unit === "month"
+          ? unitPeriod("month", bucket.first, today)
+          : periodOf(
+              { range: "custom", from: bucket.first, to: bucket.last },
+              today,
+            );
+    return {
+      unit: bucket.unit,
+      axis: bucket.axis,
+      title: bucket.title,
+      href: hrefOf(unit, today),
+      future: bucket.first > today,
+      data: shipmentOf(
+        orders.filter((row) => inside(dayInKorea(row.sent_at))),
+        deliveries.filter((row) => inside(row.delivery_date)),
+        leftovers.filter((row) => inside(row.soldDate)),
+        others.filter((row) => inside(row.amount_date)),
+        back,
+      ).data,
+    };
+  });
   const directSales = direct.reduce((sum, row) => sum + (row.amount ?? 0), 0);
   const noAmountDirect = direct.filter((row) => row.amount == null);
 
@@ -352,8 +409,8 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
   const profit = sales - fee - shipping;
 
   if (
-    total === 0 &&
-    otherGrams === 0 &&
+    shipment.total === 0 &&
+    shipment.otherGrams === 0 &&
     sales === 0 &&
     leftovers.length === 0
   ) {
@@ -389,45 +446,6 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
             .sort()
             .at(-1)}&direct=1${back}`
         : null;
-  // 펼쳤을 때 보여 줄 계산식 (글 대신 숫자로)
-  // 건수는 접은 줄에 있으니, 펼칠 것은 무게를 못 읽은 건뿐이에요.
-  const parcelLines =
-    parcel.unknown > 0 ? [`무게 못 읽음 ${parcel.unknown}건`] : [];
-  // 종류를 누르면 그 종류를 가장 최근에 적은 날로 가요.
-  const otherLines: Line[] = ["후숙", "기타"].flatMap((kind) => {
-    const rows = rest.filter((row) => row.kind === kind);
-    if (rows.length === 0) return [];
-    const day = rows
-      .map((row) => row.amount_date)
-      .sort()
-      .at(-1);
-    return {
-      name: kind,
-      value: kgLabel(rows.reduce((sum, row) => sum + row.grams, 0)),
-      details: [],
-      href: `/delivery?date=${day}&other=1${back}`,
-    };
-  });
-  // 매장별로 나눠요. 같은 규격·가격은 팩 수를 더해요.
-  const stores = new Map<
-    string,
-    { grams: number; sales: number; packs: Map<string, number> }
-  >();
-  for (const row of deliveries) {
-    if (row.pack_count === 0) continue;
-    const store = stores.get(row.store_name) ?? {
-      grams: 0,
-      sales: 0,
-      packs: new Map<string, number>(),
-    };
-    store.grams += row.pack_grams * row.pack_count;
-    store.sales += (row.pack_price ?? 0) * row.pack_count;
-    if (row.pack_price) {
-      const key = `${row.pack_grams}|${row.pack_price}`;
-      store.packs.set(key, (store.packs.get(key) ?? 0) + row.pack_count);
-    }
-    stores.set(row.store_name, store);
-  }
   // 회수·할인은 그 매장에서 빼고, 펼친 줄에 따로 적어요.
   const cuts = new Map<
     string,
@@ -450,36 +468,7 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
     cut.lost += row.lost;
     cut.off += row.off;
     cuts.set(row.store_name, cut);
-    if (!stores.has(row.store_name)) {
-      stores.set(row.store_name, { grams: 0, sales: 0, packs: new Map() });
-    }
   }
-  const storeList = [...stores].sort(([a], [b]) => a.localeCompare(b, "ko"));
-  const deliveryLines: Line[] = [
-    ...storeList.map(([name, store]) => {
-      // 회수가 있으면 무게가 왜 줄었는지 팩 수로 한 줄만 보여 줘요.
-      const packs = new Map<number, number>();
-      for (const row of leftovers) {
-        if (row.store_name !== name || row.discard_count === 0) continue;
-        packs.set(
-          row.pack_grams,
-          (packs.get(row.pack_grams) ?? 0) + row.discard_count,
-        );
-      }
-      const returned = [...packs]
-        .sort(([a], [b]) => a - b)
-        .map(([grams, count]) => `${grams}g ${count}팩`)
-        .join(" · ");
-      const details: [string, string][] = returned ? [["회수", returned]] : [];
-      return {
-        name,
-        value: kgLabel(Math.max(0, netGrams.get(name) ?? store.grams)),
-        details,
-        // 회수가 있는 매장만 굵어 보이지 않게 해요.
-        plain: true,
-      };
-    }),
-  ];
   const deliverySalesLines: Line[] = [
     ...storeList
       .filter(([name, store]) => store.packs.size > 0 || cuts.has(name))
@@ -605,168 +594,148 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
       <KeepPlace period={`${first}.${last}`} />
       {picker}
       {/* 이 금액은 맨 위에: 이 화면에서 가장 알고 싶은 숫자예요. */}
-      {/* 두 알이 합계 카드 윗변 뒤에서 올라와요. */}
-      <div
-        aria-hidden="true"
-        // 올해 기간은 글자가 짧아서 그림이 날짜 옆까지 올라와요. 연도가 붙으면 겹치지 않게 내려요.
-        className={`pointer-events-none -mb-3 flex h-[43px] justify-end overflow-hidden pr-4 ${first.slice(0, 4) === today.slice(0, 4) && last.slice(0, 4) === today.slice(0, 4) ? "-mt-11" : "-mt-6"}`}
-      >
-        <Art name="peek" width={68} height={43} className="berry-peek" />
-      </div>
       <section
         aria-label="수수료·택배비 제외 금액"
-        className="flex flex-col gap-1 rounded-xl border border-line bg-background px-4 py-4"
+        className="flex flex-col gap-1 rounded-xl border border-line bg-background px-4 pt-4 pb-2"
       >
-        <p className="text-small text-sub">수수료·택배비 제외 금액</p>
+        {/* 두 알이 아랫줄의 구분선 뒤에서 올라와요. */}
+        <div className="flex items-end justify-between gap-1">
+          <div className="flex min-w-0 flex-col gap-1 pb-2">
+            <p className="text-small text-sub">수수료·택배비 제외 금액</p>
+            {sales > 0 && (
+              <p>
+                <strong className="text-number font-extrabold break-all">
+                  {profit.toLocaleString("ko-KR")}
+                </strong>{" "}
+                원
+              </p>
+            )}
+          </div>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none flex h-[51px] shrink-0 overflow-hidden max-[359px]:hidden"
+          >
+            <Art name="peek" width={80} height={51} className="berry-peek" />
+          </div>
+        </div>
         {sales > 0 ? (
           <>
-            <p>
-              <strong className="text-number font-extrabold">
-                {profit.toLocaleString("ko-KR")}
-              </strong>{" "}
-              원
-            </p>
-            {/* 어떻게 나온 금액인지 바로 보이게 */}
-            <p className="text-small text-sub">
-              매출 {wonLabel(sales)} − 비용 {wonLabel(fee + shipping)}
-            </p>
+            {/* 총매출을 누르면 거기서 뺀 것(수수료·택배비)이 펼쳐져요. */}
+            <details
+              key={`${first}.${last}`}
+              className="group border-t border-line [interpolate-size:allow-keywords] [&::details-content]:h-0 [&::details-content]:overflow-clip [&::details-content]:[transition:height_220ms,content-visibility_220ms_allow-discrete] open:[&::details-content]:h-auto motion-reduce:[&::details-content]:[transition:none]"
+            >
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-small text-sub [&::-webkit-details-marker]:hidden">
+                <span>총매출</span>
+                <span className="flex items-center gap-2 text-foreground">
+                  {wonLabel(sales)}
+                  <Icon
+                    name="down"
+                    className="size-5 shrink-0 text-sub transition-transform group-open:rotate-180"
+                  />
+                </span>
+              </summary>
+              <ul aria-label="비용" className="flex flex-col text-small">
+                <CostLine
+                  // 기간 안에 수수료율이 하나면 이름에 붙여요.
+                  name={
+                    salesByPercent.size === 1
+                      ? `수수료 ${[...salesByPercent.keys()][0]}%`
+                      : "수수료"
+                  }
+                  value={`−${wonLabel(fee)}`}
+                  lines={[...salesByPercent].map(
+                    ([percent, amount]) => `${wonLabel(amount)} × ${percent}%`,
+                  )}
+                />
+                {shipping > 0 && (
+                  <CostLine
+                    name="택배비"
+                    value={`−${wonLabel(shipping)}`}
+                    lines={[...shippingByPrice].map(
+                      ([price, count]) => `${count}건 × ${wonLabel(price)}`,
+                    )}
+                  />
+                )}
+              </ul>
+            </details>
           </>
         ) : (
           <MissingAmount href={missingHref} />
         )}
       </section>
 
-      {/* 기간은 맨 위에 한 번만 보여 줘요. */}
-      <section className={GROUP}>
-        <GroupTitle name="출고량" value={kgLabel(total)} />
-        <ShipmentBars
-          key={`${first}.${last}`}
-          first={first}
-          last={last}
-          days={dayGrams}
-        />
-        <ul aria-label="출고량" className="flex flex-col pl-3">
-          {/* 그 기간에 없는 항목은 0으로 보여 주지 않고 줄을 빼요. */}
-          {orders.length > 0 && (
-            <Row
-              name="택배"
-              value={
-                <>
-                  <span className="mr-2 text-small text-sub">
-                    {orders.length}건
-                  </span>
-                  {kgLabel(parcel.grams)}
-                </>
-              }
-              lines={parcelLines}
-            />
-          )}
-          {deliveryLines.length > 0 && (
-            <Row
-              name="로컬 매장"
-              value={kgLabel(deliveryGrams)}
-              lines={deliveryLines}
-            />
-          )}
-          {direct.length > 0 && (
-            <Row
-              name="직접 배송"
-              value={kgLabel(directGrams)}
-              lines={[directLink(direct.length)]}
-            />
-          )}
-        </ul>
-        {otherGrams > 0 && (
-          <ul
-            aria-label="기타"
-            className="flex flex-col border-t border-line-strong"
-          >
-            <Row
-              strong
-              name="기타"
-              value={kgLabel(otherGrams)}
-              lines={otherLines}
-            />
-          </ul>
-        )}
-      </section>
+      <ShipmentCard key={`${first}.${last}`} all={shipment} bars={bars} />
 
       {showMoney && (
-        <>
-          <section className={GROUP}>
-            <GroupTitle name="매출" value={wonLabel(sales)} />
-            <ul aria-label="매출" className="flex flex-col pl-3">
-              {orders.length > 0 && (
-                <Row
-                  name="택배"
-                  value={
-                    parcelSales === 0 && noAmountOrders > 0
-                      ? "아직 안 적음"
-                      : wonLabel(parcelSales)
-                  }
-                  lines={parcelSalesLines}
-                />
-              )}
-              {deliverySalesLines.length > 0 && (
-                <Row
-                  name="로컬 매장"
-                  value={
-                    deliverySales === 0 && unpricedPacks > 0
-                      ? "아직 안 적음"
-                      : wonLabel(deliverySales)
-                  }
-                  lines={deliverySalesLines}
-                />
-              )}
-              {direct.length > 0 && (
-                <Row
-                  name="직접 배송"
-                  value={
-                    directSales === 0 && noAmountDirect.length > 0
-                      ? "아직 안 적음"
-                      : wonLabel(directSales)
-                  }
-                  lines={directSalesLines}
-                />
-              )}
-            </ul>
-          </section>
-          <section className={GROUP}>
-            <GroupTitle name="비용" value={`−${wonLabel(fee + shipping)}`} />
-            <ul aria-label="비용" className="flex flex-col pl-3">
+        <section aria-label="매출" className={GROUP}>
+          <GroupTitle name="매출" value={wonLabel(sales)} />
+          <ul aria-label="매출 내역" className="flex flex-col pl-3">
+            {orders.length > 0 && (
               <Row
-                // 기간 안에 수수료율이 하나면 이름에 붙여요.
-                name={
-                  salesByPercent.size === 1
-                    ? `수수료 ${[...salesByPercent.keys()][0]}%`
-                    : "수수료"
+                name="택배"
+                value={
+                  parcelSales === 0 && noAmountOrders > 0
+                    ? "아직 안 적음"
+                    : wonLabel(parcelSales)
                 }
-                value={`−${wonLabel(fee)}`}
-                lines={[...salesByPercent].map(
-                  ([percent, amount]) => `${wonLabel(amount)} × ${percent}%`,
-                )}
+                lines={parcelSalesLines}
               />
-              {shipping > 0 && (
-                <Row
-                  name="택배비"
-                  value={`−${wonLabel(shipping)}`}
-                  lines={[...shippingByPrice].map(
-                    ([price, count]) => `${count}건 × ${wonLabel(price)}`,
-                  )}
-                />
-              )}
-            </ul>
-          </section>
-        </>
+            )}
+            {deliverySalesLines.length > 0 && (
+              <Row
+                name="로컬 매장"
+                value={
+                  deliverySales === 0 && unpricedPacks > 0
+                    ? "아직 안 적음"
+                    : wonLabel(deliverySales)
+                }
+                lines={deliverySalesLines}
+              />
+            )}
+            {direct.length > 0 && (
+              <Row
+                name="직접 배송"
+                value={
+                  directSales === 0 && noAmountDirect.length > 0
+                    ? "아직 안 적음"
+                    : wonLabel(directSales)
+                }
+                lines={directSalesLines}
+              />
+            )}
+          </ul>
+        </section>
       )}
     </>
   );
 }
 
-// 출고량·매출·비용을 한 카드씩 묶어요.
-const GROUP = "rounded-xl border border-line bg-background px-4 py-1";
+// 비용 한 줄: 계산식을 바로 아래에 적어요 (또 누르지 않게).
+function CostLine({
+  name,
+  value,
+  lines,
+}: {
+  name: string;
+  value: string;
+  lines: string[];
+}) {
+  return (
+    <li className="border-t border-line py-2 pr-7">
+      <p className="flex justify-between gap-2">
+        <span>{name}</span>
+        <span>{value}</span>
+      </p>
+      {lines.map((line) => (
+        <p key={line} className="text-sub">
+          {line}
+        </p>
+      ))}
+    </li>
+  );
+}
 
-// 금액 묶음의 제목과 합. 오른쪽 여백은 아래 줄의 ∨ 자리만큼이에요.
 // 금액이 없을 때는 설명 대신 적으러 가는 한 줄만 보여요.
 function MissingAmount({ href }: { href: string | null }) {
   if (!href) return <p className="text-sub">아직 판매 금액이 없어요</p>;
@@ -783,118 +752,3 @@ function MissingAmount({ href }: { href: string | null }) {
 
 const minus = (amount: number) =>
   amount > 0 ? `−${wonLabel(amount)}` : wonLabel(0);
-
-function GroupTitle({ name, value }: { name: string; value: string }) {
-  return (
-    <p className="flex min-h-12 items-center justify-between pr-6 font-bold">
-      <span>{name}</span>
-      <span>{value}</span>
-    </p>
-  );
-}
-
-// 이름은 왼쪽, 숫자는 오른쪽. 누르면 숫자의 기준이 펼쳐져요.
-function Row({
-  name,
-  value,
-  lines,
-  strong = false,
-}: {
-  name: string;
-  value: React.ReactNode;
-  lines: Line[];
-  // 묶음 제목처럼 굵게 (위의 선은 목록이 그려요)
-  strong?: boolean;
-}) {
-  // 펼칠 내용이 없으면 누를 수 없는 한 줄이에요.
-  if (lines.length === 0) {
-    return (
-      <li className={strong ? "font-bold" : "border-t border-line"}>
-        <p className="flex min-h-12 items-center justify-between gap-2 pr-6">
-          <span>{name}</span>
-          <span>{value}</span>
-        </p>
-      </li>
-    );
-  }
-  return (
-    <li className={strong ? "font-bold" : "border-t border-line"}>
-      <details className="group">
-        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
-          <span>{name}</span>
-          <span className="flex items-center gap-1">
-            {value}
-            <Icon
-              name="down"
-              className="size-5 text-sub transition-transform group-open:rotate-180"
-            />
-          </span>
-        </summary>
-        <div className="flex flex-col gap-1 pb-3 text-small font-normal text-sub">
-          {lines.map((line) =>
-            typeof line === "string" ? (
-              <p key={line}>{line}</p>
-            ) : "label" in line ? (
-              <Link
-                key={line.label}
-                href={line.href}
-                aria-label={`${line.label}, 적은 날 보기`}
-                className="flex min-h-11 items-center gap-1 self-start pr-3 text-foreground"
-              >
-                {line.label}
-                <Icon name="right" className="size-5 text-sub" />
-              </Link>
-            ) : "name" in line && line.href ? (
-              // › 는 위 줄의 ∨ 와 같은 자리예요.
-              <Link
-                key={line.name}
-                href={line.href}
-                aria-label={`${line.name} ${line.value}, 적은 날 보기`}
-                className="flex min-h-11 items-center justify-between gap-2 text-foreground"
-              >
-                <span>{line.name}</span>
-                <span className="flex items-center gap-1">
-                  {line.value}
-                  <Icon name="right" className="size-5 text-sub" />
-                </span>
-              </Link>
-            ) : "name" in line ? (
-              // 오른쪽 여백은 위 줄의 ∨ 자리만큼이에요.
-              <div
-                key={line.name}
-                // 내역이 있는 매장끼리는 선으로 나눠요.
-                className={`pr-6 ${line.details.length > 0 && !line.plain ? "border-t border-line pt-2 first:border-t-0 first:pt-0" : ""}`}
-              >
-                <p
-                  className={`flex justify-between gap-2 text-foreground ${line.details.length > 0 && !line.plain ? "font-semibold" : ""}`}
-                >
-                  <span>{line.name}</span>
-                  <span>{line.value}</span>
-                </p>
-                {line.details.map(([text, amount]) => (
-                  <p key={text} className="flex justify-between gap-2 pl-3">
-                    <span>{text}</span>
-                    <span className="shrink-0 tabular-nums">{amount}</span>
-                  </p>
-                ))}
-              </div>
-            ) : (
-              // 빨간 글씨를 누르면 그날 화면으로 가요
-              <p key={line.href}>
-                {line.before}{" "}
-                <Link
-                  href={line.href}
-                  aria-label={`${line.count}, ${line.go}`}
-                  className="inline-flex min-h-10 items-center font-semibold text-error underline underline-offset-4"
-                >
-                  {line.count}
-                </Link>
-                {line.after}
-              </p>
-            ),
-          )}
-        </div>
-      </details>
-    </li>
-  );
-}
