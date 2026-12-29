@@ -127,6 +127,8 @@ export function PasteBoard() {
   const [confirming, setConfirming] = useState(false);
   // 주문이 있을 때 "+ 주문 추가하기"를 눌러 입력창을 편 상태
   const [openInput, setOpenInput] = useState(false);
+  // 빠지는 주문이 있을 때, "보내기"를 한 번 누른 상태
+  const [askingSkip, setAskingSkip] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
   const [sending, setSending] = useState(false);
   // 저장까지 끝난 건수. 0보다 크면 완료 화면을 보여 줘요.
@@ -222,6 +224,8 @@ export function PasteBoard() {
   // 전달 문자에서 빠진 주문. 이미 보낸 것뿐인 주문은 뒤에 두고, 확인 필요로 세지 않아요.
   const doubtful = rows
     .filter(({ result }) => result.number === null)
+    // 여기도 최근에 등록한 것이 위에 와요.
+    .reverse()
     .sort((a, b) => Number(a.result.sentOnly) - Number(b.result.sentOnly));
   const toCheck = doubtful.filter(({ result }) => !result.sentOnly).length;
   const editing = items.some((item) => item.editing !== undefined);
@@ -331,6 +335,7 @@ export function PasteBoard() {
   }
 
   async function send() {
+    setAskingSkip(false);
     const now = new Date();
     // 누른 순간의 화면을 그대로 보내고 저장해요.
     const chosen = targets.map(({ item, result }, index) => {
@@ -474,16 +479,6 @@ export function PasteBoard() {
 
   return (
     <div className="flex flex-col gap-3" onFocus={onFocus} onBlur={onBlur}>
-      {toCheck > 0 && (
-        <a
-          href="#doubtful"
-          role="status"
-          className="rounded-lg bg-error-bg p-3 font-bold text-error"
-        >
-          확인이 필요한 주문이 {toCheck}건 있어요.
-        </a>
-      )}
-
       <div>
         {/* 높이를 0으로 줄여 부드럽게 접어요. 접힌 입력창은 누를 수 없어요(inert). */}
         <div
@@ -601,9 +596,12 @@ export function PasteBoard() {
           </div>
           {clearConfirm}
 
-          {ready.map(({ item, result }) => (
+          {/* 화면에서는 최근에 등록한 주문이 위에 와요. 보내는 글의 순서는 그대로예요. */}
+          {ready.toReversed().map(({ item, result }, index) => (
             <OrderCard
               key={item.id}
+              first={index === 0}
+              newest={items.at(-1)?.id}
               item={item}
               result={result}
               label={`${result.number}번 주문`}
@@ -634,9 +632,26 @@ export function PasteBoard() {
           알림(z-10)은 이 버튼 위에 보여요. */}
       {ready.length > 0 && !typing && (
         <div className="fixed inset-x-0 bottom-[53px] z-[9] border-t border-line bg-background px-5 py-2">
+          {/* 빠지는 주문이 있으면 보내기 전에 한 번만 알려요. */}
+          {askingSkip && toCheck > 0 && (
+            <div className="mx-auto flex max-w-[536px] items-center justify-between gap-2 pb-1">
+              <p role="alert" className="font-semibold text-error">
+                확인 필요 {toCheck}건은 빼고 보내요.
+              </p>
+              <button
+                type="button"
+                onClick={() => setAskingSkip(false)}
+                className={`${TEXT_BUTTON} shrink-0`}
+              >
+                취소
+              </button>
+            </div>
+          )}
           <button
             type="button"
-            onClick={send}
+            onClick={() =>
+              toCheck > 0 && !askingSkip ? setAskingSkip(true) : send()
+            }
             disabled={editing || searching || sending || Boolean(pending)}
             // 글상자에 글이 남아 있으면 "추가하기"가 핵심 버튼이라 연하게 둬요.
             className={`${text.trim() ? SOFT : PRIMARY} mx-auto block w-full max-w-[536px]`}
@@ -783,6 +798,8 @@ function OrderCard({
   onCopy,
   copyDisabled = false,
   onRemove,
+  first = false,
+  newest,
 }: {
   item: Item;
   result: Judged;
@@ -793,9 +810,18 @@ function OrderCard({
   onCopy?: () => void;
   copyDisabled?: boolean;
   onRemove: () => void;
+  // 전달할 목록의 첫 카드는 펼친 채로 시작해요.
+  first?: boolean;
+  // 가장 최근에 담은 주문. 이것이 바뀌면 직접 펼친 카드도 처음 상태로 접어요.
+  newest?: string;
 }) {
   // 펼친 카드인지, 원문을 보는 중인지
-  const [open, setOpen] = useState(false);
+  // 누르기 전(null)이나 그 뒤에 새 주문이 담기면, 첫 카드만 펼쳐 둬요.
+  const [toggled, setToggled] = useState<{
+    at?: string;
+    open: boolean;
+  } | null>(null);
+  const open = toggled && toggled.at === newest ? toggled.open : first;
   const [showOriginal, setShowOriginal] = useState(false);
   const excluded = result.number === null;
   const doubtful = excluded && !result.sentOnly;
@@ -854,7 +880,7 @@ function OrderCard({
               type="button"
               aria-expanded={open}
               onClick={() => {
-                setOpen(!open);
+                setToggled({ at: newest, open: !open });
                 setShowOriginal(false);
               }}
               className="flex min-h-11 min-w-0 flex-1 cursor-pointer flex-wrap content-center items-baseline gap-x-3 text-left leading-relaxed"
