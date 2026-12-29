@@ -84,7 +84,7 @@ export function OtherAmounts({
             <button
               type="button"
               aria-label="기타 추가"
-              className="relative flex size-9 cursor-pointer after:absolute after:-inset-1 items-center justify-center rounded-full border border-line-strong bg-background text-xl"
+              className="relative flex size-6 cursor-pointer after:absolute after:-inset-2.5 items-center justify-center rounded-full border border-line-strong bg-background text-base leading-none"
               onClick={() => {
                 setMessage("");
                 setText("");

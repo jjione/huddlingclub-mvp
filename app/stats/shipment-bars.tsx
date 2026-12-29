@@ -41,7 +41,9 @@ export function ShipmentBars({
   const { list, weekly } = buckets(first, last, days);
   const [picked, setPicked] = useState<number | null>(null);
   const max = Math.max(...list.map((item) => item.grams), 0);
-  if (max === 0) return null;
+  // 기록이 하루이틀뿐이면 빈 상자처럼 보여서, 3일 이상일 때만 그려요.
+  const recorded = Object.values(days).filter((grams) => grams > 0).length;
+  if (recorded < 3) return null;
   const best = list.findIndex((item) => item.grams === max);
   const shown = list[picked ?? best] ?? list[best];
 

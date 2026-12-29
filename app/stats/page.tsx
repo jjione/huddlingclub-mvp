@@ -391,10 +391,9 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
             .at(-1)}&direct=1${back}`
         : null;
   // 펼쳤을 때 보여 줄 계산식 (글 대신 숫자로)
-  const parcelLines = [
-    `${orders.length - parcel.unknown}건`,
-    ...(parcel.unknown > 0 ? [`못 읽음 ${parcel.unknown}건`] : []),
-  ];
+  // 건수는 접은 줄에 있으니, 펼칠 것은 무게를 못 읽은 건뿐이에요.
+  const parcelLines =
+    parcel.unknown > 0 ? [`무게 못 읽음 ${parcel.unknown}건`] : [];
   // 종류를 누르면 그 종류를 가장 최근에 적은 날로 가요.
   const otherLines: Line[] = ["후숙", "기타"].flatMap((kind) => {
     const rows = rest.filter((row) => row.kind === kind);
@@ -620,6 +619,10 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
               </strong>{" "}
               원
             </p>
+            {/* 어떻게 나온 금액인지 바로 보이게 */}
+            <p className="text-small text-sub">
+              매출 {wonLabel(sales)} − 비용 {wonLabel(fee + shipping)}
+            </p>
           </>
         ) : (
           <MissingAmount href={missingHref} />
@@ -640,7 +643,7 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
           {orders.length > 0 && (
             <Row
               name="택배"
-              value={kgLabel(parcel.grams)}
+              value={`${orders.length}건 · ${kgLabel(parcel.grams)}`}
               lines={parcelLines}
             />
           )}
@@ -789,6 +792,17 @@ function Row({
   // 묶음 제목처럼 굵게 (위의 선은 목록이 그려요)
   strong?: boolean;
 }) {
+  // 펼칠 내용이 없으면 누를 수 없는 한 줄이에요.
+  if (lines.length === 0) {
+    return (
+      <li className={strong ? "font-bold" : "border-t border-line"}>
+        <p className="flex min-h-12 items-center justify-between gap-2 pr-6">
+          <span>{name}</span>
+          <span>{value}</span>
+        </p>
+      </li>
+    );
+  }
   return (
     <li className={strong ? "font-bold" : "border-t border-line"}>
       <details className="group">
