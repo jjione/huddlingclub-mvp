@@ -207,20 +207,20 @@ function StorePill({
       type="button"
       aria-pressed={selected}
       aria-label={recorded ? `${children} (적음)` : undefined}
-      className={`flex min-h-11 min-w-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 ${
+      className={`flex min-h-11 min-w-0 cursor-pointer items-center gap-1.5 rounded-full border pl-3.5 ${recorded ? "pr-[1.0625rem]" : "pr-3.5"} ${
         selected
           ? "border-primary bg-primary-soft text-on-primary-soft font-semibold"
           : "border-line-strong bg-background text-sub"
       }`}
       onClick={onClick}
     >
-      {/* 점은 글자 윗선에 맞춰요. */}
-      <span className="flex min-w-0 items-start gap-1">
+      {/* 점은 자리를 차지하지 않고 오른쪽 여백에 얹어, 글자가 가운데에 와요. */}
+      <span className="relative flex min-w-0">
         <span className="min-w-0 break-words">{children}</span>
         {recorded && (
           <span
             aria-hidden="true"
-            className="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary"
+            className="absolute left-full top-1.5 ml-[3px] size-1.5 rounded-full bg-sub"
           />
         )}
       </span>
@@ -516,7 +516,7 @@ function StoreCard({
         className={`${CARD} flex flex-col gap-2 ${needsPrice ? "fix-blink !border-error" : ""}`}
       >
         <div className="-mb-1 -mt-2 flex items-center justify-between gap-2">
-          <h2 className="flex min-w-0 items-center gap-2 text-strong font-bold">
+          <h2 className="flex min-w-0 items-center gap-2 text-strong font-semibold">
             <Icon name="store" className="size-5 text-sub" />
             <span className="min-w-0 break-words">{name}</span>
           </h2>
@@ -524,7 +524,7 @@ function StoreCard({
             <button
               type="button"
               aria-label={`${name} 수정`}
-              className={CARD_BUTTON}
+              className={`${CARD_BUTTON} text-sub`}
               onClick={() => setEditing(true)}
             >
               수정
@@ -574,7 +574,7 @@ function StoreCard({
             <p className="flex items-baseline justify-between">
               <span className="text-small text-sub">합계 {kgLabel(total)}</span>
               {money > 0 && (
-                <span className="text-strong font-bold">
+                <span className="font-semibold">
                   {wonLabel(Math.max(0, money - cut))}
                 </span>
               )}
@@ -615,7 +615,7 @@ function SizeRow({
     <div className="flex flex-col gap-1 border-t border-line pt-3 first:border-t-0 first:pt-0">
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col items-start">
-          <span className="text-strong font-bold">{packLabel(grams)}</span>
+          <span className="text-strong">{packLabel(grams)}</span>
           {price !== null ? (
             <span className="text-small text-sub">
               × {price.toLocaleString("ko-KR")}원
@@ -704,7 +704,7 @@ function CountField({
       onKeyDown={(event) => {
         if (event.key === "Enter") event.currentTarget.blur();
       }}
-      className="h-12 w-12 rounded-lg text-center text-number font-extrabold focus:border focus:border-line-strong"
+      className="h-12 w-12 rounded-lg text-center text-number font-semibold focus:border focus:border-line-strong"
     />
   );
 }

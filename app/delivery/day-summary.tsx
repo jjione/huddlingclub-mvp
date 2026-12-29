@@ -2,6 +2,7 @@ import { Basket } from "@/app/berry";
 import { HarvestBox } from "@/app/delivery/harvest-box";
 import { StickyLeft } from "@/app/delivery/sticky-left";
 import { OtherAmounts, type OtherItem } from "@/app/delivery/other-amounts";
+import { SHORT_DIVIDER } from "@/app/ui";
 import { kgLabel } from "@/lib/totals";
 
 // 그날 한눈에 (S25, D23): 수확량·택배·납품·남은 양.
@@ -41,7 +42,7 @@ export function DaySummary({
       {left !== null && (
         <StickyLeft text={kgLabel(Math.abs(left))} short={short} />
       )}
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-end justify-between gap-2">
         <div className="flex min-w-0 flex-col">
           <HarvestBox key={day} day={day} grams={harvestGrams} short={short} />
           {/* 전날 딴 것을 보낸 날은 마이너스 대신 "초과"로 보여 줘요. */}
@@ -58,7 +59,7 @@ export function DaySummary({
             </p>
           )}
         </div>
-        <span className="flex h-[4.875rem] w-28 shrink-0 items-center justify-center">
+        <span className="flex mr-2 h-[4.5rem] w-[6.5rem] shrink-0 translate-y-0.5 items-center justify-center">
           <Basket grams={left} />
         </span>
       </div>
@@ -72,7 +73,7 @@ export function DaySummary({
               ? `수확량을 ${kgLabel(-left)} 초과했어요`
               : `수확 ${kgLabel(harvestGrams)} 중 ${kgLabel(left)} 남았어요`
         }
-        className="my-1.5 h-2 overflow-hidden rounded-full bg-line-strong"
+        className="my-2 h-1 overflow-hidden rounded-full bg-line-strong"
       >
         <div
           className={`h-full rounded-full transition-[width] duration-200 motion-reduce:transition-none ${short ? "bg-error" : "bg-primary"}`}
@@ -81,9 +82,9 @@ export function DaySummary({
           }}
         />
       </div>
-      <div className="grid grid-cols-3 border-t border-line pt-1">
+      <div className="grid grid-cols-3 border-t border-line pt-2">
         <Minus name="택배" grams={parcelGrams} />
-        <Minus name="로컬" grams={deliveryGrams} line />
+        <Minus name="로컬" grams={deliveryGrams} divided />
         <OtherAmounts
           key={day}
           day={day}
@@ -101,15 +102,15 @@ export function DaySummary({
 function Minus({
   name,
   grams,
-  line = false,
+  divided = false,
 }: {
   name: string;
   grams: number;
-  line?: boolean;
+  divided?: boolean;
 }) {
   return (
     <div
-      className={`flex min-h-12 flex-col items-center justify-center py-1 text-center ${line ? "border-l border-line" : ""}`}
+      className={`flex min-h-12 flex-col items-center justify-center gap-0.5 py-2 text-center ${divided ? SHORT_DIVIDER : ""}`}
     >
       <span className="text-small text-sub">{name}</span>
       {/* 0kg은 흐리게 해서, 실제로 나간 곳이 눈에 띄게 해요. */}

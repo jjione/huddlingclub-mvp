@@ -8,7 +8,7 @@ import {
   saveOtherAmount,
   type SaveResult,
 } from "@/app/delivery/actions";
-import { FIELD, PRIMARY, TEXT_BUTTON } from "@/app/ui";
+import { FIELD, PRIMARY, SHORT_DIVIDER, TEXT_BUTTON } from "@/app/ui";
 import { OTHER_KINDS, wonLabel, type OtherKind } from "@/lib/delivery-setup";
 import { gramsToKgText } from "@/lib/harvest";
 import { formatDigits } from "@/lib/sale-price";
@@ -110,7 +110,7 @@ export function OtherAmounts({
         type="button"
         aria-label={`기타 ${total} ${items.length === 0 ? "추가" : "보기"}`}
         aria-expanded={shown || picked !== null}
-        className="flex min-h-12 cursor-pointer flex-col items-center justify-center border-l border-line py-1"
+        className={`flex min-h-12 cursor-pointer flex-col items-center justify-center gap-0.5 py-2 ${SHORT_DIVIDER}`}
         onClick={toggle}
       >
         <span className="flex items-center gap-1 text-small text-sub">

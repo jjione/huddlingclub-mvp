@@ -7,7 +7,14 @@ import { Icon } from "@/app/icons";
 import { CoachMark } from "@/app/onboarding/coach-mark";
 import { DoneModal } from "@/app/onboarding/done-modal";
 import styles from "@/app/onboarding/onboarding.module.css";
-import { CARD, CARD_BUTTON, FIELD, PRIMARY, TEXT_BUTTON } from "@/app/ui";
+import {
+  CARD,
+  CARD_BUTTON,
+  FIELD,
+  PRIMARY,
+  SHORT_DIVIDER,
+  TEXT_BUTTON,
+} from "@/app/ui";
 import { todayInKorea, dayLabel } from "@/lib/days";
 
 // 로컬 매장 연습. 화면의 값은 모두 지어낸 것이고, 누른 것은 어디에도 저장하지 않아요.
@@ -60,15 +67,15 @@ function Shape({
 function Cell({
   name,
   value,
-  line = false,
+  divided = false,
 }: {
   name: string;
   value: string;
-  line?: boolean;
+  divided?: boolean;
 }) {
   return (
     <div
-      className={`flex min-h-12 flex-col items-center justify-center py-1 text-center ${line ? "border-l border-line" : ""}`}
+      className={`flex min-h-12 flex-col items-center justify-center gap-0.5 py-2 text-center ${divided ? SHORT_DIVIDER : ""}`}
     >
       <span className="text-small text-sub">{name}</span>
       <span className={value === "0kg" ? "text-sub" : "font-semibold"}>
@@ -136,7 +143,7 @@ export function StorePractice({
         ref={step === 1 ? setTarget : undefined}
         className="flex flex-col rounded-xl border border-line bg-background px-4 py-2"
       >
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex items-end justify-between gap-2">
           <div className="flex min-w-0 flex-col">
             <div className="flex flex-wrap items-center gap-x-1">
               {step === 1 && next ? (
@@ -196,23 +203,23 @@ export function StorePractice({
               </p>
             )}
           </div>
-          <span className="flex h-[4.875rem] w-28 shrink-0 items-center justify-center">
+          <span className="flex mr-2 h-[4.5rem] w-[6.5rem] shrink-0 translate-y-0.5 items-center justify-center">
             <Basket grams={left === null ? null : left * 1000} />
           </span>
         </div>
         <div
           aria-hidden="true"
-          className="my-1.5 h-2 overflow-hidden rounded-full bg-line-strong"
+          className="my-2 h-1 overflow-hidden rounded-full bg-line-strong"
         >
           <div
             className="h-full rounded-full bg-primary transition-[width] duration-200 motion-reduce:transition-none"
             style={{ width: `${left === null ? 0 : (left / 30) * 100}%` }}
           />
         </div>
-        <div className="grid grid-cols-3 border-t border-line pt-1">
+        <div className="grid grid-cols-3 border-t border-line pt-2">
           <Cell name="택배" value="13kg" />
-          <Cell name="로컬" value={`${delivery}kg`} line />
-          <Cell name="기타" value="0kg" line />
+          <Cell divided name="로컬" value={`${delivery}kg`} />
+          <Cell divided name="기타" value="0kg" />
         </div>
       </div>
 
@@ -292,15 +299,17 @@ export function StorePractice({
       {step >= 3 && !(step === 4 && next) && (
         <div ref={setTarget} className={`${CARD} flex flex-col gap-2`}>
           <div className="-mb-1 -mt-2 flex items-center justify-between gap-2">
-            <p className="flex items-center gap-2 text-strong font-bold">
+            <p className="flex items-center gap-2 text-strong font-semibold">
               <Icon name="store" className="size-5 text-sub" />
               연습 매장
             </p>
-            <Shape className={`${CARD_BUTTON} flex items-center`}>수정</Shape>
+            <Shape className={`${CARD_BUTTON} flex items-center text-sub`}>
+              수정
+            </Shape>
           </div>
           <div className="flex items-center justify-between gap-3">
             <div className="flex min-w-0 flex-col items-start">
-              <span className="text-strong font-bold">500g</span>
+              <span className="text-strong">500g</span>
               <span className="text-small text-sub">
                 × {PRICE.toLocaleString("ko-KR")}원
               </span>
@@ -315,7 +324,7 @@ export function StorePractice({
               >
                 <Icon name="minus" />
               </button>
-              <span className="flex size-12 items-center justify-center text-number font-extrabold">
+              <span className="flex size-12 items-center justify-center text-number font-semibold">
                 {packs}
               </span>
               <button
@@ -332,7 +341,7 @@ export function StorePractice({
           {packs > 0 && (
             <p className="mt-1 flex items-baseline justify-between border-t border-line pt-3">
               <span className="text-small text-sub">합계 {delivery}kg</span>
-              <span className="text-strong font-bold">
+              <span className="font-semibold">
                 {(packs * PRICE).toLocaleString("ko-KR")}원
               </span>
             </p>

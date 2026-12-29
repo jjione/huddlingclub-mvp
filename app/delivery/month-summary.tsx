@@ -141,25 +141,24 @@ export async function MonthSummary({ day }: { day: string }) {
       className="group rounded-xl border border-line bg-background px-4 py-3"
     >
       <summary
-        className={`flex list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden ${
+        className={`flex list-none flex-col gap-1 [&::-webkit-details-marker]:hidden ${
           hasDetails ? "cursor-pointer" : ""
         }`}
       >
-        <span className="flex flex-col gap-1">
-          <span className="text-small text-sub">{label} 합계</span>
-          <span className="flex flex-wrap gap-x-4">
-            <Figure name="수확" text={kgLabel(harvestGrams)} />
-            <Figure name="로컬 매장" text={kgLabel(deliveryGrams)} />
-          </span>
+        {/* 통계 카드처럼 제목 아래에 이름은 왼쪽, 숫자는 오른쪽 */}
+        <span className="flex items-center justify-between gap-2">
+          <span className="text-strong font-bold">{label} 합계</span>
+          {hasDetails && (
+            <span
+              aria-hidden="true"
+              className="text-sub transition-transform group-open:rotate-180"
+            >
+              <Icon name="down" />
+            </span>
+          )}
         </span>
-        {hasDetails && (
-          <span
-            aria-hidden="true"
-            className="text-sub transition-transform group-open:rotate-180"
-          >
-            <Icon name="down" />
-          </span>
-        )}
+        <Figure name="수확" text={kgLabel(harvestGrams)} />
+        <Figure name="로컬 매장" text={kgLabel(deliveryGrams)} />
       </summary>
       {byKind.length > 0 && (
         <ul
@@ -201,13 +200,10 @@ export async function MonthSummary({ day }: { day: string }) {
 }
 
 function Figure({ name, text }: { name: string; text: string }) {
-  // kg 글자는 작게, 숫자만 크게
-  const [, value, unit] = text.match(/^(-?[\d.,]+)(.*)$/) ?? ["", text, ""];
   return (
-    <span>
-      <span className="text-small text-sub">{name} </span>
-      <strong className="text-number font-extrabold">{value}</strong>
-      {unit}
+    <span className="flex items-center justify-between gap-2">
+      <span className="text-sub">{name}</span>
+      <span>{text}</span>
     </span>
   );
 }

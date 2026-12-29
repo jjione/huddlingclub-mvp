@@ -24,3 +24,7 @@ export const ERROR_BOX =
 // 제목 줄 오른쪽 끝의 "?" (사용법). 그림은 작게, 누르는 칸은 44px
 export const HELP_BUTTON =
   "flex size-11 shrink-0 cursor-pointer items-center justify-center";
+
+// 나란한 칸 사이 가운데에 긋는 짧은 세로선 (로컬 매장의 택배·로컬·기타)
+export const SHORT_DIVIDER =
+  "relative before:absolute before:left-0 before:top-1/2 before:h-8 before:w-px before:-translate-y-1/2 before:bg-line";
