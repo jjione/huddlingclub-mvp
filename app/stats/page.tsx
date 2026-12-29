@@ -7,6 +7,7 @@ import { LoadFailed } from "@/app/history/states";
 import { Icon } from "@/app/icons";
 import { KeepPlace } from "@/app/stats/keep-place";
 import { PeriodPicker } from "@/app/stats/period-picker";
+import { ShipmentBars } from "@/app/stats/shipment-bars";
 import { TabBar } from "@/app/tab-bar";
 import { cutOf, type Adjustment } from "@/lib/adjustments";
 import { dayInKorea, shiftDay, todayInKorea } from "@/lib/days";
@@ -272,6 +273,22 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
   const directGrams = direct.reduce((sum, row) => sum + row.grams, 0);
   const otherGrams = rest.reduce((sum, row) => sum + row.grams, 0);
   const total = parcel.grams + deliveryGrams + directGrams;
+  // 막대그래프: 날짜별 출고량. 회수한 만큼은 가져다 놓았던 날에서 빼요.
+  const dayGrams: Record<string, number> = {};
+  const addGrams = (day: string, grams: number) => {
+    dayGrams[day] = (dayGrams[day] ?? 0) + grams;
+  };
+  for (const row of orders) {
+    addGrams(dayInKorea(row.sent_at), sumWeights([row.weight]).grams);
+  }
+  for (const row of deliveries) {
+    addGrams(row.delivery_date, row.pack_grams * row.pack_count);
+  }
+  for (const row of direct) addGrams(row.amount_date, row.grams);
+  for (const row of leftovers) {
+    addGrams(row.soldDate, -row.pack_grams * row.discard_count);
+  }
+  for (const day in dayGrams) dayGrams[day] = Math.max(0, dayGrams[day]);
   const directSales = direct.reduce((sum, row) => sum + (row.amount ?? 0), 0);
   const noAmountDirect = direct.filter((row) => row.amount == null);
 
@@ -611,6 +628,12 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
       {/* 기간은 맨 위에 한 번만 보여 줘요. */}
       <section className={GROUP}>
         <GroupTitle name="출고량" value={kgLabel(total)} />
+        <ShipmentBars
+          key={`${first}.${last}`}
+          first={first}
+          last={last}
+          days={dayGrams}
+        />
         <ul aria-label="출고량" className="flex flex-col pl-3">
           {/* 그 기간에 없는 항목은 0으로 보여 주지 않고 줄을 빼요. */}
           {orders.length > 0 && (

@@ -61,6 +61,25 @@ export function DaySummary({
           </strong>
         )}
       </div>
+      {/* 수확한 것 중 남은 만큼만 색칠해요. 더 보낸 날은 전부 빨간색이에요. */}
+      {left !== null && harvestGrams !== null && harvestGrams > 0 && (
+        <div
+          role="img"
+          aria-label={
+            short
+              ? `수확보다 ${kgLabel(-left)} 더 보냈어요`
+              : `수확 ${kgLabel(harvestGrams)} 중 ${kgLabel(left)} 남았어요`
+          }
+          className="mb-2 h-3 overflow-hidden rounded bg-line-strong"
+        >
+          <div
+            className={`h-full rounded transition-[width] duration-200 motion-reduce:transition-none ${short ? "bg-error" : "bg-primary"}`}
+            style={{
+              width: `${short ? 100 : (left / harvestGrams) * 100}%`,
+            }}
+          />
+        </div>
+      )}
       {parcelUnknown > 0 && (
         <p className="pb-1 text-small text-sub">택배 무게 일부는 빠져 있어요</p>
       )}
