@@ -84,7 +84,7 @@ export function OtherAmounts({
             <button
               type="button"
               aria-label="기타 추가"
-              className="flex size-9 cursor-pointer items-center justify-center rounded-full border border-line-strong bg-background text-xl"
+              className="relative flex size-9 cursor-pointer after:absolute after:-inset-1 items-center justify-center rounded-full border border-line-strong bg-background text-xl"
               onClick={() => {
                 setMessage("");
                 setText("");
@@ -108,7 +108,7 @@ export function OtherAmounts({
                 type="button"
                 aria-label={`${item.kind} ${kgLabel(item.grams)} 수정`}
                 aria-pressed={picked?.kind === item.kind}
-                className={`cursor-pointer rounded-full border bg-background px-3 py-1 text-small ${
+                className={`relative cursor-pointer rounded-full border bg-background px-3 py-1 text-small after:absolute after:inset-x-0 after:-inset-y-2 ${
                   needsAmount &&
                   item.kind === "직접 배송" &&
                   item.amount == null
@@ -165,7 +165,7 @@ export function OtherAmounts({
                   key={kind}
                   type="button"
                   aria-pressed={picked.kind === kind}
-                  className={`cursor-pointer rounded-full border bg-background px-3 py-1 ${
+                  className={`relative cursor-pointer rounded-full border bg-background px-3 py-1 after:absolute after:inset-x-0 after:-inset-y-1.5 ${
                     picked.kind === kind
                       ? "border-foreground"
                       : "border-line-strong"
