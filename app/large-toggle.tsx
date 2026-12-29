@@ -61,14 +61,17 @@ export function LargeToggle() {
       type="button"
       role="switch"
       aria-checked={large}
+      aria-label="큰글 사용"
       onClick={() => write(!large)}
       className="flex min-h-11 shrink-0 cursor-pointer items-center"
     >
-      {/* 글자만 있는 알약. 켜면 검정으로 채워져요. */}
+      {/* 글자 없는 스위치. 켜면 보라색이 되고 동그라미가 오른쪽으로 가요. */}
       <span
-        className={`flex h-8 w-14 items-center justify-center rounded-full border text-badge font-semibold transition-colors ${large ? "border-foreground bg-foreground text-background" : "border-line-strong"}`}
+        className={`flex h-8 w-14 items-center rounded-full p-1 transition-colors motion-reduce:transition-none ${large ? "bg-primary" : "bg-line-strong"}`}
       >
-        큰글
+        <span
+          className={`size-6 rounded-full bg-background transition-transform motion-reduce:transition-none ${large ? "translate-x-6" : ""}`}
+        />
       </span>
     </button>
   );

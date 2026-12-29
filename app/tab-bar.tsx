@@ -2,10 +2,28 @@ import Link from "next/link";
 import { Icon } from "@/app/icons";
 
 const TABS = [
-  { key: "parcel", href: "/", name: "택배", icon: "box" },
-  { key: "delivery", href: "/delivery", name: "로컬 매장", icon: "store" },
-  { key: "stats", href: "/stats", name: "통계", icon: "chart" },
-  { key: "settings", href: "/settings", name: "설정", icon: "gear" },
+  { key: "parcel", href: "/", name: "택배", icon: "box", on: "boxFill" },
+  {
+    key: "delivery",
+    href: "/delivery",
+    name: "로컬 매장",
+    icon: "store",
+    on: "storeFill",
+  },
+  {
+    key: "stats",
+    href: "/stats",
+    name: "통계",
+    icon: "chart",
+    on: "chartFill",
+  },
+  {
+    key: "settings",
+    href: "/settings",
+    name: "설정",
+    icon: "gear",
+    on: "gearFill",
+  },
 ] as const;
 
 // 화면 아래에 고정된 탭 바. "보낸 기록"은 택배 안의 화면이라 택배 탭이 선택돼요.
@@ -23,7 +41,7 @@ export function TabBar({
         className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-background"
       >
         <div className="mx-auto grid h-[52px] max-w-xl grid-cols-4">
-          {TABS.map(({ key, href, name, icon }) => {
+          {TABS.map(({ key, href, name, icon, on }) => {
             const active = key === current;
             return (
               <Link
@@ -38,7 +56,8 @@ export function TabBar({
                     className="absolute inset-x-6 top-0 h-0.5 rounded-b bg-primary"
                   />
                 )}
-                <Icon name={icon} />
+                {/* 고른 탭은 색을 채운 그림이라 색을 못 봐도 알 수 있어요. */}
+                <Icon name={active ? on : icon} />
                 {name}
               </Link>
             );
