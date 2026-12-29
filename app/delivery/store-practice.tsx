@@ -186,8 +186,10 @@ export function StorePractice({
                     </strong>{" "}
                     중
                   </span>
-                  <Shape className="flex min-h-11 min-w-11 items-center px-1.5 text-small text-sub underline underline-offset-4">
-                    수정
+                  <Shape className="flex min-h-11 min-w-11 items-center px-1.5 text-small text-sub">
+                    <span className="rounded-full border border-line-strong px-2.5 py-0.5">
+                      수정
+                    </span>
                   </Shape>
                 </>
               )}

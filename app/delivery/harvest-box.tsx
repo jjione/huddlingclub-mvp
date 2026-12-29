@@ -128,10 +128,12 @@ export function HarvestBox({
           <button
             type="button"
             aria-label="수확량 수정"
-            className={`${SMALL_BUTTON} min-w-11 text-sub underline underline-offset-4`}
+            className={`${SMALL_BUTTON} min-w-11 text-sub`}
             onClick={open}
           >
-            수정
+            <span className="rounded-full border border-line-strong px-2.5 py-0.5">
+              수정
+            </span>
           </button>
         </>
       )}
