@@ -1,4 +1,5 @@
 import { Berries, BerryArt } from "@/app/berry";
+import { Brand } from "@/app/brand";
 import { cutOf, type Adjustment } from "@/lib/adjustments";
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
@@ -45,6 +46,7 @@ export default function DeliveryPage({
 }) {
   return (
     <main className="mx-auto flex w-full max-w-xl flex-col gap-3 px-5 py-4">
+      <Brand className="-mb-0.5" />
       <Suspense>
         <BackToCalendar />
       </Suspense>

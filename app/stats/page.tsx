@@ -1,4 +1,5 @@
 import { Berries, BerryArt } from "@/app/berry";
+import { Brand } from "@/app/brand";
 import { io } from "next/cache";
 import Link from "next/link";
 import { cookies } from "next/headers";
@@ -95,6 +96,7 @@ export default function StatsPage({
 }) {
   return (
     <main className="mx-auto flex w-full max-w-xl flex-col gap-3 px-5 py-4">
+      <Brand className="-mb-0.5" />
       <header className="flex items-center justify-between gap-2">
         <h1 className="flex min-h-11 items-center text-title font-bold">
           통계

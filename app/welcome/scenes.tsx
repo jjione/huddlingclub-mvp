@@ -46,7 +46,7 @@ function Header({ history = false }: { history?: boolean }) {
   return (
     <div className="relative flex h-11 items-center justify-between">
       {/* 카메라 자리 아래에 올려서 다른 것의 위치는 그대로예요. */}
-      {!history && <Brand className="absolute -top-6 left-0 !text-[17px]" />}
+      {!history && <Brand className="absolute -top-6 left-0 !text-[16px]" />}
       <b className="text-[22px] font-bold">
         {history && (
           <span className="mr-1 inline-block w-8 text-[24px]">‹</span>

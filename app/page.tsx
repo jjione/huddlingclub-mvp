@@ -25,7 +25,7 @@ export default function Home() {
 function PasteLoading() {
   return (
     <>
-      <Brand className="-mb-2" />
+      <Brand className="-mb-0.5" />
       <header className="flex items-center justify-between gap-2">
         <h1 className="text-title font-bold">주문 붙여넣기</h1>
         <span className="flex items-center gap-3">
@@ -64,7 +64,7 @@ async function PasteScreen() {
 
   return (
     <>
-      <Brand className="-mb-2" />
+      <Brand className="-mb-0.5" />
       <header className="flex items-center justify-between gap-2">
         <h1 className="text-title font-bold">주문 붙여넣기</h1>
         <span className="flex items-center gap-3">
