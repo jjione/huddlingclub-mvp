@@ -79,3 +79,15 @@ export function MessageArt() {
     />
   );
 }
+
+// "기록이 없어요" 화면의 시무룩한 달력
+export function DiaryArt() {
+  return (
+    <Art
+      name="diary-empty"
+      width={96}
+      height={96}
+      className="mx-auto mb-2 block"
+    />
+  );
+}

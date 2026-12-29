@@ -65,7 +65,7 @@ export function PracticeBoard({
             <textarea readOnly value={SAMPLE_TEXT} rows={5} className={FIELD} />
           </label>
           <button type="button" onClick={onAdd} className={PRIMARY}>
-            주문 추가하기
+            주문 추가
           </button>
         </div>
       ) : (

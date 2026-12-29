@@ -162,7 +162,7 @@ function Textarea({
   );
 }
 
-/* ① 붙여넣기 → 추가하기 → 입력창이 접히고 주문 1건 */
+/* ① 붙여넣기 → 주문 추가 → 입력창이 접히고 주문 1건 */
 export function PasteScene() {
   return (
     <Canvas>
@@ -180,7 +180,7 @@ export function PasteScene() {
           <div
             className={`${A} ${s.aAdd} ${sendBase} bg-disabled text-disabled-text`}
           >
-            추가하기
+            주문 추가
           </div>
           {/* 추가하면 입력창 자리를 덮고 정리된 주문이 보여요. */}
           <div

@@ -122,23 +122,22 @@
 @media (prefers-reduced-motion: no-preference) {
   .layer { animation: fade 200ms ease-out; }
   .bubble, .done[open] { animation: rise 250ms ease-out; }
+  .pop { animation: pop 300ms ease-out; }
   .spot {
     transition: top 250ms ease-out, left 250ms ease-out, width 250ms ease-out,
       height 250ms ease-out;
   }
-  .pop { animation: pop 300ms ease-out; }
 }
 
 @keyframes fade {
   from { opacity: 0; }
 }
-@keyframes rise {
-  from { opacity: 0; transform: translateY(8px); }
-}
 @keyframes pop {
   from { opacity: 0; transform: scale(0.6); }
 }
-
+@keyframes rise {
+  from { opacity: 0; transform: translateY(8px); }
+}
 /* 연습 뒤 "여기에 넣으세요" 표시 */
 .invite {
   border-color: #b5a2ff;

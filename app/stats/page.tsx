@@ -1,4 +1,4 @@
-import { Art, Berries, BerryArt } from "@/app/berry";
+import { Art, Berries, DiaryArt } from "@/app/berry";
 import { Brand } from "@/app/brand";
 import { io } from "next/cache";
 import Link from "next/link";
@@ -364,7 +364,7 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
       <>
         {picker}
         <p className="rounded-xl border border-line bg-background px-4 py-6 text-center text-sub">
-          <BerryArt />이 기간에는 택배와 로컬 매장 기록이 없어요.
+          <DiaryArt />이 기간에는 택배와 로컬 매장 기록이 없어요.
         </p>
       </>
     );

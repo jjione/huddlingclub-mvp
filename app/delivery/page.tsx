@@ -1,5 +1,6 @@
-import { Berries, BerryArt } from "@/app/berry";
+import { Berries, DiaryArt } from "@/app/berry";
 import { Brand } from "@/app/brand";
+import { StoreGuide } from "@/app/delivery/store-guide";
 import { cutOf, type Adjustment } from "@/lib/adjustments";
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
@@ -50,10 +51,11 @@ export default function DeliveryPage({
       <Suspense>
         <BackToCalendar />
       </Suspense>
-      <header className="flex items-center justify-between gap-2">
+      <header className="flex items-center gap-2">
         <h1 className="flex min-h-11 items-center text-title font-bold">
           로컬 매장
         </h1>
+        <StoreGuide />
       </header>
       <Suspense
         fallback={
@@ -273,7 +275,7 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
           />
           {empty && day !== today && (
             <p className="py-6 text-center text-sub">
-              <BerryArt />이 날 적은 기록이 없어요.
+              <DiaryArt />이 날 적은 기록이 없어요.
             </p>
           )}
           {registryFailed ? (

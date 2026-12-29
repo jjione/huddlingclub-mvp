@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { todayInKorea } from "@/lib/days";
 import { readAll } from "@/lib/read-all";
 import type { SentOrder } from "@/lib/send";
 import type { PastOrder } from "@/lib/sent-history";
@@ -152,4 +153,14 @@ export async function getPastOrders(): Promise<PastOrder[] | null> {
     });
   }
   return [...latest.values()];
+}
+
+// 오늘 보낸 택배 건수. "오늘 주문을 모두 처리했어요"를 보여 줄 때만 읽어요.
+export async function getSentToday() {
+  const supabase = await createClient();
+  const { count, error } = await supabase
+    .from("sent_orders")
+    .select("*", { head: true, count: "exact" })
+    .gte("sent_at", `${todayInKorea()}T00:00:00+09:00`);
+  return error ? 0 : (count ?? 0);
 }

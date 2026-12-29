@@ -53,7 +53,7 @@ export function DaySummary({
       <div className="flex min-h-12 items-center justify-between gap-2">
         <span className="flex items-center gap-2 font-semibold">
           {short ? "수확보다 더 보냄" : "남은 양"}
-          <Art name="harvest" width={56} height={48} />
+          {left !== null && <Art name="harvest" width={56} height={48} />}
         </span>
         {left === null ? (
           <span className="text-sub">-</span>

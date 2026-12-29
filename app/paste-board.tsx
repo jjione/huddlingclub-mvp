@@ -9,7 +9,7 @@ import {
   useSyncExternalStore,
   type FocusEvent,
 } from "react";
-import { saveSentOrders } from "@/app/actions";
+import { saveSentOrders, getSentToday } from "@/app/actions";
 import { OrderCheckbox, useSelection } from "@/app/copy-bar";
 import { Icon } from "@/app/icons";
 import { PastOrders } from "@/app/past-orders";
@@ -140,6 +140,20 @@ export function PasteBoard() {
     getLookups,
     () => NO_LOOKUPS,
   );
+
+  // 오늘 보낸 건수. 작성 중인 주문이 없을 때만 다시 읽어요.
+  const [sentToday, setSentToday] = useState(0);
+  const idle = Boolean(draft) && !draft?.items.length && !draft?.text;
+  useEffect(() => {
+    if (!idle) return;
+    let stale = false;
+    getSentToday()
+      .then((count) => !stale && setSentToday(count))
+      .catch(() => {});
+    return () => {
+      stale = true;
+    };
+  }, [idle]);
 
   // 주문을 추가할 때마다 올라가요. 제목 옆 블루베리가 한 번 뛰어요.
   const [hop, setHop] = useState(0);
@@ -505,21 +519,21 @@ export function PasteBoard() {
                   className={`transition-transform duration-200 ease-out motion-reduce:transition-none ${text.trim() ? "translate-y-10" : "translate-y-1"}`}
                 />
               </span>
-            <textarea
-              ref={input}
-              onFocus={() => setOpenInput(true)}
-              value={text}
-              onChange={(event) => {
-                const value = event.target.value;
-                updateDraft((previous) => ({ ...previous, text: value }));
-              }}
-              aria-label="받은 주문 문자"
-              placeholder="주문 문자를 붙여넣어 주세요. 여러 건이면 한 줄씩 띄워주세요."
-              rows={5}
-              spellCheck={false}
-              autoComplete="off"
-              className="rounded-lg border-2 border-primary bg-background p-3 placeholder:text-sub"
-            />
+              <textarea
+                ref={input}
+                onFocus={() => setOpenInput(true)}
+                value={text}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  updateDraft((previous) => ({ ...previous, text: value }));
+                }}
+                aria-label="받은 주문 문자"
+                placeholder="주문 문자를 붙여넣어 주세요. 여러 건이면 한 줄씩 띄워주세요."
+                rows={5}
+                spellCheck={false}
+                autoComplete="off"
+                className="rounded-lg border-2 border-primary bg-background p-3 placeholder:text-sub"
+              />
             </div>
             <button
               type="button"
@@ -527,7 +541,7 @@ export function PasteBoard() {
               disabled={!text.trim()}
               className={PRIMARY}
             >
-              추가하기
+              주문 추가
             </button>
           </div>
         </div>
@@ -549,8 +563,25 @@ export function PasteBoard() {
       {/* 아직 아무것도 없을 때, 붙여넣으면 무엇이 되는지 알려 줘요. */}
       {items.length === 0 && !text && (
         <p className="py-6 text-center text-small text-sub">
-          <BerryArt />
-          붙여넣으면 여기에 주문이 정리돼요.
+          {sentToday > 0 ? (
+            <>
+              <Art
+                name="all-done"
+                width={96}
+                height={96}
+                className="berry-appear mx-auto mb-2 block"
+              />
+              <strong className="block text-body text-foreground">
+                오늘 주문을 모두 처리했어요
+              </strong>
+              보낸 주문 {sentToday}건 · 남은 주문 0건
+            </>
+          ) : (
+            <>
+              <BerryArt />
+              붙여넣으면 여기에 주문이 정리돼요.
+            </>
+          )}
         </p>
       )}
 
@@ -680,7 +711,7 @@ export function PasteBoard() {
               toCheck > 0 && !askingSkip ? setAskingSkip(true) : send()
             }
             disabled={editing || searching || sending || Boolean(pending)}
-            // 글상자에 글이 남아 있으면 "추가하기"가 핵심 버튼이라 연하게 둬요.
+            // 글상자에 글이 남아 있으면 "주문 추가"가 핵심 버튼이라 연하게 둬요.
             className={`${text.trim() ? SOFT : PRIMARY} mx-auto block w-full max-w-[536px]`}
           >
             {sending ? (

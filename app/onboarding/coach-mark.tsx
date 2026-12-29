@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Art } from "@/app/berry";
 import styles from "./onboarding.module.css";
-import { ParcelBox } from "./parcel-box";
 
 const PAD = 7; // 밝은 칸이 대상보다 넓은 만큼
 const GAP = 22; // 밝은 칸과 말풍선 사이
@@ -43,7 +43,7 @@ function Description({
     return (
       <>
         여러 건이면 주문 사이에 한 줄을 비워 주세요. {above ? "아래" : "위"}의{" "}
-        <Strong>‘주문 추가하기’</Strong>를 눌러 보세요.
+        <Strong>‘주문 추가’</Strong>를 눌러 보세요.
       </>
     );
   if (step === 2)
@@ -74,12 +74,23 @@ export function CoachMark({
   next,
   target,
   onSkip,
+  guide,
 }: {
-  step: 1 | 2 | 3;
+  step: number;
   next: boolean;
   target: HTMLElement | null;
   onSkip: () => void;
+  // 택배가 아닌 연습(로컬 매장)은 말풍선 내용을 직접 넘겨요.
+  guide?: {
+    name: string;
+    icon: React.ReactNode;
+    total: number;
+    title: string;
+    text: React.ReactNode;
+  };
 }) {
+  // 택배 3단계는 "보내기"를 가리지 않게 늘 말풍선을 위에 둬요.
+  const onTop = !guide && step === 3;
   const bubble = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<Place | null>(null);
 
@@ -109,7 +120,7 @@ export function CoachMark({
       const over = box.top - GAP - EDGE / 2;
       // 3단계는 버튼을 가리지 않게 늘 위에, 나머지는 아래가 모자랄 때만 위에
       const above =
-        (step === 3 && over >= Math.min(height, 160)) ||
+        (onTop && over >= Math.min(height, 160)) ||
         (below < height && over > below);
       const maxHeight = Math.max(150, above ? over : below);
       const shown = Math.min(height, maxHeight);
@@ -139,8 +150,8 @@ export function CoachMark({
       let want = rect.top; // 대상의 윗변이 있어야 할 곳
       if (both > screen) {
         // 다 들어가지 않으면 대상의 아래(누를 버튼)가 보이게
-        want = step === 3 ? screen - rect.height - EDGE : EDGE;
-      } else if (step === 3) {
+        want = onTop ? screen - rect.height - EDGE : EDGE;
+      } else if (onTop) {
         want = Math.max(rect.top, height + GAP + PAD + EDGE / 2);
         want = Math.min(want, screen - rect.height - PAD - EDGE);
       } else if (rect.top + rect.height + GAP + PAD + height + EDGE > screen) {
@@ -165,7 +176,7 @@ export function CoachMark({
       window.removeEventListener("scroll", measure, true);
       window.visualViewport?.removeEventListener("resize", fit);
     };
-  }, [step, next, target]);
+  }, [step, next, target, onTop]);
 
   // Escape는 건너뛰기, Tab은 밝은 칸과 말풍선 안에서만 돌아요.
   useEffect(() => {
@@ -175,7 +186,7 @@ export function CoachMark({
       const list = [target, bubble.current].flatMap((root) =>
         Array.from(
           root?.querySelectorAll<HTMLElement>(
-            "button:not(:disabled), textarea",
+            "button:not(:disabled), textarea, input",
           ) ?? [],
         ),
       );
@@ -248,27 +259,34 @@ export function CoachMark({
           key={step}
           ref={bubble}
           role="dialog"
-          aria-label={`첫 주문 연습 ${step}/3`}
+          aria-label={`${guide?.name ?? "첫 주문 연습"} ${step}/${guide?.total ?? 3}`}
           tabIndex={-1}
           className={styles.bubble}
           style={{ maxHeight: place?.maxHeight }}
         >
           <div className={styles.head}>
             <p className={styles.step}>
-              <ParcelBox className="size-7 shrink-0" />첫 주문 연습
-              <span className="whitespace-nowrap">{step} / 3</span>
+              {guide?.icon ?? <Art name="guide-box" width={30} height={30} />}
+              {guide?.name ?? "첫 주문 연습"}
+              <span className="whitespace-nowrap">
+                {step} / {guide?.total ?? 3}
+              </span>
             </p>
             <button type="button" onClick={onSkip} className={styles.skip}>
               건너뛰기
             </button>
           </div>
-          <h2 className={styles.title}>{titleOf(step, next)}</h2>
+          <h2 className={styles.title}>
+            {guide?.title ?? titleOf(step as 1 | 2 | 3, next)}
+          </h2>
           <p className={styles.text}>
-            <Description
-              step={step}
-              next={next}
-              above={place?.above ?? false}
-            />
+            {guide?.text ?? (
+              <Description
+                step={step as 1 | 2 | 3}
+                next={next}
+                above={place?.above ?? false}
+              />
+            )}
           </p>
         </div>
       </div>

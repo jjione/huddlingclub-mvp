@@ -69,7 +69,7 @@
   .cArea { animation-name: cArea; }
 }
 
-/* ① 붙여넣기 → 추가하기 → 주문 1건 */
+/* ① 붙여넣기 → 주문 추가 → 주문 1건 */
 @keyframes aPlaceholder {
   0%, 17% { opacity: 1; }
   18%, 43% { opacity: 0; }

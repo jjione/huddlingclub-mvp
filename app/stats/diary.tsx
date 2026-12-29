@@ -1,4 +1,4 @@
-import { BerryArt } from "@/app/berry";
+import { DiaryArt } from "@/app/berry";
 import Link from "next/link";
 import { Icon } from "@/app/icons";
 import { dayInKorea, dayLabel, monthOf } from "@/lib/days";
@@ -223,7 +223,7 @@ export function Diary({
             </>
           ) : (
             <p className="border-t border-line py-3 text-small text-sub">
-              <BerryArt />
+              <DiaryArt />
               이날은 택배와 로컬 매장 기록이 없어요.
             </p>
           )}

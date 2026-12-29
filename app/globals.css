@@ -110,6 +110,9 @@ input[type="checkbox"] {
   .berry-hop {
     animation: berry-hop 420ms;
   }
+  .berry-bounce {
+    animation: berry-hop 700ms 3 200ms;
+  }
   .berry-tilt {
     animation: berry-tilt 460ms 400ms;
   }
@@ -200,6 +203,11 @@ input[type="checkbox"] {
   97% {
     opacity: 0;
   }
+}
+
+/* 연습 중에는 진짜 화면을 숨기기만 해요. 아래 탭은 그대로 둬요. */
+main[data-practice] > :not([data-practice-board], nav[aria-label="화면 이동"]) {
+  display: none;
 }
 
 /* 고칠 곳 표시: 도착했을 때 두 번만 부드럽게 깜빡여요. 움직임 줄이기를 켜면 깜빡이지 않아요. */
