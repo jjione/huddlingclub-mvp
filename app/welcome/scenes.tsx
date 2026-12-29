@@ -61,7 +61,10 @@ function Header({ history = false }: { history?: boolean }) {
               <Icon name="download" className="size-4" />
             </span>
           ) : (
-            "주문 기록 ›"
+            <span className="flex items-center gap-1">
+              주문 기록
+              <Icon name="record" className="size-4" />
+            </span>
           )}
         </span>
       </span>

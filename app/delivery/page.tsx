@@ -46,7 +46,11 @@ export default function DeliveryPage({
 }) {
   return (
     <main className="mx-auto flex w-full max-w-xl flex-col gap-3 px-5 py-4">
-      <Brand className="-mb-0.5" />
+      {/* 맨 윗줄: 서비스 이름과 오른쪽 위의 "?"(사용법) */}
+      <div className="-mb-0.5 flex items-center justify-between">
+        <Brand />
+        <StoreGuide />
+      </div>
       <Suspense>
         <BackToCalendar />
       </Suspense>
@@ -54,7 +58,6 @@ export default function DeliveryPage({
         <h1 className="flex min-h-11 items-center text-title font-bold">
           로컬 매장
         </h1>
-        <StoreGuide />
       </header>
       <Suspense
         fallback={

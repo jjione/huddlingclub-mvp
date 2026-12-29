@@ -22,23 +22,32 @@ export default function Home() {
   );
 }
 
-// 제목 옆에 "주문 기록", 오른쪽 끝에 "?"(첫 주문 연습). 로컬 매장의 "?"와 같은 자리예요.
-function ParcelHeader() {
+// 맨 윗줄: 서비스 이름과 오른쪽 위의 "?"(첫 주문 연습). 로컬 매장의 "?"와 같은 자리예요.
+function TopRow() {
   return (
-    <header className="flex items-center gap-2">
-      <h1 className="text-title font-bold">주문 붙여넣기</h1>
-      <Link href="/history" className="flex min-h-11 items-center">
-        <span className="flex items-center whitespace-nowrap rounded-lg border border-line-strong bg-background py-1 pl-2.5 pr-1 text-small text-sub">
-          주문 기록
-          <Icon name="right" className="size-5" />
-        </span>
-      </Link>
+    <div className="-mb-0.5 flex items-center justify-between">
+      <Brand />
       <Link
         href="/?guide=1"
         aria-label="사용법"
-        className={`${HELP_BUTTON} -mr-2.5 ml-auto`}
+        className={`${HELP_BUTTON} -my-2 -mr-2.5`}
       >
         <Icon name="help" className="size-6 text-sub" />
+      </Link>
+    </div>
+  );
+}
+
+// 제목 줄의 오른쪽 끝에 "주문 기록"
+function ParcelHeader() {
+  return (
+    <header className="flex items-center justify-between gap-2">
+      <h1 className="text-title font-bold">주문 붙여넣기</h1>
+      <Link href="/history" className="flex min-h-11 items-center">
+        <span className="flex items-center gap-1 whitespace-nowrap rounded-lg border border-line-strong bg-background py-1 pl-2.5 pr-2 text-small text-sub">
+          주문 기록
+          <Icon name="record" className="size-5 text-[#716F80]" />
+        </span>
       </Link>
     </header>
   );
@@ -48,7 +57,7 @@ function ParcelHeader() {
 function PasteLoading() {
   return (
     <>
-      <Brand className="-mb-0.5" />
+      <TopRow />
       <ParcelHeader />
       <p className="text-center text-small text-sub">
         확인 중 <Berries />
@@ -76,7 +85,7 @@ async function PasteScreen() {
 
   return (
     <>
-      <Brand className="-mb-0.5" />
+      <TopRow />
       <ParcelHeader />
       <Onboarding userId={data.claims.sub} newUser={newUser}>
         <PasteBoard />
