@@ -1,4 +1,5 @@
 import { Berries } from "@/app/berry";
+import { Brand } from "@/app/brand";
 import { io } from "next/cache";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -24,6 +25,7 @@ export default function Home() {
 function PasteLoading() {
   return (
     <>
+      <Brand className="-mb-2" />
       <header className="flex items-center justify-between gap-2">
         <h1 className="text-title font-bold">주문 붙여넣기</h1>
         <span className="flex items-center gap-3">
@@ -62,6 +64,7 @@ async function PasteScreen() {
 
   return (
     <>
+      <Brand className="-mb-2" />
       <header className="flex items-center justify-between gap-2">
         <h1 className="text-title font-bold">주문 붙여넣기</h1>
         <span className="flex items-center gap-3">

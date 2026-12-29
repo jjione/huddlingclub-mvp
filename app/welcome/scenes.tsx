@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import s from "./mockup.module.css";
+import { Brand } from "@/app/brand";
 import { Icon } from "@/app/icons";
 import { CheckIcon } from "@/app/toast";
 import { CARD, CARD_CHECK, PRIMARY, SOFT } from "@/app/ui";
@@ -43,7 +44,9 @@ function Screen({
 // 화면 제목 줄: 제목 + 오른쪽에 글자 버튼
 function Header({ history = false }: { history?: boolean }) {
   return (
-    <div className="flex h-11 items-center justify-between">
+    <div className="relative flex h-11 items-center justify-between">
+      {/* 카메라 자리 아래에 올려서 다른 것의 위치는 그대로예요. */}
+      {!history && <Brand className="absolute -top-6 left-0 !text-[17px]" />}
       <b className="text-[22px] font-bold">
         {history && (
           <span className="mr-1 inline-block w-8 text-[24px]">‹</span>

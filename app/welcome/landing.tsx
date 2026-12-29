@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Brand } from "@/app/brand";
 import { PRIMARY } from "@/app/ui";
 import { HeroArt } from "./hero-art";
 import { Phone } from "./phone";
@@ -38,32 +39,12 @@ const FEATURES = [
 
 const START = `${PRIMARY} flex w-full items-center justify-center md:w-64`;
 
-// 서비스 심볼: 문자 말풍선 안의 택배 상자
-function Symbol() {
-  return (
-    <svg viewBox="0 0 32 32" aria-hidden="true" className="size-8">
-      <path
-        d="M9 3h14a7 7 0 0 1 7 7v10a7 7 0 0 1-7 7H12l-8 4 2-7a7 7 0 0 1-4-6V10a7 7 0 0 1 7-7Z"
-        fill="#6554C0"
-      />
-      <path
-        d="M10 11h12v9H10zM10 14h12M16 11v3"
-        fill="none"
-        stroke="#fff"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
 export function Landing() {
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-col px-5">
       <header className="flex items-center justify-between gap-2 py-3">
-        <h1 className="flex items-center gap-2 text-strong font-extrabold">
-          <Symbol />
-          택배 주문 전달
+        <h1>
+          <Brand />
         </h1>
         <Link href="/login" className="flex min-h-11 items-center text-small">
           로그인
