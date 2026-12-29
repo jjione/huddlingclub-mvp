@@ -58,6 +58,16 @@ export function Art({
   );
 }
 
+// 남은 양에 따라 블루베리가 늘어나는 바구니. 조금이라도 남으면 1알,
+// 6kg부터는 3kg마다 한 알씩 늘어 15kg 이상은 5알이에요.
+// 0kg·더 보낸 날·수확량을 안 적은 날은 빈 바구니예요.
+export function Basket({ grams }: { grams: number | null }) {
+  const left = grams ?? 0;
+  const berries =
+    left > 0 ? Math.max(1, Math.min(5, Math.floor(left / 3000))) : 0;
+  return <Art name={`harvest-${berries}`} width={104} height={72} />;
+}
+
 // "보내셨나요?" 위의 편지. 블루베리가 빼꼼 올라와요.
 export function MessageArt() {
   return (

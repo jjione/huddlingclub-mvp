@@ -54,11 +54,12 @@ export function dayInKorea(iso: string) {
   return koreanDay.format(new Date(iso));
 }
 
-// 기간 버튼(1주·1개월·6개월)이 가리키는 첫날. 끝은 오늘이에요.
-export function presetFirst(kind: "week" | "month" | "half", today: string) {
-  if (kind === "week") return shiftDay(today, -6);
-  if (kind === "month") return shiftDay(today, -29);
-  const date = new Date(`${today}T00:00:00Z`);
-  date.setUTCMonth(date.getUTCMonth() - 6);
-  return shiftDay(date.toISOString().slice(0, 10), 1);
+// 기간 버튼(이번 달·지난달·올해)이 가리키는 첫날과 끝날.
+export function presetPeriod(kind: "month" | "last" | "year", today: string) {
+  const monthStart = `${today.slice(0, 7)}-01`;
+  if (kind === "month") return { first: monthStart, last: today };
+  if (kind === "year")
+    return { first: `${today.slice(0, 4)}-01-01`, last: today };
+  const last = shiftDay(monthStart, -1);
+  return { first: `${last.slice(0, 7)}-01`, last };
 }

@@ -130,21 +130,17 @@ export function Diary({
               <span className="text-small">{number}</span>
               <span className="flex h-2 items-center gap-1" aria-hidden="true">
                 {parcel > 0 && (
-                  <span
-                    className={`size-2 rounded-full ${selected ? "bg-background" : "bg-foreground"}`}
-                  />
+                  <span className="size-2 rounded-full bg-foreground" />
                 )}
                 {delivery > 0 && (
-                  <span
-                    className={`size-2 rounded-full border ${selected ? "border-background" : "border-foreground"}`}
-                  />
+                  <span className="size-2 rounded-full border border-foreground" />
                 )}
               </span>
             </>
           );
           const cell = `flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-lg ${
             selected
-              ? "bg-foreground text-background"
+              ? "border border-primary bg-primary-soft text-on-primary-soft"
               : date === today
                 ? "border border-foreground"
                 : ""

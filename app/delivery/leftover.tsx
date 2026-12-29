@@ -23,9 +23,9 @@ export type LeftoverValue = {
 
 type Kind = "회수" | "할인";
 
-const CHIP = "min-h-11 cursor-pointer rounded-lg border bg-background px-4";
+const CHIP = "min-h-11 cursor-pointer rounded-lg border px-4";
 const chip = (on: boolean) =>
-  `${CHIP} ${on ? "border-foreground font-semibold" : "border-line-strong"}`;
+  `${CHIP} ${on ? "border-primary bg-primary-soft text-on-primary-soft font-semibold" : "border-line-strong bg-background"}`;
 const STEP =
   "flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-line-strong text-xl disabled:opacity-40";
 
@@ -118,16 +118,24 @@ export function Leftover({
           event.preventDefault();
           close();
         }}
-        className="mx-auto mb-6 mt-auto max-h-[85dvh] w-[calc(100%-40px)] max-w-xl flex-col gap-3 overflow-y-auto rounded-xl bg-background p-4 text-foreground outline-none backdrop:bg-[rgb(0_17_20/0.4)] open:flex"
+        // 바깥(어두운 곳)을 눌러도 닫아요. 창 안의 빈 곳을 누른 것은 그대로 둬요.
+        onClick={(event) => {
+          const top = event.currentTarget.getBoundingClientRect().top;
+          if (event.target === event.currentTarget && event.clientY < top) {
+            close();
+          }
+        }}
+        // "매장 수정"과 같은, 아래에 붙어 올라오는 창이에요.
+        className="mx-auto mb-0 mt-auto max-h-[90dvh] w-full max-w-xl flex-col gap-4 overflow-y-auto rounded-t-2xl bg-background p-5 pb-8 text-foreground outline-none backdrop:bg-foreground/40 open:flex"
       >
         <div className="flex items-center justify-between gap-2">
-          <h2 className="font-bold">
+          <h2 className="text-strong">
             {store.endsWith("매장") ? store : `${store} 매장`}
           </h2>
           <button
             type="button"
             aria-label="닫기"
-            className="-mr-2 -mt-2 flex size-11 shrink-0 cursor-pointer items-center justify-center"
+            className="-mr-2 flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-lg"
             onClick={close}
           >
             <Icon name="close" className="size-6" />

@@ -1,5 +1,6 @@
-import { Art } from "@/app/berry";
+import { Basket } from "@/app/berry";
 import { HarvestBox } from "@/app/delivery/harvest-box";
+import { StickyLeft } from "@/app/delivery/sticky-left";
 import { OtherAmounts, type OtherItem } from "@/app/delivery/other-amounts";
 import { kgLabel } from "@/lib/totals";
 
@@ -37,10 +38,13 @@ export function DaySummary({
       aria-label="그날 합계"
       className="flex flex-col rounded-xl border border-line bg-background px-4 py-2"
     >
+      {left !== null && (
+        <StickyLeft text={kgLabel(Math.abs(left))} short={short} />
+      )}
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 flex-col">
           <HarvestBox key={day} day={day} grams={harvestGrams} short={short} />
-          {/* 전날 딴 것을 보낸 날은 마이너스 대신 "더 보냄"으로 보여 줘요. */}
+          {/* 전날 딴 것을 보낸 날은 마이너스 대신 "초과"로 보여 줘요. */}
           {left !== null && (
             <p className={short ? "text-error" : "text-primary"}>
               <strong className="text-[length:calc(var(--number)*1.25)] leading-tight font-extrabold">
@@ -49,13 +53,13 @@ export function DaySummary({
               <span
                 className={`text-strong font-bold ${short ? "" : "text-foreground"}`}
               >
-                {short ? "더 보냄" : "남음"}
+                {short ? "초과" : "남음"}
               </span>
             </p>
           )}
         </div>
-        <span className="flex h-[4.5rem] w-20 shrink-0 items-center justify-center">
-          <Art name="harvest" width={80} height={69} />
+        <span className="flex h-[4.5rem] w-[6.5rem] shrink-0 items-center justify-center">
+          <Basket grams={left} />
         </span>
       </div>
       {/* 수확한 것 중 남은 만큼만 색칠해요. 더 보낸 날은 전부 빨간색이에요. */}
@@ -65,7 +69,7 @@ export function DaySummary({
           left === null || harvestGrams === null
             ? "수확량을 아직 안 적었어요"
             : short
-              ? `수확보다 ${kgLabel(-left)} 더 보냈어요`
+              ? `수확량을 ${kgLabel(-left)} 초과했어요`
               : `수확 ${kgLabel(harvestGrams)} 중 ${kgLabel(left)} 남았어요`
         }
         className="my-1.5 h-2 overflow-hidden rounded-full bg-line-strong"

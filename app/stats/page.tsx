@@ -12,7 +12,7 @@ import { PeriodPicker } from "@/app/stats/period-picker";
 import { ShipmentBars } from "@/app/stats/shipment-bars";
 import { TabBar } from "@/app/tab-bar";
 import { cutOf, type Adjustment } from "@/lib/adjustments";
-import { dayInKorea, shiftDay, todayInKorea } from "@/lib/days";
+import { dayInKorea, presetPeriod, shiftDay, todayInKorea } from "@/lib/days";
 import { wonLabel } from "@/lib/delivery-setup";
 import { readAll } from "@/lib/read-all";
 import { BASE_FEE_PERCENT, rateOn, type Rate } from "@/lib/rates";
@@ -43,7 +43,7 @@ type Line =
     }
   | { before: string; count: string; after: string; href: string; go: string };
 
-const RANGES = ["week", "month", "half", "custom"] as const;
+const RANGES = ["month", "last", "year", "custom"] as const;
 type Range = (typeof RANGES)[number];
 
 // 날짜 글자가 실제 날짜인지 ("2026-12-09")
@@ -62,13 +62,7 @@ function periodOf(
   fromText: unknown,
   toText: unknown,
 ) {
-  if (range === "week") return { first: shiftDay(today, -6), last: today };
-  if (range === "month") return { first: shiftDay(today, -29), last: today };
-  if (range === "half") {
-    const date = new Date(`${today}T00:00:00Z`);
-    date.setUTCMonth(date.getUTCMonth() - 6);
-    return { first: shiftDay(date.toISOString().slice(0, 10), 1), last: today };
-  }
+  if (range !== "custom") return presetPeriod(range, today);
   // 직접: 값이 이상하면 이번 달 1일부터 오늘까지로 보여 줘요. 너무 긴 기간은 1년으로 줄여요.
   const fallback = `${today.slice(0, 7)}-01`;
   let first = isDay(fromText) && fromText <= today ? fromText : fallback;
@@ -80,11 +74,13 @@ function periodOf(
 }
 
 // "2026년 12월 16일 ~ 12월 22일"
-function rangeText(first: string, last: string) {
+// 올해 안의 기간이면 연도를 빼요.
+function rangeText(first: string, last: string, today: string) {
   const part = (day: string, withYear: boolean) =>
     `${withYear ? `${day.slice(0, 4)}년 ` : ""}${Number(day.slice(5, 7))}월 ${Number(day.slice(8, 10))}일`;
   const sameYear = first.slice(0, 4) === last.slice(0, 4);
-  return `${part(first, true)} ~ ${part(last, !sameYear)}`;
+  const thisYear = sameYear && first.slice(0, 4) === today.slice(0, 4);
+  return `${part(first, !thisYear)} ~ ${part(last, !sameYear)}`;
 }
 
 // 통계 탭 (S19): 한 달 동안 택배와 납품이 몇 대 몇인지 무게(kg)로 보여 줘요.
@@ -221,10 +217,11 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
 
   const picker = (
     <PeriodPicker
+      range={range}
       first={first}
       last={last}
       today={today}
-      text={rangeText(first, last)}
+      text={rangeText(first, last, today)}
     />
   );
   if (!orders || !delivered || !others || !adjustments) {
@@ -611,7 +608,8 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
       {/* 두 알이 합계 카드 윗변 뒤에서 올라와요. */}
       <div
         aria-hidden="true"
-        className="-mb-3 flex h-[43px] justify-end overflow-hidden pr-4"
+        // 올해 기간은 글자가 짧아서 그림이 날짜 옆까지 올라와요. 연도가 붙으면 겹치지 않게 내려요.
+        className={`pointer-events-none -mb-3 flex h-[43px] justify-end overflow-hidden pr-4 ${first.slice(0, 4) === today.slice(0, 4) && last.slice(0, 4) === today.slice(0, 4) ? "-mt-11" : "-mt-6"}`}
       >
         <Art name="peek" width={68} height={43} className="berry-peek" />
       </div>

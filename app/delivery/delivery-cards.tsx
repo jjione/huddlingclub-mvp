@@ -207,20 +207,23 @@ function StorePill({
       type="button"
       aria-pressed={selected}
       aria-label={recorded ? `${children} (적음)` : undefined}
-      className={`flex min-h-11 min-w-0 cursor-pointer items-center gap-1.5 rounded-full border bg-background px-3.5 ${
+      className={`flex min-h-11 min-w-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 ${
         selected
-          ? "border-foreground font-semibold"
-          : "border-line-strong text-sub"
+          ? "border-primary bg-primary-soft text-on-primary-soft font-semibold"
+          : "border-line-strong bg-background text-sub"
       }`}
       onClick={onClick}
     >
-      <span className="min-w-0 break-words">{children}</span>
-      {recorded && (
-        <span
-          aria-hidden="true"
-          className="size-1.5 shrink-0 rounded-full bg-primary"
-        />
-      )}
+      {/* 점은 글자 윗선에 맞춰요. */}
+      <span className="flex min-w-0 items-start gap-1">
+        <span className="min-w-0 break-words">{children}</span>
+        {recorded && (
+          <span
+            aria-hidden="true"
+            className="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary"
+          />
+        )}
+      </span>
     </button>
   );
 }
@@ -475,23 +478,6 @@ function StoreCard({
     );
   }
 
-  if (editing) {
-    return (
-      <CardEditor
-        key={name}
-        day={day}
-        store={store}
-        countOf={countOf}
-        cleared={cleared}
-        priceGrams={priceGrams}
-        onDone={() => {
-          setEditing(false);
-          setPriceGrams(null);
-        }}
-      />
-    );
-  }
-
   const total = storeTotal(
     store.sizes.map(({ grams }) => ({ grams, count: countOf(name, grams) })),
   );
@@ -510,85 +496,101 @@ function StoreCard({
   // 회수·할인한 만큼은 빼서 통계의 매출과 같은 숫자를 보여요.
   const cut = leftovers?.reduce((sum, item) => sum + item.cut, 0) ?? 0;
   return (
-    <div
-      ref={card}
-      className={`${CARD} flex flex-col gap-2 ${needsPrice ? "fix-blink !border-error" : ""}`}
-    >
-      <div className="-mb-1 -mt-2 flex items-center justify-between gap-2">
-        <h2 className="flex min-w-0 items-center gap-2 text-strong">
-          <Icon name="store" className="size-5 text-sub" />
-          <span className="min-w-0 break-words">{name}</span>
-        </h2>
-        {store.registered && (
-          <button
-            type="button"
-            aria-label={`${name} 수정`}
-            className={CARD_BUTTON}
-            onClick={() => setEditing(true)}
-          >
-            수정
-          </button>
-        )}
-        {!store.registered && (
-          <button
-            type="button"
-            aria-label={`${name} 이 날 기록 삭제`}
-            className={`${CARD_BUTTON} text-error`}
-            onClick={() => setRemoving(true)}
-          >
-            삭제
-          </button>
-        )}
-      </div>
-      {store.sizes.length === 0 && (
-        <p className="text-small text-sub">
-          수정을 눌러 이 매장의 팩 종류를 추가해 주세요.
-        </p>
-      )}
-      {store.sizes.map(({ grams, price }) => {
-        const count = countOf(name, grams);
-        const shown = count > 0 ? priceFor(grams, price) : price || null;
-        return (
-          <SizeRow
-            key={grams}
-            store={name}
-            grams={grams}
-            count={count}
-            // 팩을 적은 날은 그날 기록의 가격, 아니면 규격의 기본 가격
-            price={shown}
-            onEdit={
-              store.registered
-                ? () => {
-                    setPriceGrams(grams);
-                    setEditing(true);
-                  }
-                : undefined
-            }
-            change={(next) => change(name, grams, next)}
-          />
-        );
-      })}
-      {total > 0 && (
-        <div className="mt-1 flex flex-col gap-1 border-t border-line pt-3">
-          <p className="flex items-baseline justify-between">
-            <span className="text-small text-sub">합계 {kgLabel(total)}</span>
-            {money > 0 && (
-              <span className="text-strong font-bold">
-                {wonLabel(Math.max(0, money - cut))}
-              </span>
-            )}
-          </p>
-        </div>
-      )}
-      {leftovers !== null && store.sizes.length > 0 && (
-        <Leftover
+    <>
+      {editing && (
+        <CardEditor
+          key={name}
           day={day}
-          store={name}
-          sizes={store.sizes.map(({ grams }) => grams)}
-          saved={leftovers}
+          store={store}
+          countOf={countOf}
+          cleared={cleared}
+          priceGrams={priceGrams}
+          onDone={() => {
+            setEditing(false);
+            setPriceGrams(null);
+          }}
         />
       )}
-    </div>
+      <div
+        ref={card}
+        className={`${CARD} flex flex-col gap-2 ${needsPrice ? "fix-blink !border-error" : ""}`}
+      >
+        <div className="-mb-1 -mt-2 flex items-center justify-between gap-2">
+          <h2 className="flex min-w-0 items-center gap-2 text-strong">
+            <Icon name="store" className="size-5 text-sub" />
+            <span className="min-w-0 break-words">{name}</span>
+          </h2>
+          {store.registered && (
+            <button
+              type="button"
+              aria-label={`${name} 수정`}
+              className={CARD_BUTTON}
+              onClick={() => setEditing(true)}
+            >
+              수정
+            </button>
+          )}
+          {!store.registered && (
+            <button
+              type="button"
+              aria-label={`${name} 이 날 기록 삭제`}
+              className={`${CARD_BUTTON} text-error`}
+              onClick={() => setRemoving(true)}
+            >
+              삭제
+            </button>
+          )}
+        </div>
+        {store.sizes.length === 0 && (
+          <p className="text-small text-sub">
+            수정을 눌러 이 매장의 팩 종류를 추가해 주세요.
+          </p>
+        )}
+        {store.sizes.map(({ grams, price }) => {
+          const count = countOf(name, grams);
+          const shown = count > 0 ? priceFor(grams, price) : price || null;
+          return (
+            <SizeRow
+              key={grams}
+              store={name}
+              grams={grams}
+              count={count}
+              // 팩을 적은 날은 그날 기록의 가격, 아니면 규격의 기본 가격
+              price={shown}
+              onEdit={
+                store.registered
+                  ? () => {
+                      setPriceGrams(grams);
+                      setEditing(true);
+                    }
+                  : undefined
+              }
+              change={(next) => change(name, grams, next)}
+            />
+          );
+        })}
+        {total > 0 && (
+          <div className="mt-1 flex flex-col gap-1 border-t border-line pt-3">
+            <p className="flex items-baseline justify-between">
+              <span className="text-small text-sub">합계 {kgLabel(total)}</span>
+              {money > 0 && (
+                <span className="text-strong font-bold">
+                  {wonLabel(Math.max(0, money - cut))}
+                </span>
+              )}
+            </p>
+          </div>
+        )}
+        {leftovers !== null && store.sizes.length > 0 && (
+          <Leftover
+            day={day}
+            store={name}
+            sizes={store.sizes.map(({ grams }) => grams)}
+            saved={leftovers}
+          />
+        )}
+      </div>
+    </>
   );
 }
 
@@ -828,10 +830,51 @@ function CardEditor({
     return { ok: true };
   }
 
-  if (confirming) {
-    return (
+  // Esc 키로 닫아요. (저장 중에는 닫지 않아요.)
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape" && !pending) onDone();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [pending, onDone]);
+
+  // "매장 추가"와 같은, 아래에서 올라오는 팝업이에요.
+  const sheet = (children: React.ReactNode) => (
+    <div
+      className="fixed inset-0 z-30 flex items-end justify-center bg-foreground/40"
+      onClick={() => {
+        if (!pending) onDone();
+      }}
+    >
       <div
-        className={`${CARD} flex flex-col gap-2`}
+        role="dialog"
+        aria-modal="true"
+        aria-label={`${store.name} 수정`}
+        className="flex max-h-[90dvh] w-full max-w-xl flex-col gap-4 overflow-y-auto rounded-t-2xl bg-background p-5 pb-8"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="flex items-center justify-between">
+          <h2 className="text-strong">매장 수정</h2>
+          <button
+            type="button"
+            aria-label="닫기"
+            className="-mr-2 flex size-12 cursor-pointer items-center justify-center rounded-lg disabled:text-disabled-text"
+            disabled={pending}
+            onClick={onDone}
+          >
+            <Icon name="close" />
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+
+  if (confirming) {
+    return sheet(
+      <div
+        className="flex flex-col gap-2"
         role="alertdialog"
         aria-label="지우기 확인"
       >
@@ -844,7 +887,7 @@ function CardEditor({
         <div className="flex justify-end gap-2">
           <button
             type="button"
-            className={CARD_BUTTON}
+            className={TEXT_BUTTON}
             disabled={pending}
             onClick={() => setConfirming(false)}
           >
@@ -852,21 +895,20 @@ function CardEditor({
           </button>
           <button
             type="button"
-            className={`${CARD_BUTTON} font-semibold text-error`}
+            className={`${TEXT_BUTTON} text-error`}
             disabled={pending}
             onClick={() => run(() => deleteStore(store.name, day), onDone)}
           >
             삭제
           </button>
         </div>
-      </div>
+      </div>,
     );
   }
 
-  return (
+  return sheet(
     <form
-      className={`${CARD} flex flex-col gap-3`}
-      aria-label={`${store.name} 수정`}
+      className="flex flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault();
         run(saveAll, onDone);
@@ -1013,7 +1055,7 @@ function CardEditor({
           </button>
         </div>
       </div>
-    </form>
+    </form>,
   );
 }
 

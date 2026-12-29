@@ -108,7 +108,6 @@ export function HarvestBox({
     <div className="flex flex-wrap items-center gap-x-1">
       {grams === null ? (
         <>
-          <span className="text-sub">수확량을 적어 주세요</span>
           <button
             type="button"
             className="my-0.5 min-h-11 cursor-pointer rounded-lg border border-line-strong bg-background px-3 text-small"

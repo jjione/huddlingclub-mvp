@@ -136,14 +136,14 @@ export function OtherAmounts({
                   type="button"
                   aria-label={`${item.kind} ${kgLabel(item.grams)} 수정`}
                   aria-pressed={picked?.kind === item.kind}
-                  className={`relative cursor-pointer rounded-full border bg-background px-3 py-1 text-small after:absolute after:inset-x-0 after:-inset-y-2 ${
+                  className={`relative cursor-pointer rounded-full border px-3 py-1 text-small after:absolute after:inset-x-0 after:-inset-y-2 ${
                     needsAmount &&
                     item.kind === "직접 배송" &&
                     item.amount == null
-                      ? "fix-blink border-error"
+                      ? "fix-blink border-error bg-background"
                       : picked?.kind === item.kind
-                        ? "border-foreground"
-                        : "border-line-strong"
+                        ? "border-primary bg-primary-soft text-on-primary-soft"
+                        : "border-line-strong bg-background"
                   }`}
                   onClick={() => {
                     setMessage("");
@@ -204,10 +204,10 @@ export function OtherAmounts({
                       key={kind}
                       type="button"
                       aria-pressed={picked.kind === kind}
-                      className={`relative cursor-pointer rounded-full border bg-background px-3 py-1 after:absolute after:inset-x-0 after:-inset-y-1.5 ${
+                      className={`relative cursor-pointer rounded-full border px-3 py-1 after:absolute after:inset-x-0 after:-inset-y-1.5 ${
                         picked.kind === kind
-                          ? "border-foreground"
-                          : "border-line-strong"
+                          ? "border-primary bg-primary-soft text-on-primary-soft"
+                          : "border-line-strong bg-background"
                       }`}
                       onClick={() => setPicked({ kind, existing: false })}
                     >

@@ -4,13 +4,14 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/app/icons";
 import { FIELD, PRIMARY } from "@/app/ui";
-import { presetFirst } from "@/lib/days";
+import { presetPeriod } from "@/lib/days";
 
 const CHIPS = [
-  { kind: "week", name: "1주" },
-  { kind: "month", name: "1개월" },
-  { kind: "half", name: "6개월" },
+  { kind: "year", name: "올해" },
+  { kind: "last", name: "지난달" },
+  { kind: "month", name: "이번 달" },
 ] as const;
+type Preset = (typeof CHIPS)[number]["kind"];
 
 // 고른 기간을 이 브라우저를 닫을 때까지 기억해서, 달력이나 다른 탭에 다녀와도
 // 그대로 보여 줘요. 날짜만 담아요.
@@ -22,11 +23,13 @@ function remember(period: string) {
 // 은행 앱의 조회 기간 창처럼 버튼과 시작일·끝일을 한곳에 모았어요.
 // 주소에는 기간만 담아요 (고객 정보는 넣지 않아요).
 export function PeriodPicker({
+  range,
   first,
   last,
   today,
   text,
 }: {
+  range: Preset | "custom";
   first: string;
   last: string;
   today: string;
@@ -37,10 +40,13 @@ export function PeriodPicker({
   const ref = useRef<HTMLDialogElement>(null);
   const [from, setFrom] = useState(first);
   const [to, setTo] = useState(last);
+  // 누른 버튼을 기억해요. 1월에는 "이번 달"과 "올해"의 날짜가 같아서요.
+  const [chosen, setChosen] = useState<Preset | null>(null);
 
   function open() {
     setFrom(first);
     setTo(last);
+    setChosen(range === "custom" ? null : range);
     ref.current?.showModal();
   }
 
@@ -49,14 +55,18 @@ export function PeriodPicker({
     if (from < "2000-01-01" || to < "2000-01-01") return;
     const [start, end] = from <= to ? [from, to] : [to, from];
     ref.current?.close();
-    // 1주·1개월·6개월을 골랐으면 날짜가 지나도 따라가게 이름으로 기억해요.
-    const preset = CHIPS.find(
-      (chip) => end === today && start === presetFirst(chip.kind, today),
-    );
-    remember(preset ? preset.kind : `${start}.${end}`);
+    // 이번 달·지난달·올해는 날짜가 지나도 따라가게 이름으로 기억해요.
+    const preset =
+      chosen ??
+      // 1월에는 "이번 달"과 "올해"의 날짜가 같아서 "이번 달"부터 맞춰 봐요.
+      [...CHIPS].reverse().find((chip) => {
+        const period = presetPeriod(chip.kind, today);
+        return start === period.first && end === period.last;
+      })?.kind;
+    remember(preset ?? `${start}.${end}`);
     router.push(
       preset
-        ? `/stats?range=${preset.kind}`
+        ? `/stats?range=${preset}`
         : `/stats?range=custom&from=${start}&to=${end}`,
     );
   }
@@ -67,13 +77,10 @@ export function PeriodPicker({
         type="button"
         onClick={open}
         aria-label={`기간 바꾸기, 지금 ${text}`}
-        className="flex min-h-11 items-center justify-between gap-2 text-small text-sub"
+        className="-mt-2 flex min-h-11 items-center gap-1 self-start font-semibold"
       >
         <span>{text}</span>
-        <span className="flex shrink-0 items-center gap-1">
-          기간 설정
-          <Icon name="down" className="size-5" />
-        </span>
+        <Icon name="down" className="size-5 shrink-0" />
       </button>
       <dialog
         ref={ref}
@@ -97,21 +104,22 @@ export function PeriodPicker({
         </div>
         <div className="flex gap-2">
           {CHIPS.map((chip) => {
-            const start = presetFirst(chip.kind, today);
-            const active = from === start && to === today;
+            const period = presetPeriod(chip.kind, today);
+            const active = chosen === chip.kind;
             return (
               <button
                 key={chip.kind}
                 type="button"
                 aria-pressed={active}
                 onClick={() => {
-                  setFrom(start);
-                  setTo(today);
+                  setFrom(period.first);
+                  setTo(period.last);
+                  setChosen(chip.kind);
                 }}
-                // 켜진 버튼은 검은 바탕, 꺼진 버튼은 테두리만 (큰글 버튼과 같아요)
+                // 켜진 버튼은 연보라 바탕, 꺼진 버튼은 테두리만 (로컬 매장의 선택 칸과 같아요)
                 className={`flex min-h-11 flex-1 items-center justify-center rounded-lg border text-small font-semibold ${
                   active
-                    ? "border-foreground bg-foreground text-background"
+                    ? "border-primary bg-primary-soft text-on-primary-soft"
                     : "border-line-strong"
                 }`}
               >
@@ -126,7 +134,10 @@ export function PeriodPicker({
             aria-label="시작일"
             value={from}
             max={today}
-            onChange={(event) => setFrom(event.target.value)}
+            onChange={(event) => {
+              setFrom(event.target.value);
+              setChosen(null);
+            }}
             className={`${FIELD} min-w-0 flex-1 px-2 text-small`}
           />
           <span aria-hidden="true">~</span>
@@ -135,7 +146,10 @@ export function PeriodPicker({
             aria-label="끝일"
             value={to}
             max={today}
-            onChange={(event) => setTo(event.target.value)}
+            onChange={(event) => {
+              setTo(event.target.value);
+              setChosen(null);
+            }}
             className={`${FIELD} min-w-0 flex-1 px-2 text-small`}
           />
         </div>

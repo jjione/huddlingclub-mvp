@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Art } from "@/app/berry";
+import { Art, Basket } from "@/app/berry";
 import { Brand } from "@/app/brand";
 import { Icon } from "@/app/icons";
 import { CoachMark } from "@/app/onboarding/coach-mark";
@@ -162,7 +162,6 @@ export function StorePractice({
                 </>
               ) : harvest === null ? (
                 <>
-                  <span className="text-sub">수확량을 적어 주세요</span>
                   <button
                     type="button"
                     onClick={() => setNext(true)}
@@ -191,8 +190,8 @@ export function StorePractice({
               </p>
             )}
           </div>
-          <span className="flex h-[4.5rem] w-20 shrink-0 items-center justify-center">
-            <Art name="harvest" width={80} height={69} />
+          <span className="flex h-[4.5rem] w-[6.5rem] shrink-0 items-center justify-center">
+            <Basket grams={left === null ? null : left * 1000} />
           </span>
         </div>
         <div
@@ -274,7 +273,7 @@ export function StorePractice({
       {/* 매장 알약: 모양만 보여 줘요. */}
       {step >= 3 && !(step === 4 && next) && (
         <div aria-hidden="true" className="flex flex-wrap gap-1.5">
-          <span className="flex min-h-11 items-center rounded-full border border-foreground bg-background px-3.5 font-semibold">
+          <span className="flex min-h-11 items-center rounded-full border border-primary bg-primary-soft text-on-primary-soft px-3.5 font-semibold">
             연습 매장
           </span>
           <span className="dashed-pill flex min-h-11 items-center gap-1 rounded-full px-3 text-sub">
@@ -382,13 +381,19 @@ export function StorePractice({
             </Shape>
           </div>
           <div aria-hidden="true" className="flex gap-2">
-            <span className={`${CHIP} flex-1 border-foreground font-semibold`}>
+            <span
+              className={`${CHIP} flex-1 border-primary bg-primary-soft text-on-primary-soft font-semibold`}
+            >
               회수
             </span>
-            <span className={`${CHIP} flex-1 border-line-strong`}>할인</span>
+            <span className={`${CHIP} flex-1 border-line-strong bg-background`}>
+              할인
+            </span>
           </div>
           <div aria-hidden="true" className="flex">
-            <span className={`${CHIP} border-foreground font-semibold`}>
+            <span
+              className={`${CHIP} border-primary bg-primary-soft text-on-primary-soft font-semibold`}
+            >
               500g
             </span>
           </div>

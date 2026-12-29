@@ -3,7 +3,7 @@
 
 const BACK = /^(\d{4}-\d{2}-\d{2})\.(\d{4}-\d{2}-\d{2})$/;
 
-// 직접 고른 기간일 때만 붙여요. 기본(1개월)은 붙이지 않아요.
+// 직접 고른 기간일 때만 붙여요. 버튼(이번 달 등)으로 고른 기간은 붙이지 않아요.
 export function backParam(range: string, first: string, last: string) {
   return range === "custom" ? `&back=${first}.${last}` : "";
 }
