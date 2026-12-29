@@ -28,7 +28,7 @@ export function Toast({
       role="status"
       className={
         message
-          ? `fixed inset-x-5 ${raised ? "bottom-[128px]" : "bottom-[76px]"} z-10 mx-auto flex max-w-xl items-center gap-3 rounded-xl px-5 py-4 font-bold ${error ? "bg-error-bg text-error" : "bg-foreground text-background"}`
+          ? `rise fixed inset-x-5 ${raised ? "bottom-[128px]" : "bottom-[76px]"} z-10 mx-auto flex max-w-xl items-center gap-3 rounded-xl px-5 py-4 font-bold ${error ? "bg-error-bg text-error" : "bg-foreground text-background"}`
           : "sr-only"
       }
     >

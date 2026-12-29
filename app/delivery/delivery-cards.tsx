@@ -1,5 +1,6 @@
 "use client";
 
+import { Berries } from "@/app/berry";
 import { useEffect, useRef, useState, useTransition } from "react";
 import {
   addPackSize,
@@ -926,7 +927,13 @@ function CardEditor({
             className={PRIMARY}
             disabled={pending || name.trim() === ""}
           >
-            {pending ? "저장 중 · · ·🫐" : "저장"}
+            {pending ? (
+              <>
+                저장 중 <Berries />
+              </>
+            ) : (
+              "저장"
+            )}
           </button>
         </div>
       </div>
@@ -1161,7 +1168,13 @@ function AddStoreCard({ day }: { day: string }) {
                 className={PRIMARY}
                 disabled={pending || name.trim() === ""}
               >
-                {pending ? "저장 중 · · ·🫐" : "저장"}
+                {pending ? (
+                  <>
+                    저장 중 <Berries />
+                  </>
+                ) : (
+                  "저장"
+                )}
               </button>
             </div>
           </form>

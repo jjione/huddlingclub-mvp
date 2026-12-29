@@ -1,3 +1,4 @@
+import { Berries, BerryArt } from "@/app/berry";
 import { cutOf, type Adjustment } from "@/lib/adjustments";
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
@@ -55,7 +56,7 @@ export default function DeliveryPage({
       <Suspense
         fallback={
           <p role="status" className="text-center text-small text-sub">
-            확인 중 · · ·🫐
+            확인 중 <Berries />
           </p>
         }
       >
@@ -270,7 +271,7 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
           />
           {empty && day !== today && (
             <p className="py-6 text-center text-sub">
-              이 날 적은 기록이 없어요.
+              <BerryArt />이 날 적은 기록이 없어요.
             </p>
           )}
           {registryFailed ? (

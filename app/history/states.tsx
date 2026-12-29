@@ -1,11 +1,14 @@
 // 보낸 기록의 로딩·실패 모양 (docs/design.md "상태와 로딩").
 
+import { Berries } from "@/app/berry";
 import { ReloadIcon } from "@/app/reload-icon";
 
 export function TotalsLoading() {
   return (
     <div className="flex min-h-20 items-center justify-center rounded-xl border border-line bg-background px-4 py-3">
-      <p className="text-small text-sub">합계를 확인 중 · · ·🫐</p>
+      <p className="text-small text-sub">
+        합계를 확인 중 <Berries />
+      </p>
     </div>
   );
 }
@@ -13,7 +16,7 @@ export function TotalsLoading() {
 export function ListLoading() {
   return (
     <p role="status" className="text-center text-small text-sub">
-      확인 중 · · ·🫐
+      확인 중 <Berries />
     </p>
   );
 }

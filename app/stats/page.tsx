@@ -1,3 +1,4 @@
+import { Berries, BerryArt } from "@/app/berry";
 import { io } from "next/cache";
 import Link from "next/link";
 import { cookies } from "next/headers";
@@ -111,7 +112,7 @@ export default function StatsPage({
       <Suspense
         fallback={
           <p role="status" className="text-center text-small text-sub">
-            확인 중 · · ·🫐
+            확인 중 <Berries />
           </p>
         }
       >
@@ -361,7 +362,7 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
       <>
         {picker}
         <p className="rounded-xl border border-line bg-background px-4 py-6 text-center text-sub">
-          이 기간에는 택배와 로컬 매장 기록이 없어요.
+          <BerryArt />이 기간에는 택배와 로컬 매장 기록이 없어요.
         </p>
       </>
     );

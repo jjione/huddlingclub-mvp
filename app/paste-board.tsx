@@ -1,5 +1,6 @@
 "use client";
 
+import { Berries, BerryArt } from "@/app/berry";
 import {
   useCallback,
   useEffect,
@@ -208,7 +209,11 @@ export function PasteBoard() {
   }, [loaded]);
 
   if (!draft)
-    return <p className="text-center text-small text-sub">확인 중 · · ·🫐</p>;
+    return (
+      <p className="text-center text-small text-sub">
+        확인 중 <Berries />
+      </p>
+    );
 
   const { text, items, pending } = draft;
   const rows = items.map((item, index) => ({ item, result: judged[index] }));
@@ -529,6 +534,7 @@ export function PasteBoard() {
       {/* 아직 아무것도 없을 때, 붙여넣으면 무엇이 되는지 알려 줘요. */}
       {items.length === 0 && !text && (
         <p className="py-6 text-center text-small text-sub">
+          <BerryArt />
           붙여넣으면 여기에 주문이 정리돼요.
         </p>
       )}
@@ -635,11 +641,17 @@ export function PasteBoard() {
             // 글상자에 글이 남아 있으면 "추가하기"가 핵심 버튼이라 연하게 둬요.
             className={`${text.trim() ? SOFT : PRIMARY} mx-auto block w-full max-w-[536px]`}
           >
-            {sending
-              ? "보내는 중…"
-              : searching
-                ? "확인 중 · · ·🫐"
-                : `${targets.length}건 보내기`}
+            {sending ? (
+              <>
+                보내는 중 <Berries />
+              </>
+            ) : searching ? (
+              <>
+                확인 중 <Berries />
+              </>
+            ) : (
+              `${targets.length}건 보내기`
+            )}
           </button>
         </div>
       )}
@@ -708,7 +720,13 @@ export function PasteBoard() {
               className={`${TEXT_BUTTON} flex items-center gap-2 self-start`}
             >
               <ReloadIcon />
-              {sending ? "저장 중…" : "다시 저장"}
+              {sending ? (
+                <>
+                  저장 중 <Berries />
+                </>
+              ) : (
+                "다시 저장"
+              )}
             </button>
           )}
         </div>
@@ -862,7 +880,7 @@ function OrderCard({
             )}
           </div>
           {open && (
-            <p className="whitespace-pre-wrap break-words leading-relaxed">
+            <p className="rise whitespace-pre-wrap break-words leading-relaxed">
               {details}
             </p>
           )}

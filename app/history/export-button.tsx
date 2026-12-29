@@ -1,5 +1,6 @@
 "use client";
 
+import { Berries } from "@/app/berry";
 import { useState } from "react";
 import { Icon } from "@/app/icons";
 import { Toast } from "@/app/toast";
@@ -43,7 +44,9 @@ export function ExportButton() {
         className={`${TEXT_BUTTON} flex items-center gap-1 text-small text-sub`}
       >
         {busy ? (
-          "확인 중 · · ·🫐"
+          <>
+            확인 중 <Berries />
+          </>
         ) : (
           <>
             파일 다운

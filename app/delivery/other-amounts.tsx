@@ -1,5 +1,6 @@
 "use client";
 
+import { Berries } from "@/app/berry";
 import { useEffect, useRef, useState, useTransition } from "react";
 import {
   deleteOtherAmount,
@@ -250,7 +251,13 @@ export function OtherAmounts({
                 className={PRIMARY}
                 disabled={pending || text.trim() === ""}
               >
-                {pending ? "저장 중 · · ·🫐" : "저장"}
+                {pending ? (
+                  <>
+                    저장 중 <Berries />
+                  </>
+                ) : (
+                  "저장"
+                )}
               </button>
             </div>
           </div>

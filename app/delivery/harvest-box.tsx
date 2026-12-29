@@ -1,5 +1,6 @@
 "use client";
 
+import { Berries } from "@/app/berry";
 import { useState, useTransition } from "react";
 import { saveHarvest } from "@/app/delivery/actions";
 import { CARD_BUTTON, FIELD, PRIMARY, TEXT_BUTTON } from "@/app/ui";
@@ -112,7 +113,13 @@ export function HarvestBox({
           className={PRIMARY}
           disabled={pending || (text.trim() === "" && grams === null)}
         >
-          {pending ? "저장 중 · · ·🫐" : "저장"}
+          {pending ? (
+            <>
+              저장 중 <Berries />
+            </>
+          ) : (
+            "저장"
+          )}
         </button>
       </div>
     </form>

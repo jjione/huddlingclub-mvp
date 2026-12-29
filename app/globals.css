@@ -76,6 +76,41 @@ input[type="checkbox"] {
   accent-color: var(--foreground);
 }
 
+/* 짧은 움직임 (150~300ms). "움직임 줄이기"를 켜면 모두 멈춰 있어요. */
+@media (prefers-reduced-motion: no-preference) {
+  /* 알림과 펼친 내용이 살짝 올라오며 나타나요. */
+  .rise {
+    animation: rise 200ms ease-out;
+  }
+  .berries circle {
+    animation: berry-hop 900ms ease-in-out infinite;
+  }
+  .berries circle:nth-child(2) {
+    animation-delay: 150ms;
+  }
+  .berries circle:nth-child(3) {
+    animation-delay: 300ms;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+
+@keyframes berry-hop {
+  0%,
+  60%,
+  100% {
+    translate: 0 0;
+  }
+  30% {
+    translate: 0 -5px;
+  }
+}
+
 /* 고칠 곳 표시: 도착했을 때 두 번만 부드럽게 깜빡여요. 움직임 줄이기를 켜면 깜빡이지 않아요. */
 @media (prefers-reduced-motion: no-preference) {
   .fix-blink {

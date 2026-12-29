@@ -1,5 +1,6 @@
 "use client";
 
+import { Berries } from "@/app/berry";
 import { useActionState, useRef, useState } from "react";
 import { login } from "@/app/actions";
 import { PRIMARY } from "@/app/ui";
@@ -75,7 +76,13 @@ export function LoginForm() {
         </p>
       )}
       <button type="submit" disabled={pending} className={PRIMARY}>
-        {pending ? "로그인 중 · · ·🫐" : "로그인"}
+        {pending ? (
+          <>
+            로그인 중 <Berries />
+          </>
+        ) : (
+          "로그인"
+        )}
       </button>
       <p className="text-small text-sub">
         번호가 기억나지 않으면 가족에게 물어보세요.

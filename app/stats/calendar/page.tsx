@@ -1,3 +1,4 @@
+import { Berries } from "@/app/berry";
 import { io } from "next/cache";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -38,7 +39,7 @@ export default function CalendarPage({
       <Suspense
         fallback={
           <p role="status" className="text-center text-small text-sub">
-            확인 중 · · ·🫐
+            확인 중 <Berries />
           </p>
         }
       >

@@ -1,3 +1,4 @@
+import { Berries } from "@/app/berry";
 import { io } from "next/cache";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -35,7 +36,9 @@ function PasteLoading() {
           </Link>
         </span>
       </header>
-      <p className="text-center text-small text-sub">확인 중 · · ·🫐</p>
+      <p className="text-center text-small text-sub">
+        확인 중 <Berries />
+      </p>
     </>
   );
 }

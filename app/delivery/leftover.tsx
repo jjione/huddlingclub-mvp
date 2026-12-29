@@ -1,5 +1,6 @@
 "use client";
 
+import { Berries } from "@/app/berry";
 import { useRef, useState, useTransition } from "react";
 import {
   addAdjustment,
@@ -244,7 +245,13 @@ export function Leftover({
             className={`${PRIMARY} sticky bottom-0 cursor-pointer disabled:cursor-default`}
             disabled={pending || count < 1 || (kind === "할인" && price === "")}
           >
-            {pending ? "저장 중 · · ·🫐" : "추가"}
+            {pending ? (
+              <>
+                저장 중 <Berries />
+              </>
+            ) : (
+              "추가"
+            )}
           </button>
         </form>
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { BerryArt } from "@/app/berry";
 import { useCallback, useState } from "react";
 import { CopyBar, useSelection } from "@/app/copy-bar";
 import { HistoryCard } from "@/app/history/history-card";
@@ -32,7 +33,7 @@ export function HistoryList({
     return (
       <>
         <p className="rounded-xl border border-line bg-background p-4 text-center">
-          이 날은 보낸 택배가 없어요.
+          <BerryArt />이 날은 보낸 택배가 없어요.
         </p>
         {toast}
       </>

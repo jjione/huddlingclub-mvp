@@ -1,5 +1,6 @@
 "use client";
 
+import { Berries } from "@/app/berry";
 import { useRef, useState } from "react";
 import { getPastOrders } from "@/app/actions";
 import { Icon } from "@/app/icons";
@@ -122,7 +123,9 @@ export function PastOrders({
               <SessionHint href="/" />
             </div>
           ) : !list ? (
-            <p className="text-center text-small text-sub">확인 중 · · ·🫐</p>
+            <p className="text-center text-small text-sub">
+              확인 중 <Berries />
+            </p>
           ) : found.length === 0 ? (
             <p role="status" className="text-small">
               찾는 주문이 없어요.
