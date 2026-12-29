@@ -172,7 +172,13 @@ export function StorePractice({
                 </>
               ) : (
                 <>
-                  <span className="text-sub">수확 {harvest}kg 중</span>
+                  <span className="text-sub">
+                    수확{" "}
+                    <strong className="font-bold text-foreground">
+                      {harvest}kg
+                    </strong>{" "}
+                    중
+                  </span>
                   <Shape className="flex min-h-11 min-w-11 items-center px-1.5 text-small text-sub underline underline-offset-4">
                     수정
                   </Shape>
@@ -181,7 +187,7 @@ export function StorePractice({
             </div>
             {left !== null && (
               <p className="text-primary">
-                <strong className="text-[length:calc(var(--number)*1.25)] leading-tight font-extrabold">
+                <strong className="text-number leading-tight font-extrabold">
                   {left}kg
                 </strong>{" "}
                 <span className="text-strong font-bold text-foreground">
@@ -190,7 +196,7 @@ export function StorePractice({
               </p>
             )}
           </div>
-          <span className="flex h-[4.5rem] w-[6.5rem] shrink-0 items-center justify-center">
+          <span className="flex h-[4.875rem] w-28 shrink-0 items-center justify-center">
             <Basket grams={left === null ? null : left * 1000} />
           </span>
         </div>

@@ -65,7 +65,7 @@ export function Basket({ grams }: { grams: number | null }) {
   const left = grams ?? 0;
   const berries =
     left > 0 ? Math.max(1, Math.min(5, Math.floor(left / 3000))) : 0;
-  return <Art name={`harvest-${berries}`} width={104} height={72} />;
+  return <Art name={`harvest-${berries}`} width={112} height={78} />;
 }
 
 // "보내셨나요?" 위의 편지. 블루베리가 빼꼼 올라와요.

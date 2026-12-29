@@ -47,7 +47,7 @@ export function DaySummary({
           {/* 전날 딴 것을 보낸 날은 마이너스 대신 "초과"로 보여 줘요. */}
           {left !== null && (
             <p className={short ? "text-error" : "text-primary"}>
-              <strong className="text-[length:calc(var(--number)*1.25)] leading-tight font-extrabold">
+              <strong className="text-number leading-tight font-extrabold">
                 {kgLabel(Math.abs(left))}
               </strong>{" "}
               <span
@@ -58,7 +58,7 @@ export function DaySummary({
             </p>
           )}
         </div>
-        <span className="flex h-[4.5rem] w-[6.5rem] shrink-0 items-center justify-center">
+        <span className="flex h-[4.875rem] w-28 shrink-0 items-center justify-center">
           <Basket grams={left} />
         </span>
       </div>

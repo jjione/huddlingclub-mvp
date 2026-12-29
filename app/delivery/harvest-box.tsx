@@ -119,7 +119,11 @@ export function HarvestBox({
       ) : (
         <>
           <span className="text-sub">
-            수확 {kgLabel(grams)} {short ? "보다" : "중"}
+            수확{" "}
+            <strong className="font-bold text-foreground">
+              {kgLabel(grams)}
+            </strong>{" "}
+            {short ? "보다" : "중"}
           </span>
           <button
             type="button"
