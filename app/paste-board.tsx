@@ -486,6 +486,7 @@ export function PasteBoard() {
           className={`grid transition-[grid-template-rows,opacity] duration-[220ms] motion-reduce:transition-none ${collapsed ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr] opacity-100"}`}
         >
           <div className="-m-0.5 flex min-h-0 flex-col gap-3 overflow-hidden p-0.5">
+            {/* 여기에 붙여넣으라는 뜻으로 처음부터 주색 테두리. 자동으로 커서를 두면 휴대폰 자판이 올라와서 두지 않아요. */}
             <textarea
               ref={input}
               onFocus={() => setOpenInput(true)}
@@ -499,7 +500,7 @@ export function PasteBoard() {
               rows={5}
               spellCheck={false}
               autoComplete="off"
-              className={`${FIELD} placeholder:text-sub`}
+              className="rounded-lg border-2 border-primary bg-background p-3 placeholder:text-sub"
             />
             <button
               type="button"
