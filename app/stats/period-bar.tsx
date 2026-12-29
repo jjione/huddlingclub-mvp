@@ -354,14 +354,6 @@ export function PeriodBar({
               : spanLabel(from, last, today)}{" "}
             조회하기
           </button>
-          {/* 날짜별 택배·매장 기록으로 가는 기존 달력 화면 */}
-          <Link
-            href="/stats/calendar"
-            className="flex min-h-11 items-center justify-center gap-1 text-small font-semibold"
-          >
-            날짜별 기록 보기
-            <Icon name="right" className="size-5" />
-          </Link>
         </div>
       </dialog>
     </>
