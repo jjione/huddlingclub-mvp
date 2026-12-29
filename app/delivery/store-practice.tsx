@@ -305,7 +305,7 @@ export function StorePractice({
         <div ref={setTarget} className={`${CARD} flex flex-col gap-2`}>
           <div className="-mb-1 -mt-2 flex items-center justify-between gap-2">
             <p className="flex items-center gap-2 text-strong font-semibold">
-              <Icon name="store" className="size-5 text-sub" />
+              <Icon name="store" className="size-6 text-[#716F80]" />
               연습 매장
             </p>
             <Shape className={`${CARD_BUTTON} flex items-center text-sub`}>

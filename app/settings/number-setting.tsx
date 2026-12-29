@@ -156,10 +156,12 @@ export function NumberSetting({
         <button
           type="button"
           aria-label={`${name} 수정`}
-          className={CARD_BUTTON}
+          className={`${CARD_BUTTON} text-sub`}
           onClick={open}
         >
-          수정
+          <span className="rounded-full border border-line-strong px-2.5 py-0.5">
+            수정
+          </span>
         </button>
       </>
     );
@@ -168,7 +170,7 @@ export function NumberSetting({
   const chip = (active: boolean) =>
     `flex min-h-11 flex-1 items-center justify-center rounded-lg border text-small font-semibold ${
       active
-        ? "border-foreground bg-foreground text-background"
+        ? "border-primary bg-primary-soft text-on-primary-soft"
         : "border-line-strong"
     }`;
 
