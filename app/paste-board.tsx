@@ -144,6 +144,21 @@ export function PasteBoard() {
   // 오늘 보낸 건수. 작성 중인 주문이 없을 때만 다시 읽어요.
   const [sentToday, setSentToday] = useState(0);
   const idle = Boolean(draft) && !draft?.items.length && !draft?.text;
+  // 보라 테두리로 부르는 건 처음 들어왔을 때만. 다른 곳을 한 번 누르면 평소 선으로 돌아가요.
+  const [invite, setInvite] = useState(true);
+  useEffect(() => {
+    if (!invite) return;
+    function leave(event: Event) {
+      if (event.target !== input.current) setInvite(false);
+    }
+    document.addEventListener("pointerdown", leave);
+    document.addEventListener("focusin", leave);
+    return () => {
+      document.removeEventListener("pointerdown", leave);
+      document.removeEventListener("focusin", leave);
+    };
+  }, [invite]);
+
   useEffect(() => {
     if (!idle) return;
     let stale = false;
@@ -505,7 +520,7 @@ export function PasteBoard() {
           className={`grid transition-[grid-template-rows,opacity] duration-[220ms] motion-reduce:transition-none ${collapsed ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr] opacity-100"}`}
         >
           <div className="-m-0.5 flex min-h-0 flex-col gap-3 overflow-hidden p-0.5">
-            {/* 여기에 붙여넣으라는 뜻으로 처음부터 주색 테두리. 자동으로 커서를 두면 휴대폰 자판이 올라와서 두지 않아요. */}
+            {/* 여기에 붙여넣으라는 뜻으로 처음에는 주색 테두리, 그 뒤로는 누른 동안만. 자동으로 커서를 두면 휴대폰 자판이 올라와서 두지 않아요. */}
             {/* 입력창 모서리의 한 알. 글을 넣으면 쏙 숨어요. */}
             <div className="relative flex flex-col pt-7">
               <span
@@ -532,7 +547,7 @@ export function PasteBoard() {
                 rows={5}
                 spellCheck={false}
                 autoComplete="off"
-                className="paste-box rounded-lg border-2 border-primary bg-background p-3 placeholder:text-sub"
+                className={`rounded-lg border-2 bg-background p-3 placeholder:text-sub ${invite ? "border-primary" : "border-line-strong focus:border-primary"}`}
               />
             </div>
             <button

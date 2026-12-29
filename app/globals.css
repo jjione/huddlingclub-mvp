@@ -241,8 +241,3 @@ html[data-splash]::after {
     visibility: hidden;
   }
 }
-
-/* 보라 테두리는 지금 쓰는 칸 하나에만. 검색 중에는 붙여넣기 칸을 회색으로 돌려요. */
-main:has(input[type="search"]:focus) .paste-box {
-  border-color: var(--line-strong);
-}
