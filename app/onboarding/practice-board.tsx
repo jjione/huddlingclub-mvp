@@ -257,7 +257,7 @@ export function PracticeBoard({
           {step === 3 && next && (
             <div
               ref={targetRef}
-              className="fixed inset-x-5 bottom-6 z-[11] mx-auto flex max-w-xl flex-col gap-2 rounded-xl bg-background p-4"
+              className="fixed inset-x-5 bottom-6 z-[11] mx-auto flex max-w-[536px] flex-col gap-2 rounded-xl bg-background p-4"
             >
               <MessageArt />
               <p className="break-keep font-bold">

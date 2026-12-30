@@ -38,7 +38,7 @@ export function LogoutButton({ className = "" }: { className?: string }) {
         <div
           role="alertdialog"
           aria-label="로그아웃 확인"
-          className="fixed inset-x-5 bottom-6 z-20 mx-auto flex max-w-xl flex-col gap-2 rounded-xl border border-foreground bg-background p-4"
+          className="fixed inset-x-5 bottom-6 z-20 mx-auto flex max-w-[536px] flex-col gap-2 rounded-xl border border-foreground bg-background p-4"
         >
           <p className="text-strong font-bold">
             저장하지 않은 기록이 있어요. 그래도 로그아웃할까요?

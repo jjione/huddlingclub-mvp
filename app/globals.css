@@ -73,6 +73,11 @@
   --radius-lg: 0.625rem;
 }
 
+/* PC에서 긴 화면에만 스크롤 막대가 생겨, 탭마다 화면이 옆으로 밀리지 않게 늘 자리를 둬요. */
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   background: var(--page);
   color: var(--foreground);

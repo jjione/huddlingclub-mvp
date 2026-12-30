@@ -761,7 +761,7 @@ export function PasteBoard() {
       {removed && (
         <div
           role="status"
-          className={`fixed inset-x-5 z-10 mx-auto flex max-w-xl items-center justify-between gap-3 rounded-xl bg-foreground/80 backdrop-blur-sm py-2 pl-5 pr-2 font-bold text-background ${ready.length > 0 && !typing ? "bottom-[128px]" : "bottom-[76px]"}`}
+          className={`fixed inset-x-5 z-10 mx-auto flex max-w-[536px] items-center justify-between gap-3 rounded-xl bg-foreground/80 backdrop-blur-sm py-2 pl-5 pr-2 font-bold text-background ${ready.length > 0 && !typing ? "bottom-[128px]" : "bottom-[76px]"}`}
         >
           주문을 삭제했어요.
           <button

@@ -27,7 +27,7 @@ export function OfflineNotice() {
       <div aria-hidden="true" className="h-48 shrink-0" />
       <p
         role="alert"
-        className="fixed inset-x-5 bottom-[76px] z-10 mx-auto flex max-w-xl items-center gap-3 rounded-xl bg-error-bg p-4 text-error"
+        className="fixed inset-x-5 bottom-[76px] z-10 mx-auto flex max-w-[536px] items-center gap-3 rounded-xl bg-error-bg p-4 text-error"
       >
         <Art
           name="face-flustered"
