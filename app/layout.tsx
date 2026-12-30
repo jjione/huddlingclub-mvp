@@ -22,7 +22,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             'try{if(localStorage.getItem("large-text")!=="0")document.documentElement.setAttribute("data-large","")}catch(e){}'
           }
         </Script>
-        {/* 로그인 화면이 먼저 번쩍 보이지 않게, 시작 화면이 붙기 전까지 보라색으로 덮어요. */}
+        {/* 로그인 화면이 먼저 번쩍 보이지 않게, 시작 화면이 붙기 전까지 바탕색으로 덮어요. */}
         <Script id="splash-cover" strategy="beforeInteractive">
           {
             'try{if(location.pathname==="/login")document.documentElement.setAttribute("data-splash","")}catch(e){}'
@@ -32,14 +32,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           rel="stylesheet"
           precedence="default"
           href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.css"
-        />
-        {/* 시작 화면의 로고 글자가 다른 글꼴로 잠깐 보이지 않게 미리 받아 둬요. */}
-        <link
-          rel="preload"
-          as="font"
-          type="font/woff"
-          crossOrigin="anonymous"
-          href="https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2201-2@1.0/HS-Regular.woff"
         />
         {children}
         <OfflineNotice />

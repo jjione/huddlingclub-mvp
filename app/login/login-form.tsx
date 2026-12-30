@@ -1,6 +1,6 @@
 "use client";
 
-import { Berries } from "@/app/berry";
+import { Art, Berries } from "@/app/berry";
 import { useActionState, useRef, useState } from "react";
 import { login } from "@/app/actions";
 import { PRIMARY } from "@/app/ui";
@@ -70,7 +70,8 @@ export function LoginForm() {
         />
       </div>
       {state.error && !pending && (
-        <p role="alert" className="text-error">
+        <p role="alert" className="flex items-center gap-2 text-error">
+          <Art name="face-sad" width={32} height={32} className="shrink-0" />
           {state.error}
         </p>
       )}
