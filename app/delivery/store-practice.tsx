@@ -235,7 +235,7 @@ export function StorePractice({
         ) : (
           <div
             aria-hidden="true"
-            className="rise my-2 h-1 overflow-hidden rounded-full bg-line-strong"
+            className="my-2 h-1 overflow-hidden rounded-full bg-line-strong"
           >
             <div
               className="h-full rounded-full bg-primary transition-[width] duration-200 motion-reduce:transition-none"

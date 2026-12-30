@@ -85,7 +85,7 @@ export function DaySummary({
               ? `수확량을 ${kgLabel(-left)} 초과했어요`
               : `수확 ${kgLabel(harvestGrams)} 중 ${kgLabel(left)} 남았어요`
           }
-          className="rise my-2 h-1 overflow-hidden rounded-full bg-line-strong"
+          className="my-2 h-1 overflow-hidden rounded-full bg-line-strong"
         >
           <div
             className={`h-full rounded-full transition-[width] duration-200 motion-reduce:transition-none ${short ? "bg-error" : "bg-primary"}`}
