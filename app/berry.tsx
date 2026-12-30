@@ -83,9 +83,9 @@ export function MessageArt() {
 export function DiaryArt() {
   return (
     <Art
-      name="diary-empty"
+      name="diary-empty-v5"
       width={96}
-      height={96}
+      height={90}
       className="mx-auto mb-2 block"
     />
   );

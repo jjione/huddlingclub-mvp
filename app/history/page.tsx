@@ -158,19 +158,32 @@ async function MonthTotals({ day }: { day: string }) {
 
   return (
     <div className="rounded-xl border border-line bg-background px-4 py-3">
-      <div className="grid grid-cols-[auto_1fr] gap-6">
-        {[
-          [`${label} 택배`, String(parcel.count), "건"],
-          ["무게", weight, unit],
-        ].map(([name, value, suffix]) => (
-          <div key={name}>
-            <p className="text-small text-sub">{name}</p>
-            <p>
-              <strong className="text-number font-extrabold">{value}</strong>{" "}
-              {suffix}
-            </p>
-          </div>
-        ))}
+      <div className="flex items-center">
+        <div className="grid grid-cols-[auto_auto] gap-6">
+          {[
+            [`${label} 택배`, String(parcel.count), "건"],
+            ["무게", weight, unit],
+          ].map(([name, value, suffix]) => (
+            <div key={name}>
+              <p className="text-small text-sub">{name}</p>
+              <p>
+                <strong className="text-number font-extrabold">{value}</strong>{" "}
+                {suffix}
+              </p>
+            </div>
+          ))}
+        </div>
+        {/* 남는 자리에만 블루베리를 두고, 50px보다 좁으면 숨겨요. */}
+        <div aria-hidden="true" className="@container min-w-0 flex-1">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/blueberry/parcel-peek.svg"
+            alt=""
+            width={132}
+            height={112}
+            className="-my-2 ml-auto hidden h-auto w-full max-w-[5.25rem] @min-[50px]:block"
+          />
+        </div>
       </div>
       {parcel.unknown > 0 && (
         <p className="text-small text-sub">무게 미확인 {parcel.unknown}건</p>

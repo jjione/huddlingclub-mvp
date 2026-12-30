@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="132" height="112" viewBox="0 0 132 112" fill="none">
+<title>택배 상자에서 빼꼼 내다보는 블루베리 두 알</title>
+<g transform="translate(66 63) scale(2.51 1.8) translate(-32 -28)"><path fill="#CB905B" d="M13 28 18 18H46L51 28Z"/></g>
+<g transform="translate(16 -3)"><g transform="translate(-3 4)"><path fill="#87B79D" d="M51 34C51.5 17 65 5.3 84 4.8C87.7 4.6 91.1 4.9 93.2 5.7C91.6 22.9 76.6 34.1 51 34Z"/></g><g transform="translate(29 52) rotate(-12) scale(0.92593) translate(-32 -32)"><path data-part="body" transform="translate(0 0)" fill="#B2ABE4" d="M34.9 5.1 C42.1 5 49.1 7.9 53.1 13.6 C56.5 18.4 58.4 26 58.7 32.9 C59.1 40.2 56.3 46.7 51.2 51.5 C45.8 56.6 39.6 59.5 31.6 59.1 C23.2 58.7 15.3 56.5 10.6 50.4 C6.5 45 4.5 38.5 5.6 31.1 C6.7 23.8 10.3 17.4 15.9 12.5 C21.1 8 28 5.2 34.9 5.1Z"/>
+ <g transform="rotate(12 32 32) translate(0 -2) translate(26 27) scale(1.19) translate(-26 -27)"><g data-part="features" data-face="07" transform="translate(-6 -5) rotate(-14 32 32)">
+ <g stroke="#3B3359" stroke-width="2.28" fill="none" stroke-linecap="round" stroke-linejoin="round">
+ <g data-part="eyes"><g fill="#3B3359" stroke="none"><ellipse cx="24" cy="28.6" rx="1.9" ry="2.04"/><ellipse cx="39.8" cy="28.3" rx="1.9" ry="2.04"/></g></g>
+ <path data-part="mouth" d="M26.8 34.2C28.3 37.3 33.6 39.1 37.1 33.9"/>
+ </g></g></g></g><g transform="translate(70.5 52.5) rotate(11) scale(0.92593) translate(-32 -32)"><path data-part="body" transform="translate(0 0)" fill="#D5D0F4" d="M34.9 5.1 C42.1 5 49.1 7.9 53.1 13.6 C56.5 18.4 58.4 26 58.7 32.9 C59.1 40.2 56.3 46.7 51.2 51.5 C45.8 56.6 39.6 59.5 31.6 59.1 C23.2 58.7 15.3 56.5 10.6 50.4 C6.5 45 4.5 38.5 5.6 31.1 C6.7 23.8 10.3 17.4 15.9 12.5 C21.1 8 28 5.2 34.9 5.1Z"/>
+ <g transform="rotate(-11 32 32) translate(0 -2.5) translate(38 38) scale(1.19) translate(-38 -38)"><g data-part="features" data-face="08" transform="translate(6 6) rotate(10 32 32)">
+ <g stroke="#3B3359" stroke-width="2.28" fill="none" stroke-linecap="round" stroke-linejoin="round">
+ <g data-part="eyes"><g fill="#3B3359" stroke="none"><ellipse cx="24" cy="28.6" rx="1.9" ry="2.04"/><ellipse cx="39.8" cy="28.3" rx="1.9" ry="2.04"/></g></g>
+ <path data-part="mouth" d="M26.8 34.2C28.3 37.3 33.6 39.1 37.1 33.9"/>
+ </g></g></g></g></g>
+<g transform="translate(66 63) scale(2.51 1.8) translate(-32 -28)"><path fill="#EAB579" d="M13 28H51L49 51Q49 55 45 55H19Q15 55 15 51Z"/><path fill="#FFDBA5" d="M13 28H31L26 37H8Q6 37 7 35ZM33 28H51L57 35Q58 37 56 37H38Z"/></g>
+<path d="M38 93.6H52.4M38 101.2H47" stroke="#B97A49" stroke-width="4" stroke-linecap="round"/>
+</svg>

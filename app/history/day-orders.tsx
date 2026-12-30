@@ -1,6 +1,6 @@
 "use client";
 
-import { DiaryArt } from "@/app/berry";
+import { Art, DiaryArt } from "@/app/berry";
 import { useCallback, useState } from "react";
 import { CopyBar, useSelection } from "@/app/copy-bar";
 import { HistoryCard } from "@/app/history/history-card";
@@ -43,6 +43,13 @@ export function HistoryList({
   return (
     <section className="flex flex-col gap-3">
       <h3 className="text-strong font-bold">
+        {/* 주문 붙여넣기의 제목과 같은 블루베리 한 알 */}
+        <Art
+          name="berry-plain"
+          width={28}
+          height={28}
+          className="mr-1.5 inline-block align-middle"
+        />
         택배 {orders.length}건 · {kgLabel(total.grams)}
         {total.unknown > 0 && ` (무게 미확인 ${total.unknown}건)`}
       </h3>
