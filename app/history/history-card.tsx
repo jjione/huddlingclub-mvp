@@ -144,7 +144,7 @@ export function HistoryCard({
               }}
               className="flex min-h-11 min-w-0 flex-1 cursor-pointer flex-wrap content-center items-baseline gap-x-3 text-left leading-relaxed"
             >
-              <span className="shrink-0 text-strong font-bold">
+              <span className="shrink-0 text-strong font-semibold">
                 {order.name || "(이름 없음)"}
               </span>
               <span className="min-w-0 flex-1 truncate text-small text-sub">

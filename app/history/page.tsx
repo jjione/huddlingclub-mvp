@@ -23,7 +23,7 @@ import { createClient } from "@/lib/supabase/server";
 import { keepBack, statsHref } from "@/lib/stats-return";
 import { kgLabel, sumWeights } from "@/lib/totals";
 import { Icon } from "@/app/icons";
-import { PAGE } from "@/app/ui";
+import { PAGE, SHORT_DIVIDER } from "@/app/ui";
 
 type Row = {
   id: string;
@@ -159,20 +159,22 @@ async function MonthTotals({ day }: { day: string }) {
 
   return (
     <div className="rounded-xl border border-line bg-background px-4 py-3">
+      {/* 올해가 아닐 때만 연도를 붙여요. */}
+      <h2 className="text-small text-sub">
+        {label.replace(`${todayInKorea().slice(0, 4)}년 `, "")} 택배
+      </h2>
       <div className="flex items-center">
-        <div className="grid grid-cols-[auto_auto] gap-6">
-          {[
-            [`${label} 택배`, String(parcel.count), "건"],
-            ["무게", weight, unit],
-          ].map(([name, value, suffix]) => (
-            <div key={name}>
-              <p className="text-small text-sub">{name}</p>
-              <p>
-                <strong className="text-number font-extrabold">{value}</strong>{" "}
-                {suffix}
-              </p>
-            </div>
-          ))}
+        <div className="flex items-center">
+          <p className="pr-4">
+            <strong className="text-number font-extrabold">
+              {parcel.count}
+            </strong>{" "}
+            건
+          </p>
+          <p className={`${SHORT_DIVIDER} pl-4`}>
+            <strong className="text-number font-extrabold">{weight}</strong>{" "}
+            {unit}
+          </p>
         </div>
         {/* 남는 자리에만 블루베리를 두고, 50px보다 좁으면 숨겨요. */}
         <div aria-hidden="true" className="@container min-w-0 flex-1">
@@ -182,7 +184,7 @@ async function MonthTotals({ day }: { day: string }) {
             alt=""
             width={132}
             height={112}
-            className="-my-2 ml-auto hidden h-auto w-full max-w-[5.25rem] @min-[50px]:block"
+            className="-mt-6 -mb-2 ml-auto hidden h-auto w-full max-w-[5.25rem] @min-[50px]:block"
           />
         </div>
       </div>

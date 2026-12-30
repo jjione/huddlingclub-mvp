@@ -16,7 +16,9 @@ export function SendDone({
   onMore: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const art = useRef<HTMLDivElement>(null);
+  const art = useRef<HTMLButtonElement>(null);
+  // 그림을 누르면 처음부터 다시 틀어요 (2026-12-30 사용자 요청).
+  const replay = useRef(() => {});
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog || dialog.open) return;
@@ -41,11 +43,13 @@ export function SendDone({
           animationData: structuredClone(SEND_DONE_ANIMATION),
         });
         if (calm) animation.goToAndStop(SEND_DONE_ANIMATION.op - 1, true);
+        else replay.current = () => animation.goToAndPlay(0, true);
         destroy = () => animation.destroy();
       },
     );
     return () => {
       stopped = true;
+      replay.current = () => {};
       destroy();
     };
   }, []);
@@ -63,7 +67,13 @@ export function SendDone({
       className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none flex-col bg-background px-5 pb-6 text-foreground outline-none open:flex"
     >
       <div className="mx-auto flex w-full max-w-[536px] flex-1 flex-col items-center justify-center gap-2 text-center">
-        <div ref={art} aria-hidden="true" className="aspect-[240/214] w-[124px]" />
+        <button
+          type="button"
+          ref={art}
+          aria-label="그림 다시 보기"
+          onClick={() => replay.current()}
+          className="aspect-[240/214] w-[124px] cursor-pointer"
+        />
         <p className="text-title font-bold">총 {count}건을 보냈어요</p>
       </div>
       <div className="mx-auto flex w-full max-w-[536px] flex-col gap-2">
