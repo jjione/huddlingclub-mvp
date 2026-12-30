@@ -275,7 +275,7 @@ export function PracticeBoard({
               <div className="flex gap-2">
                 <span
                   aria-hidden="true"
-                  className="flex min-h-12 flex-1 items-center justify-center rounded-lg border border-line-strong bg-background px-2 font-bold"
+                  className="flex min-h-14 flex-1 items-center justify-center rounded-lg border border-line-strong bg-background px-2 font-bold"
                 >
                   아직이요
                 </span>

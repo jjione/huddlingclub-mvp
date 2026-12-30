@@ -112,7 +112,7 @@ export function HarvestBox({
         <>
           <button
             type="button"
-            className="my-0.5 min-h-11 cursor-pointer rounded-lg border border-line-strong bg-background px-3 text-small"
+            className="my-0.5 min-h-12 cursor-pointer rounded-lg border border-line-strong bg-background px-3 text-small"
             onClick={open}
           >
             수확량 적기

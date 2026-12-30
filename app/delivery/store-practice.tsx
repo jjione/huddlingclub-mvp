@@ -22,7 +22,7 @@ import { todayInKorea, dayLabel } from "@/lib/days";
 
 // 로컬 매장 연습. 화면의 값은 모두 지어낸 것이고, 누른 것은 어디에도 저장하지 않아요.
 // 진짜 로컬 매장 화면(day-summary, delivery-cards)과 같은 모양이에요.
-const CHIP = "flex min-h-11 items-center justify-center rounded-lg border px-4";
+const CHIP = "flex min-h-12 items-center justify-center rounded-lg border px-4";
 const PRICE = 15000;
 
 const GUIDES = [
@@ -189,7 +189,7 @@ export function StorePractice({
                   <button
                     type="button"
                     onClick={() => setNext(true)}
-                    className="my-0.5 min-h-11 cursor-pointer rounded-lg border border-line-strong bg-background px-3 text-small"
+                    className="my-0.5 min-h-12 cursor-pointer rounded-lg border border-line-strong bg-background px-3 text-small"
                   >
                     수확량 적기
                   </button>
@@ -204,7 +204,7 @@ export function StorePractice({
                     중
                   </span>
                   <Shape className="flex min-h-11 min-w-11 items-center px-1.5 text-small text-sub">
-                    <span className="rounded-full border border-line-strong px-2.5 py-0.5">
+                    <span className="rounded-full border border-line-strong px-2.5 py-1.5">
                       수정
                     </span>
                   </Shape>
@@ -325,7 +325,7 @@ export function StorePractice({
             type="button"
             disabled={step !== 4}
             onClick={() => go(5)}
-            className={`flex min-h-11 cursor-pointer items-center rounded-full border border-primary bg-primary-soft pl-3.5 font-semibold text-on-primary-soft ${packs > 0 ? "pr-[1.0625rem]" : "pr-3.5"}`}
+            className={`flex min-h-12 cursor-pointer items-center rounded-full border border-primary bg-primary-soft pl-3.5 font-semibold text-on-primary-soft ${packs > 0 ? "pr-[1.0625rem]" : "pr-3.5"}`}
           >
             <span className="relative flex">
               연습 매장
@@ -336,7 +336,7 @@ export function StorePractice({
           </button>
           <span
             aria-hidden="true"
-            className="dashed-pill flex min-h-11 items-center gap-1 rounded-full px-3 text-sub"
+            className="dashed-pill flex min-h-12 items-center gap-1 rounded-full px-3 text-sub"
           >
             <Icon name="plus" className="size-5" />
             매장

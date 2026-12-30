@@ -61,7 +61,7 @@ function Pill({
       type="button"
       aria-pressed={selected}
       aria-label={recorded ? `${children} (적음)` : undefined}
-      className={`flex min-h-11 shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full border pl-3.5 ${recorded ? "pr-[1.0625rem]" : "pr-3.5"} ${
+      className={`flex min-h-12 shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full border pl-3.5 ${recorded ? "pr-[1.0625rem]" : "pr-3.5"} ${
         selected
           ? "border-primary bg-primary-soft text-on-primary-soft font-semibold"
           : "border-line-strong bg-background text-sub"

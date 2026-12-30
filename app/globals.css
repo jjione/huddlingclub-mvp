@@ -42,7 +42,7 @@
   --small: 14px;
   --badge: 13px;
   --number: 26px;
-  --tab-h: 52px; /* 아래 탭 바 높이 */
+  --tab-h: 64px; /* 아래 탭 바 높이 */
   color-scheme: light;
 }
 
@@ -54,7 +54,7 @@
   --small: 18px;
   --badge: 16px;
   --number: 33px;
-  --tab-h: 60px;
+  --tab-h: 72px;
 }
 
 @theme inline {

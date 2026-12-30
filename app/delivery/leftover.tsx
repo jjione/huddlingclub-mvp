@@ -24,7 +24,7 @@ export type LeftoverValue = {
 
 type Kind = "회수" | "할인";
 
-const CHIP = "min-h-11 cursor-pointer rounded-lg border px-4";
+const CHIP = "min-h-12 cursor-pointer rounded-lg border px-4";
 const chip = (on: boolean) =>
   `${CHIP} ${on ? "border-primary bg-primary-soft text-on-primary-soft font-semibold" : "border-line-strong bg-background"}`;
 

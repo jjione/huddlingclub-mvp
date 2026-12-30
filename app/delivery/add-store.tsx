@@ -124,7 +124,7 @@ export function AddStoreCard({
         aria-label="매장 추가하기"
         className={
           pill
-            ? "dashed-pill flex min-h-11 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-3 text-sub"
+            ? "dashed-pill flex min-h-12 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-3 text-sub"
             : `${DASHED} dashed-box min-h-14`
         }
         onClick={() => {

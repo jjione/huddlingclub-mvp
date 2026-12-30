@@ -8,9 +8,9 @@ export function Brand({ className = "" }: { className?: string }) {
       <img
         src="/brand/wordmark.svg"
         alt="basket"
-        width={120}
-        height={28}
-        className="h-7 w-auto max-w-none"
+        width={90}
+        height={21}
+        className="h-[21px] w-auto max-w-none"
       />
     </span>
   );

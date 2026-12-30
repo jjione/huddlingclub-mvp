@@ -776,7 +776,7 @@ export function PasteBoard() {
         />
       )}
       {/* 떠 있는 버튼에 마지막 내용이 가리지 않게 */}
-      {ready.length > 0 && <div aria-hidden="true" className="h-16 shrink-0" />}
+      {ready.length > 0 && <div aria-hidden="true" className="h-[72px] shrink-0" />}
     </div>
   );
 }

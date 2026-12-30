@@ -161,7 +161,7 @@ export function ShipmentCard({ all, bars }: { all: Shipment; bars: Bar[] }) {
           {bar && (
             <Link
               href={bar.href}
-              className="my-1 flex min-h-11 items-center justify-center rounded-lg bg-primary-soft text-small font-semibold text-on-primary-soft"
+              className="my-1 flex min-h-12 items-center justify-center rounded-lg bg-primary-soft text-small font-semibold text-on-primary-soft"
             >
               {OPEN_NAME[bar.unit]}
             </Link>

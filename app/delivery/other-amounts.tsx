@@ -140,7 +140,7 @@ export function OtherAmounts({
                   type="button"
                   aria-label={`${item.kind} ${kgLabel(item.grams)} 수정`}
                   aria-pressed={picked?.kind === item.kind}
-                  className={`relative cursor-pointer rounded-full border px-3 py-1 text-small after:absolute after:inset-x-0 after:-inset-y-2 ${
+                  className={`relative cursor-pointer rounded-full border px-3 py-2 text-small after:absolute after:inset-x-0 after:-inset-y-2 ${
                     needsAmount &&
                     item.kind === "직접 배송" &&
                     item.amount == null
@@ -179,7 +179,7 @@ export function OtherAmounts({
                 <button
                   type="button"
                   aria-label="그 외 추가"
-                  className="relative flex cursor-pointer items-center gap-1 rounded-full border border-dashed border-line-strong bg-background px-3 py-1 text-small text-sub after:absolute after:inset-x-0 after:-inset-y-2"
+                  className="relative flex cursor-pointer items-center gap-1 rounded-full border border-dashed border-line-strong bg-background px-3 py-2 text-small text-sub after:absolute after:inset-x-0 after:-inset-y-2"
                   onClick={add}
                 >
                   <Icon name="plus" className="size-4" />
@@ -209,7 +209,7 @@ export function OtherAmounts({
                       key={kind}
                       type="button"
                       aria-pressed={picked.kind === kind}
-                      className={`relative cursor-pointer rounded-full border px-3 py-1 after:absolute after:inset-x-0 after:-inset-y-1.5 ${
+                      className={`relative cursor-pointer rounded-full border px-3 py-2 after:absolute after:inset-x-0 after:-inset-y-1.5 ${
                         picked.kind === kind
                           ? "border-primary bg-primary-soft text-on-primary-soft"
                           : "border-line-strong bg-background"

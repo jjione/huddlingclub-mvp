@@ -185,7 +185,7 @@ export function NumberSetting({
   }
 
   const chip = (active: boolean) =>
-    `flex min-h-11 flex-1 items-center justify-center rounded-lg border text-small font-semibold ${
+    `flex min-h-12 flex-1 items-center justify-center rounded-lg border text-small font-semibold ${
       active
         ? "border-primary bg-primary-soft text-on-primary-soft"
         : "border-line-strong"

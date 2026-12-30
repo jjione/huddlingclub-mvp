@@ -2,10 +2,10 @@
 
 // 핵심 버튼. 한 화면에 하나만 보라색이에요.
 export const PRIMARY =
-  "min-h-12 rounded-lg bg-primary px-4 font-bold text-on-primary enabled:hover:bg-primary-hover disabled:bg-disabled disabled:text-disabled-text";
+  "min-h-14 rounded-lg bg-primary px-4 font-bold text-on-primary enabled:hover:bg-primary-hover disabled:bg-disabled disabled:text-disabled-text";
 // 핵심 버튼 옆의 두 번째 버튼 (추가 택배 보내기, 회수·할인의 추가)
 export const SOFT =
-  "min-h-12 cursor-pointer rounded-lg bg-primary-soft px-4 font-bold text-on-primary-soft disabled:cursor-default disabled:bg-surface disabled:text-disabled-text";
+  "min-h-14 cursor-pointer rounded-lg bg-primary-soft px-4 font-bold text-on-primary-soft disabled:cursor-default disabled:bg-surface disabled:text-disabled-text";
 // 보조 버튼은 글자만. 누르는 영역은 44px
 export const TEXT_BUTTON =
   "min-h-11 cursor-pointer px-1 font-semibold disabled:cursor-default disabled:text-disabled-text";
@@ -15,7 +15,7 @@ export const CARD_BUTTON =
 // 카드 아래 줄의 수정·삭제·원문은 회색 글자. 빨간색은 마지막 확인의 "삭제"에만 써요.
 export const CARD_LINK = `${CARD_BUTTON} text-sub`;
 // 값이나 카드 제목 옆의 "수정"은 작은 알약
-export const PILL = "rounded-full border border-line-strong px-2.5 py-0.5";
+export const PILL = "rounded-full border border-line-strong px-2.5 py-1.5";
 export const CARD_ACTIONS = "-mb-2 flex flex-wrap justify-end gap-2";
 // 보통 카드는 흰색, 확인이 필요하거나 고치는 중인 카드만 회색 바탕
 export const CARD = "rounded-xl border border-line bg-background p-4";

@@ -156,7 +156,7 @@ export function PeriodBar({
               key={tab}
               href={hrefOf(unitPeriod(tab, anchor, today), today)}
               aria-current={active ? "page" : undefined}
-              className={`flex min-h-11 flex-1 items-center justify-center rounded-lg ${
+              className={`flex min-h-12 flex-1 items-center justify-center rounded-lg ${
                 active ? "bg-background font-bold" : "text-sub"
               }`}
             >
@@ -244,7 +244,7 @@ export function PeriodBar({
                   type="button"
                   aria-pressed={active}
                   onClick={() => preset(kind)}
-                  className={`min-h-11 cursor-pointer rounded-lg border text-small font-semibold whitespace-nowrap ${
+                  className={`min-h-12 cursor-pointer rounded-lg border text-small font-semibold whitespace-nowrap ${
                     active
                       ? "border-primary bg-primary-soft text-on-primary-soft"
                       : "border-line-strong"
