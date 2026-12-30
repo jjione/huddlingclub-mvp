@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { logout } from "@/app/actions";
-import { markSplashSeen } from "@/app/login/splash-seen";
 import { TEXT_BUTTON } from "@/app/ui";
 import { clearDraft, getDraft } from "@/lib/draft-store";
 
@@ -23,8 +22,6 @@ export function LogoutButton({ className = "" }: { className?: string }) {
           return;
         }
         clearDraft();
-        // 같은 실행에서 다시 로그인 화면에 와도 시작 화면은 건너뛰어요.
-        markSplashSeen();
       }}
     >
       <button

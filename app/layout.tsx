@@ -25,7 +25,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* 로그인 화면이 먼저 번쩍 보이지 않게, 시작 화면이 붙기 전까지 보라색으로 덮어요. */}
         <Script id="splash-cover" strategy="beforeInteractive">
           {
-            'try{if(location.pathname==="/login"&&!sessionStorage.getItem("splash-seen"))document.documentElement.setAttribute("data-splash","")}catch(e){}'
+            'try{if(location.pathname==="/login")document.documentElement.setAttribute("data-splash","")}catch(e){}'
           }
         </Script>
         <link
