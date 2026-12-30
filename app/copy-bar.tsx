@@ -52,7 +52,7 @@ export function OrderCheckbox({
   );
 }
 
-// "전체 선택"과 "N건 복사". 복사는 기록에 남기지 않아요 (D13).
+// "전체 선택"과 "선택 복사"(고르면 "N건 복사"). 복사는 기록에 남기지 않아요 (D13).
 export function CopyBar({
   total,
   count,
@@ -109,9 +109,10 @@ export function CopyBar({
         type="button"
         onClick={copy}
         disabled={disabled || count === 0}
-        className={TEXT_BUTTON}
+        // "모두 삭제", "내려 받기"와 같은 작은 글자 버튼
+        className={`${TEXT_BUTTON} text-small text-sub`}
       >
-        {count}건 복사
+        {count === 0 ? "선택 복사" : `${count}건 복사`}
       </button>
       <Toast error={failed} message={toast} onDone={clearToast} />
     </div>
