@@ -89,7 +89,7 @@ export function ShipmentCard({ all, bars }: { all: Shipment; bars: Bar[] }) {
       {/* 막대를 고르거나 지나가면 제목이 그 구간으로 바뀌어요. */}
       <div aria-live="polite" className={shown ? "text-primary" : ""}>
         <GroupTitle
-          name={shown ? `${shortTitle(shown)} 출고량` : "출고량"}
+          name={shown ? shortTitle(shown) : "출고량"}
           value={kgLabel((shown ?? { data: all }).data.total)}
         />
       </div>
