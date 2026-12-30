@@ -3,7 +3,7 @@ import { Brand } from "@/app/brand";
 import { PRIMARY } from "@/app/ui";
 import { HeroArt } from "./hero-art";
 import { Phone } from "./phone";
-import { ConfirmScene, PasteScene, SendScene } from "./scenes";
+import { ConfirmScene, PasteScene, SendScene, StoreScene } from "./scenes";
 
 // 핵심 흐름 순서 (docs/slices.md): ① 붙여넣기 → ② 훑어보고 애매한 것만 확인 → ③ 보내기
 const FEATURES = [
@@ -34,6 +34,15 @@ const FEATURES = [
     ],
     scene: <SendScene />,
     cycle: "7s",
+  },
+  {
+    caption: "매장 납품 기록부터 매출 확인까지",
+    title: "매장 납품과 매출까지 한눈에.",
+    lines: [
+      "로컬 매장에 가져다 놓은 팩 수를 − +로 적으세요.",
+      "출고량과 매출은 통계에 저절로 모여요.",
+    ],
+    scene: <StoreScene />,
   },
 ];
 

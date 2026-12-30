@@ -3,7 +3,14 @@ import s from "./mockup.module.css";
 import { Brand } from "@/app/brand";
 import { Icon } from "@/app/icons";
 import { Berry } from "@/app/toast";
-import { CARD, CARD_CHECK, PRIMARY, SOFT } from "@/app/ui";
+import {
+  CARD,
+  CARD_CHECK,
+  PRIMARY,
+  SHORT_DIVIDER,
+  SOFT,
+  STEP_BUTTON,
+} from "@/app/ui";
 
 // 아이폰 안에 들어가는 화면 그림이에요. 실제 화면(주문 붙여넣기·보낸 기록)과 같은 모양을
 // 작게 흉내 낸 것이라 누를 수 있는 것은 없고, 화면 읽기 프로그램도 읽지 않아요.
@@ -11,7 +18,7 @@ import { CARD, CARD_CHECK, PRIMARY, SOFT } from "@/app/ui";
 // 이름·전화번호·주소는 모두 지어낸 예시예요.
 
 const A = `${s.anim}`;
-const sendBase = "flex h-12 items-center justify-center rounded-lg font-bold";
+const sendBase = "flex h-14 items-center justify-center rounded-lg font-bold";
 const primary = `${PRIMARY} flex items-center justify-center`;
 const PLACEHOLDER =
   "주문 문자를 붙여넣어 주세요.\n여러 건이면 한 줄씩 띄워주세요.";
@@ -146,6 +153,33 @@ function ListHead({ title }: { title: string }) {
   );
 }
 
+// 아래 탭 바 (실제 화면의 app/tab-bar.tsx와 같은 모양)
+function Tabs({ current = 0 }: { current?: number }) {
+  return (
+    <div className="absolute inset-x-0 bottom-0 grid h-16 grid-cols-4 border-t border-line bg-background text-[14px] text-sub">
+      {(
+        [
+          ["box", "boxFill", "택배"],
+          ["store", "storeFill", "로컬 매장"],
+          ["chart", "chartFill", "통계"],
+          ["gear", "gearFill", "설정"],
+        ] as const
+      ).map(([icon, on, name], index) => (
+        <span
+          key={name}
+          className={`relative flex flex-col items-center justify-center gap-0.5 pt-1.5 ${index === current ? "font-semibold text-primary" : ""}`}
+        >
+          {index === current && (
+            <span className="absolute inset-x-6 top-0 h-0.5 rounded-b bg-primary" />
+          )}
+          <Icon name={index === current ? on : icon} />
+          {name}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 const ORDER1 = "010-0000-1234\n(04524) 서울 중구 세종대로 110";
 
 function Textarea({
@@ -196,6 +230,7 @@ export function PasteScene() {
           </div>
         </div>
       </Screen>
+      <Tabs />
       <Cursor name={s.aCursor} />
     </Canvas>
   );
@@ -270,6 +305,7 @@ export function ConfirmScene() {
           </div>
         </div>
       </Screen>
+      <Tabs />
       <Cursor name={s.bCursor} />
     </Canvas>
   );
@@ -296,7 +332,7 @@ function Row({
     >
       <div className="flex min-h-11 items-center gap-3">
         <Checkbox />
-        <b className="text-[17px] font-bold">{name}</b>
+        <b className="text-[17px] font-semibold">{name}</b>
         <span
           className={`${areaClass} min-w-0 flex-1 truncate text-[14px] text-sub`}
         >
@@ -314,21 +350,32 @@ function History() {
     <Screen className={`${A} ${s.cHist}`}>
       <Header history />
       <div className="rounded-xl border border-line bg-background px-4 py-3">
-        <div className="grid grid-cols-[auto_1fr] gap-6">
-          {[
-            ["12월 택배", "1", "건"],
-            ["무게", "2", "kg"],
-          ].map(([name, value, unit]) => (
-            <div key={name}>
-              <p className="text-[14px] text-sub">{name}</p>
-              <p>
+        <p className="text-[14px] text-sub">12월 택배</p>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center">
+            {[
+              ["1", "건"],
+              ["2", "kg"],
+            ].map(([value, unit], index) => (
+              <p
+                key={unit}
+                className={index ? `${SHORT_DIVIDER} pl-4` : "pr-4"}
+              >
                 <strong className="text-[26px] font-extrabold leading-8">
                   {value}
                 </strong>{" "}
                 {unit}
               </p>
-            </div>
-          ))}
+            ))}
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/blueberry/parcel-peek.svg"
+            alt=""
+            width={132}
+            height={112}
+            className="-mb-2 -mt-6 h-auto w-[5.25rem]"
+          />
         </div>
       </div>
       <div className="flex h-10 items-center justify-between text-[24px]">
@@ -339,7 +386,11 @@ function History() {
         </span>
         <span className="w-10 text-center text-disabled-text">›</span>
       </div>
-      <p className="text-[17px] font-bold">택배 1건 · 2kg</p>
+      <p className="flex items-center gap-1.5 text-[17px] font-bold">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/blueberry/berry-plain.svg" alt="" width={28} height={28} />
+        택배 1건 · 2kg
+      </p>
       <Row
         name="김하나"
         area="서울 중구"
@@ -373,6 +424,7 @@ export function SendScene() {
       </Screen>
 
       <History />
+      <Tabs />
       <div
         className={`${A} ${s.cDim} absolute inset-0 bg-[rgb(0_17_20/0.4)]`}
       />
@@ -413,6 +465,179 @@ export function SendScene() {
         </div>
       </div>
       <Cursor name={s.cCursor} />
+    </Canvas>
+  );
+}
+
+// 같은 자리에 겹쳐 두고, 누른 뒤에 새 값으로 바뀌어요.
+function Swap({ before, after }: { before: string; after: string }) {
+  return (
+    <span className="relative inline-block whitespace-nowrap">
+      <span className={`${A} ${s.dOld} absolute inset-0`}>{before}</span>
+      <span className={`${A} ${s.dNew}`}>{after}</span>
+    </span>
+  );
+}
+
+function PageTitle({ name }: { name: string }) {
+  return (
+    <div className="relative flex h-11 items-center">
+      <Brand className="absolute -top-6 left-0" />
+      <b className="text-[22px] font-bold">{name}</b>
+    </div>
+  );
+}
+
+const STEP = `${STEP_BUTTON} !cursor-default`;
+
+function PackRow({
+  pack,
+  price,
+  count,
+  plus = "",
+}: {
+  pack: string;
+  price: string;
+  count: ReactNode;
+  plus?: string;
+}) {
+  return (
+    <div className="flex items-center justify-between border-t border-line pt-2">
+      <div>
+        <p className="text-[17px]">{pack}</p>
+        <p className="text-[14px] text-sub">× {price}</p>
+      </div>
+      <div className="flex items-center gap-2">
+        <span className={STEP}>
+          <Icon name="minus" />
+        </span>
+        <span className="w-12 text-center text-[26px] font-semibold">
+          {count}
+        </span>
+        <span className={`${STEP} ${plus}`}>
+          <Icon name="plus" />
+        </span>
+      </div>
+    </div>
+  );
+}
+
+// 통계의 한 줄: 그림 + 이름은 왼쪽, 숫자는 오른쪽
+function StatRow({
+  icon,
+  name,
+  value,
+}: {
+  icon: "box" | "store";
+  name: string;
+  value: string;
+}) {
+  return (
+    <div className="flex min-h-11 items-center justify-between border-t border-line">
+      <span className="flex items-center gap-2">
+        <Icon name={icon} className="size-6 text-[#716F80]" />
+        {name}
+      </span>
+      <span>{value}</span>
+    </div>
+  );
+}
+
+/* ④ 매장에 놓은 팩 수를 + 로 적고 → 통계에서 매출과 출고량 */
+export function StoreScene() {
+  const layer = `${A} absolute inset-0 bg-background`;
+  return (
+    <Canvas>
+      <div className={`${layer} ${s.dStore}`}>
+        <Screen>
+          <PageTitle name="로컬 매장" />
+          <div className="flex h-10 items-center justify-between text-[24px]">
+            <span className="w-10 text-center">‹</span>
+            <span className="flex items-center gap-2 text-[17px] font-bold">
+              12월 21일 (월)
+              <Icon name="calendar" className="size-5" />
+            </span>
+            <span className="w-10 text-center text-disabled-text">›</span>
+          </div>
+          <div className="flex gap-1.5">
+            <span className="flex h-12 items-center rounded-full border border-primary bg-primary-soft px-3.5 font-semibold text-on-primary-soft">
+              전체
+            </span>
+            <span className="flex h-12 items-center rounded-full border border-line-strong bg-background px-3.5">
+              행복마트
+            </span>
+            <span className="flex h-12 items-center rounded-full border border-dashed border-line-strong px-3 text-sub">
+              + 매장
+            </span>
+          </div>
+          <div className={`${CARD} flex flex-col gap-2`}>
+            <p className="flex items-center gap-2 text-[17px] font-semibold">
+              <Icon name="store" className="size-6 text-[#716F80]" />
+              행복마트
+            </p>
+            <PackRow pack="300g" price="9,000원" count="2" />
+            <PackRow
+              pack="500g"
+              price="15,000원"
+              count={<Swap before="3" after="4" />}
+              plus={`${A} ${s.dPlus}`}
+            />
+            <p className="flex items-center justify-between border-t border-line pt-2">
+              <span className="text-[14px] text-sub">
+                합계 <Swap before="2.1kg" after="2.6kg" />
+              </span>
+              <b className="text-[17px] font-semibold">
+                <Swap before="63,000원" after="78,000원" />
+              </b>
+            </p>
+          </div>
+        </Screen>
+        <Tabs current={1} />
+      </div>
+
+      <div className={`${layer} ${s.dStats}`}>
+        <Screen>
+          <PageTitle name="통계" />
+          <div className="flex rounded-xl bg-line p-1">
+            {["일간", "주간", "월간"].map((name) => (
+              <span
+                key={name}
+                className={`flex h-10 flex-1 items-center justify-center rounded-lg ${name === "월간" ? "bg-background font-bold" : "text-sub"}`}
+              >
+                {name}
+              </span>
+            ))}
+          </div>
+          <div className="rounded-xl border border-line bg-background px-4 py-3">
+            <p className="text-[14px] text-sub">수수료·택배비 제외 금액</p>
+            <p>
+              <strong className="text-[26px] font-extrabold leading-8">
+                104,640
+              </strong>{" "}
+              원
+            </p>
+          </div>
+          <div className="rounded-xl border border-line bg-background px-4 py-1">
+            <p className="flex min-h-11 items-center justify-between text-[17px] font-bold">
+              <span>출고량</span>
+              <span>4.6kg</span>
+            </p>
+            <div className="flex h-[76px] items-end justify-between border-t border-line px-2 pt-2">
+              {[10, 24, 18, 44, 64].map((height, index) => (
+                <span
+                  key={index}
+                  className="w-8 rounded-t-md bg-primary opacity-40"
+                  style={{ height }}
+                />
+              ))}
+            </div>
+            <StatRow icon="box" name="택배" value="2kg" />
+            <StatRow icon="store" name="로컬 매장" value="2.6kg" />
+          </div>
+        </Screen>
+        <Tabs current={2} />
+      </div>
+      <Cursor name={s.dCursor} />
     </Canvas>
   );
 }

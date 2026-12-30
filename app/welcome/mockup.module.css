@@ -31,6 +31,10 @@
 .stage .cHist { opacity: 1; }
 .stage .cDetail { max-height: 84px; }
 .stage .cArea { opacity: 0; }
+.stage .dStore,
+.stage .dOld { opacity: 0; }
+.stage .dStats,
+.stage .dNew { opacity: 1; }
 
 @media (prefers-reduced-motion: no-preference) {
   .anim {
@@ -67,6 +71,13 @@
   .cHist { animation-name: cHist; }
   .cDetail { animation-name: cDetail; }
   .cArea { animation-name: cArea; }
+
+  .dStore { animation-name: dStore; }
+  .dStats { animation-name: dStats; }
+  .dOld { animation-name: dOld; }
+  .dNew { animation-name: dNew; }
+  .dPlus { animation-name: dPlus; }
+  .dCursor { animation-name: dCursor; }
 }
 
 /* ① 붙여넣기 → 주문 추가 → 주문 1건 */
@@ -204,4 +215,42 @@
   85%, 90% { opacity: 1; transform: translate(190px, 324px) scale(1); }
   95% { opacity: 1; transform: translate(300px, 450px) scale(1); }
   98%, 100% { opacity: 0; transform: translate(300px, 450px) scale(1); }
+}
+
+/* ④ 매장 팩 수 + → 통계 */
+@keyframes dStore {
+  0%, 48% { opacity: 1; }
+  54%, 93% { opacity: 0; }
+  99%, 100% { opacity: 1; }
+}
+@keyframes dStats {
+  0%, 48% { opacity: 0; }
+  54%, 93% { opacity: 1; }
+  99%, 100% { opacity: 0; }
+}
+@keyframes dOld {
+  0%, 22% { opacity: 1; }
+  24%, 96% { opacity: 0; }
+  98%, 100% { opacity: 1; }
+}
+@keyframes dNew {
+  0%, 22% { opacity: 0; }
+  24%, 96% { opacity: 1; }
+  98%, 100% { opacity: 0; }
+}
+@keyframes dPlus {
+  0%, 19% { transform: none; }
+  21% { transform: scale(0.92); }
+  24%, 100% { transform: none; }
+}
+@keyframes dCursor {
+  0% { opacity: 0; transform: translate(300px, 500px) scale(1); }
+  6% { opacity: 1; transform: translate(300px, 500px) scale(1); }
+  17%, 19% { opacity: 1; transform: translate(330px, 390px) scale(1); }
+  21% { opacity: 1; transform: translate(330px, 390px) scale(0.8); }
+  23%, 30% { opacity: 1; transform: translate(330px, 390px) scale(1); }
+  42%, 44% { opacity: 1; transform: translate(244px, 578px) scale(1); }
+  46% { opacity: 1; transform: translate(244px, 578px) scale(0.8); }
+  48%, 58% { opacity: 1; transform: translate(244px, 578px) scale(1); }
+  66%, 100% { opacity: 0; transform: translate(244px, 578px) scale(1); }
 }
