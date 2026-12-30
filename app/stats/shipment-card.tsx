@@ -38,12 +38,6 @@ const OPEN_NAME = {
   month: "이 달 보기",
 };
 
-// 제목에 넣는 짧은 이름: "4주", "12/23 (수)", "12월"
-function shortTitle(bar: Bar) {
-  if (bar.unit === "month") return `${bar.axis}월`;
-  return bar.date ?? bar.axis;
-}
-
 export function ShipmentCard({ all, bars }: { all: Shipment; bars: Bar[] }) {
   const [picked, setPicked] = useState<number | null>(null);
   // 마우스로 지나가거나 손가락으로 훑는 동안 잠깐 강조할 막대
@@ -65,9 +59,7 @@ export function ShipmentCard({ all, bars }: { all: Shipment; bars: Bar[] }) {
     return () => document.removeEventListener("pointerup", away);
   }, [picked]);
   const bar = picked === null ? null : bars[picked];
-  const data = bar ? bar.data : all;
   const active = hover ?? picked;
-  const shown = active === null ? null : bars[active];
   const max = Math.max(...bars.map((item) => item.data.total), 0);
   // 막대가 많으면 이름은 처음과 끝만 적어요.
   const sparse = bars.length > 8 && bars[0].unit !== "month";
@@ -83,149 +75,153 @@ export function ShipmentCard({ all, bars }: { all: Shipment; bars: Bar[] }) {
   }
 
   return (
-    <section ref={card} aria-label="출고량" className={GROUP}>
-      {/* 막대를 고르거나 지나가면 제목이 그 구간으로 바뀌어요. */}
-      <div aria-live="polite" className={shown ? "text-primary" : ""}>
-        <GroupTitle
-          name={shown ? shortTitle(shown) : "출고량"}
-          value={kgLabel((shown ?? { data: all }).data.total)}
-        />
-      </div>
+    <>
+      <section ref={card} aria-label="출고량" className={GROUP}>
+        <GroupTitle name="출고량" value={kgLabel(all.total)} />
 
-      {bars.length > 0 && (
-        <div className="border-t border-line pt-3">
-          <div
-            className="flex h-36 touch-pan-y gap-1"
-            onPointerDown={(event) => {
-              down.current = indexAt(event);
-            }}
-            onPointerMove={(event) => {
-              if (event.pointerType === "mouse" || event.buttons > 0) {
-                setHover(indexAt(event));
-              }
-            }}
-            onPointerUp={(event) => {
-              if (event.pointerType === "mouse") return;
-              // 훑다가 다른 막대에서 떼면 그 막대를 골라요. 제자리면 누르기로 처리돼요.
-              const index = indexAt(event);
-              if (index !== null && index !== down.current) setPicked(index);
-              setHover(null);
-            }}
-            onPointerCancel={() => setHover(null)}
-            onPointerLeave={() => setHover(null)}
-          >
-            {bars.map((item, index) => (
-              <button
-                key={index}
-                type="button"
-                disabled={item.future}
-                aria-pressed={picked === index}
-                aria-label={`${item.title} ${item.future ? "아직 오지 않음" : kgLabel(item.data.total)}`}
-                onClick={() => setPicked(picked === index ? null : index)}
-                className="flex min-w-0 flex-1 cursor-pointer flex-col items-center disabled:cursor-default"
-              >
-                <span className="flex w-full flex-1 items-end justify-center border-b border-line">
-                  {!item.future && (
-                    <span
-                      className={`w-full max-w-7 rounded-t-md ${
-                        active === index
-                          ? "bg-primary"
-                          : item.data.total === 0
-                            ? "bg-line-strong"
-                            : "bg-primary/40"
-                      }`}
-                      style={{
-                        height:
-                          item.data.total > 0
-                            ? `${Math.max(4, (item.data.total / max) * 100)}%`
-                            : 3,
-                      }}
-                    />
-                  )}
-                </span>
-                <span
-                  className={`flex h-7 items-center text-badge whitespace-nowrap ${
-                    active === index
-                      ? "font-bold text-foreground"
-                      : item.future
-                        ? "text-disabled-text"
-                        : "text-sub"
-                  } ${sparse && index !== 0 && index !== bars.length - 1 ? "invisible" : ""}`}
-                >
-                  {item.axis}
-                </span>
-              </button>
-            ))}
-          </div>
-
-          {bar && (
-            <Link
-              href={bar.href}
-              className="my-1 flex min-h-12 items-center justify-center rounded-lg bg-primary-soft text-small font-semibold text-on-primary-soft"
+        {bars.length > 0 && (
+          <div className="border-t border-line pt-3">
+            <div
+              className="flex h-42 touch-pan-y gap-1"
+              onPointerDown={(event) => {
+                down.current = indexAt(event);
+              }}
+              onPointerMove={(event) => {
+                if (event.pointerType === "mouse" || event.buttons > 0) {
+                  setHover(indexAt(event));
+                }
+              }}
+              onPointerUp={(event) => {
+                if (event.pointerType === "mouse") return;
+                // 훑다가 다른 막대에서 떼면 그 막대를 골라요. 제자리면 누르기로 처리돼요.
+                const index = indexAt(event);
+                if (index !== null && index !== down.current) setPicked(index);
+                setHover(null);
+              }}
+              onPointerCancel={() => setHover(null)}
+              onPointerLeave={() => setHover(null)}
             >
-              {OPEN_NAME[bar.unit]}
-            </Link>
-          )}
-        </div>
-      )}
+              {bars.map((item, index) => (
+                <button
+                  key={index}
+                  type="button"
+                  disabled={item.future}
+                  aria-pressed={picked === index}
+                  aria-label={`${item.title} ${item.future ? "아직 오지 않음" : kgLabel(item.data.total)}`}
+                  onClick={() => setPicked(picked === index ? null : index)}
+                  className="flex min-w-0 flex-1 cursor-pointer flex-col items-center disabled:cursor-default"
+                >
+                  {/* 위 여백은 가장 높은 막대에 붙는 숫자 자리예요. */}
+                  <span className="flex w-full flex-1 items-end justify-center border-b border-line pt-6">
+                    {!item.future && (
+                      <span
+                        className={`relative w-full max-w-7 rounded-t-md ${
+                          active === index
+                            ? "bg-primary"
+                            : item.data.total === 0
+                              ? "bg-line-strong"
+                              : "bg-primary/40"
+                        }`}
+                        style={{
+                          height:
+                            item.data.total > 0
+                              ? `${Math.max(4, (item.data.total / max) * 100)}%`
+                              : 2,
+                        }}
+                      >
+                        {/* 고르거나 지나간 막대의 무게만 그 막대 바로 위에 적어요.
+                            카드의 숫자는 그대로예요. */}
+                        {active === index && (
+                          <span className="absolute bottom-full left-1/2 -translate-x-1/2 pb-1 text-small font-bold whitespace-nowrap text-primary">
+                            {kgLabel(item.data.total)}
+                          </span>
+                        )}
+                      </span>
+                    )}
+                  </span>
+                  <span
+                    className={`flex h-7 items-center text-badge whitespace-nowrap ${
+                      active === index
+                        ? "font-bold text-foreground"
+                        : item.future
+                          ? "text-disabled-text"
+                          : "text-sub"
+                    } ${
+                      sparse &&
+                      (active === null
+                        ? index !== 0 && index !== bars.length - 1
+                        : index !== active)
+                        ? "invisible"
+                        : ""
+                    }`}
+                  >
+                    {item.axis}
+                  </span>
+                </button>
+              ))}
+            </div>
 
-      {bar && data.total === 0 && data.otherGrams === 0 && (
-        <p className="border-t border-line py-3 text-sub">
-          이 구간에는 출고 기록이 없어요.
-        </p>
-      )}
+            {bar && (
+              <Link
+                href={bar.href}
+                className="my-1 flex min-h-12 items-center justify-center rounded-lg bg-primary-soft text-small font-semibold text-on-primary-soft"
+              >
+                {OPEN_NAME[bar.unit]}
+              </Link>
+            )}
+          </div>
+        )}
 
-      {/* 구간이 바뀌면 펼쳐 둔 줄도 새로 그려요. */}
-      <div key={picked ?? "all"}>
         <ul aria-label="출고량 내역" className="flex flex-col pl-2">
           {/* 그 기간에 없는 항목은 0으로 보여 주지 않고 줄을 빼요. */}
-          {data.parcelCount > 0 && (
+          {all.parcelCount > 0 && (
             <Row
               icon="box"
               name="택배"
               value={
                 <>
                   <span className="mr-2 text-small text-sub">
-                    {data.parcelCount}건
+                    {all.parcelCount}건
                   </span>
-                  {kgLabel(data.parcelGrams)}
+                  {kgLabel(all.parcelGrams)}
                 </>
               }
-              lines={data.parcelLines}
+              lines={all.parcelLines}
             />
           )}
-          {data.deliveryLines.length > 0 && (
+          {all.deliveryLines.length > 0 && (
             <Row
               icon="store"
               name="로컬 매장"
-              value={kgLabel(data.deliveryGrams)}
-              lines={data.deliveryLines}
+              value={kgLabel(all.deliveryGrams)}
+              lines={all.deliveryLines}
             />
           )}
-          {data.directCount > 0 && (
+          {all.directCount > 0 && (
             <Row
               icon="direct"
               name="직접 배송"
-              value={kgLabel(data.directGrams)}
-              lines={data.directLines}
+              value={kgLabel(all.directGrams)}
+              lines={all.directLines}
             />
           )}
         </ul>
-        {data.otherGrams > 0 && (
-          <ul
-            aria-label="기타"
-            className="flex flex-col border-t border-line-strong pl-2"
-          >
+      </section>
+
+      {/* 기타(후숙·기타)는 출고량 합계에 안 들어가서 카드를 따로 둬요. */}
+      {all.otherGrams > 0 && (
+        <section aria-label="기타" className={`${GROUP} text-sub`}>
+          <ul className="flex flex-col pl-2">
             <Row
               bare
               icon="other"
               name="기타"
-              value={kgLabel(data.otherGrams)}
-              lines={data.otherLines}
+              value={kgLabel(all.otherGrams)}
+              lines={all.otherLines}
             />
           </ul>
-        )}
-      </div>
-    </section>
+        </section>
+      )}
+    </>
   );
 }

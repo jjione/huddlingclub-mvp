@@ -177,7 +177,7 @@ export async function MonthSummary({ day }: { day: string }) {
         {returnedGrams > 0 && (
           <span className="flex items-center justify-between gap-2 text-small text-sub">
             <span>회수</span>
-            <span>{kgLabel(returnedGrams)}</span>
+            <span>−{kgLabel(returnedGrams)}</span>
           </span>
         )}
       </summary>

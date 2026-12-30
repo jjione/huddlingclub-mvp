@@ -11,6 +11,7 @@ import { KeepPlace } from "@/app/stats/keep-place";
 import { PeriodBar } from "@/app/stats/period-bar";
 import { GROUP, GroupTitle, Row, type Line } from "@/app/stats/rows";
 import { ShipmentCard, type Shipment } from "@/app/stats/shipment-card";
+import { ShowCost } from "@/app/stats/show-cost";
 import { TabBar } from "@/app/tab-bar";
 import { cutOf, returnedBetween, type Adjustment } from "@/lib/adjustments";
 import { dayInKorea, shiftDay, todayInKorea } from "@/lib/days";
@@ -148,23 +149,23 @@ function shipmentOf(
       store.grams > 0 || returns.some((row) => row.store_name === name),
   );
   const deliveryLines: Line[] = weighed.map(([name, store]) => {
-    // 회수가 있으면 무게가 왜 줄었는지 팩 수로 한 줄만 보여 줘요.
-    const packs = new Map<number, number>();
-    for (const row of returns) {
-      if (row.store_name !== name) continue;
-      packs.set(row.pack_grams, (packs.get(row.pack_grams) ?? 0) + row.count);
-    }
-    const returned = [...packs]
-      .sort(([a], [b]) => a - b)
-      .map(([grams, count]) => `${grams}g ${count}팩`)
-      .join(" · ");
-    const details: [string, string][] = returned ? [["회수", returned]] : [];
+    // 회수가 있으면 가져다 놓은 양에서 빼는 모양으로 보여 줘요.
+    // 매출 내역처럼 빼는 것은 "−"로 적어요.
+    const returned = returns
+      .filter((row) => row.store_name === name)
+      .reduce((sum, row) => sum + row.pack_grams * row.count, 0);
+    const details: [string, string][] =
+      returned > 0
+        ? [
+            ["납품", kgLabel(store.grams)],
+            ["회수", `−${kgLabel(returned)}`],
+          ]
+        : [];
     return {
       name,
       value: kgLabel(Math.max(0, netGrams.get(name) ?? store.grams)),
       details,
-      // 회수가 있는 매장만 굵어 보이지 않게 해요.
-      plain: true,
+      store: true,
     };
   });
   const directDay = direct
@@ -493,6 +494,7 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
         const cut = cuts.get(name);
         return {
           name,
+          store: true,
           value: wonLabel(store.sales - (cut ? cut.lost + cut.off : 0)),
           details: [
             ...[...store.packs]
@@ -635,50 +637,10 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
             <Art name="peek" width={80} height={51} className="berry-peek" />
           </div>
         </div>
-        {sales > 0 ? (
-          <>
-            {/* "매출·비용 내역"을 누르면 거기서 뺀 것(수수료·택배비)이 펼쳐져요. */}
-            <details
-              key={`${first}.${last}`}
-              className="group border-t border-line [interpolate-size:allow-keywords] [&::details-content]:h-0 [&::details-content]:overflow-clip [&::details-content]:[transition:height_220ms,content-visibility_220ms_allow-discrete] open:[&::details-content]:h-auto motion-reduce:[&::details-content]:[transition:none]"
-            >
-              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-small text-sub [&::-webkit-details-marker]:hidden">
-                <span>매출·비용 내역</span>
-                <span className="flex items-center gap-2 text-foreground">
-                  {wonLabel(sales)}
-                  <Icon
-                    name="down"
-                    className="size-5 shrink-0 text-sub transition-transform group-open:rotate-180"
-                  />
-                </span>
-              </summary>
-              <ul aria-label="비용" className="flex flex-col text-small">
-                <CostLine
-                  // 기간 안에 수수료율이 하나면 이름에 붙여요.
-                  name={
-                    salesByPercent.size === 1
-                      ? `수수료 ${[...salesByPercent.keys()][0]}%`
-                      : "수수료"
-                  }
-                  value={`−${wonLabel(fee)}`}
-                  lines={[...salesByPercent].map(
-                    ([percent, amount]) => `${wonLabel(amount)} × ${percent}%`,
-                  )}
-                />
-                {shipping > 0 && (
-                  <CostLine
-                    name="택배비"
-                    value={`−${wonLabel(shipping)}`}
-                    lines={[...shippingByPrice].map(
-                      ([price, count]) => `${count}건 × ${wonLabel(price)}`,
-                    )}
-                  />
-                )}
-              </ul>
-            </details>
-          </>
-        ) : (
+        {sales === 0 ? (
           <MissingAmount href={missingHref} />
+        ) : (
+          fee + shipping > 0 && <ShowCost />
         )}
       </section>
 
@@ -725,6 +687,47 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
               />
             )}
           </ul>
+          {/* 비용(수수료·택배비)은 매출 아래에 두고, 누르면 계산식이 펼쳐져요. */}
+          {fee + shipping > 0 && (
+            <details
+              id="cost"
+              key={`${first}.${last}`}
+              className="group border-t border-line-strong [interpolate-size:allow-keywords] [&::details-content]:h-0 [&::details-content]:overflow-clip [&::details-content]:[transition:height_220ms,content-visibility_220ms_allow-discrete] open:[&::details-content]:h-auto motion-reduce:[&::details-content]:[transition:none]"
+            >
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 text-strong font-bold [&::-webkit-details-marker]:hidden">
+                <span>비용</span>
+                <span className="flex items-center gap-1">
+                  −{wonLabel(fee + shipping)}
+                  <Icon
+                    name="down"
+                    className="size-5 shrink-0 text-sub transition-transform group-open:rotate-180"
+                  />
+                </span>
+              </summary>
+              <ul aria-label="비용" className="flex flex-col pl-2 text-small">
+                {fee > 0 && (
+                  <CostLine
+                    name="수수료"
+                    value={`−${wonLabel(fee)}`}
+                    lines={[...salesByPercent].map(
+                      ([percent, amount]) =>
+                        `매장 ${wonLabel(amount)} × ${percent}%`,
+                    )}
+                  />
+                )}
+                {shipping > 0 && (
+                  <CostLine
+                    name="택배비"
+                    value={`−${wonLabel(shipping)}`}
+                    lines={[...shippingByPrice].map(
+                      ([price, count]) =>
+                        `무료배송 ${count}건 × ${wonLabel(price)}`,
+                    )}
+                  />
+                )}
+              </ul>
+            </details>
+          )}
         </section>
       )}
     </>
@@ -742,7 +745,7 @@ function CostLine({
   lines: string[];
 }) {
   return (
-    <li className="border-t border-line py-2 pr-7">
+    <li className="border-t border-line py-2 pr-6">
       <p className="flex justify-between gap-2">
         <span>{name}</span>
         <span>{value}</span>
