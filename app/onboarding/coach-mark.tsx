@@ -92,6 +92,8 @@ export function CoachMark({
   // 택배 3단계는 "보내기"를 가리지 않게 늘 말풍선을 위에 둬요.
   const onTop = !guide && step === 3;
   const bubble = useRef<HTMLDivElement>(null);
+  // 떠 있는 것의 왼쪽 기준점. PC에서는 스크롤 막대 자리를 양쪽에 비워 두어(globals.css) 0이 아니에요.
+  const origin = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<Place | null>(null);
 
   useLayoutEffect(() => {
@@ -110,9 +112,10 @@ export function CoachMark({
     const measure = () => {
       const { screen, across, width, height } = sizes();
       const rect = target.getBoundingClientRect();
+      const zero = origin.current?.getBoundingClientRect().left ?? 0;
       const box = {
         top: rect.top - PAD,
-        left: rect.left - PAD,
+        left: rect.left - zero - PAD,
         width: rect.width + PAD * 2,
         height: rect.height + PAD * 2,
       };
@@ -124,7 +127,7 @@ export function CoachMark({
         (below < height && over > below);
       const maxHeight = Math.max(150, above ? over : below);
       const shown = Math.min(height, maxHeight);
-      const center = rect.left + rect.width / 2;
+      const center = rect.left - zero + rect.width / 2;
       const left = Math.min(
         Math.max(center - width / 2, EDGE),
         across - EDGE - width,
@@ -208,6 +211,7 @@ export function CoachMark({
 
   return (
     <div className={styles.layer}>
+      <div ref={origin} aria-hidden="true" className="fixed left-0 top-0" />
       {box && (
         <>
           {/* 밝은 칸 바깥은 네 조각으로 눌리지 않게 막아요. */}

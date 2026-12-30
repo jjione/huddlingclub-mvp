@@ -144,7 +144,7 @@ a:active {
     animation: berry-hop 420ms;
   }
   .berry-bounce {
-    animation: berry-hop 700ms 3 200ms;
+    animation: berry-bounce 1.4s ease-in-out 200ms infinite;
   }
   .berry-tilt {
     animation: berry-tilt 460ms 400ms;
@@ -173,6 +173,21 @@ a:active {
   }
   80% {
     scale: 1.08 0.92;
+  }
+}
+
+/* 연습 완료 창: 1.4초마다 한 번씩 뛰고 잠깐 쉬어요. */
+@keyframes berry-bounce {
+  20% {
+    translate: 0 -8px;
+  }
+  38% {
+    translate: 0 0;
+    scale: 1.06 0.94;
+  }
+  50% {
+    translate: 0 0;
+    scale: 1;
   }
 }
 
