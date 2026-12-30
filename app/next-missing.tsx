@@ -11,7 +11,7 @@ export function NextDay({ href, label }: { href: string; label: string }) {
       <div className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--tab-h)+12px)] z-[9] flex justify-center px-5">
         <Link
           href={href}
-          className="pointer-events-auto flex min-h-14 items-center gap-1 rounded-lg border border-line-strong bg-background pr-4 pl-5 font-semibold shadow-lg"
+          className="pointer-events-auto flex min-h-14 items-center gap-1 rounded-xl bg-foreground/80 pr-4 pl-5 font-semibold text-background backdrop-blur-sm"
         >
           {label}
           <Icon name="right" className="size-5" />
