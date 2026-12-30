@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Art, Basket } from "@/app/berry";
-import { Brand } from "@/app/brand";
+import { PageHeader } from "@/app/page-header";
 import { Icon } from "@/app/icons";
 import { CoachMark } from "@/app/onboarding/coach-mark";
 import { DoneModal } from "@/app/onboarding/done-modal";
@@ -125,19 +125,22 @@ export function StorePractice({
   return (
     // 아래를 비워 둬야 말풍선 자리를 만들 수 있게 화면을 올릴 수 있어요.
     <div data-practice-board className="flex flex-col gap-3 pb-[60vh]">
-      <div className="-mb-0.5 flex items-center justify-between">
-        <Brand />
-        <span
-          aria-hidden="true"
-          className="-my-2 -mr-2.5 flex size-11 items-center justify-center text-sub"
-        >
-          <Icon name="help" className="size-6" />
-        </span>
-      </div>
-      <h1 className="flex min-h-11 items-center gap-2 text-title font-bold">
-        로컬 매장
-        <span className="text-small font-normal text-sub">(연습)</span>
-      </h1>
+      <PageHeader
+        title={
+          <>
+            로컬 매장
+            <span className="text-small font-normal text-sub">(연습)</span>
+          </>
+        }
+        help={
+          <span
+            aria-hidden="true"
+            className="-mr-2.5 flex size-11 items-center justify-center text-sub"
+          >
+            <Icon name="help" className="size-6" />
+          </span>
+        }
+      />
       <div aria-hidden="true" className="flex items-center justify-between">
         <span className="flex size-12 items-center justify-center">
           <Icon name="left" />

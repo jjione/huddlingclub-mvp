@@ -64,7 +64,7 @@ export function StoreGuide() {
 
   return (
     <>
-      <div className="relative -my-2 -mr-2.5">
+      <div className="relative -mr-2.5">
         <button
           ref={opener}
           type="button"

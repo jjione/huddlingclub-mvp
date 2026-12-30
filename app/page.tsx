@@ -1,5 +1,5 @@
 import { Berries } from "@/app/berry";
-import { Brand } from "@/app/brand";
+import { PageHeader } from "@/app/page-header";
 import { io } from "next/cache";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -22,36 +22,31 @@ export default function Home() {
   );
 }
 
-// 맨 윗줄: 서비스 이름과 오른쪽 위의 "?"(첫 주문 연습). 로컬 매장의 "?"와 같은 자리예요.
-function TopRow() {
-  return (
-    <div className="-mb-0.5 flex items-center justify-between">
-      <Brand />
-      <Link
-        href="/?guide=1"
-        aria-label="사용법"
-        className={`${HELP_BUTTON} -my-2 -mr-2.5`}
-      >
-        <Icon name="help" className="size-6 text-sub" />
-      </Link>
-    </div>
-  );
-}
-
-// 제목 줄의 오른쪽 끝에 "주문 기록"
+// 로고 줄의 "?"(첫 주문 연습)와 제목 줄의 "주문 기록"
 function ParcelHeader() {
   return (
-    <header className="flex items-center justify-between gap-2">
-      <h1 className="text-title font-bold">주문 붙여넣기</h1>
-      {/* 주문 기록 화면의 "내려받기"와 같은 글자 버튼. ">"는 다른 화면으로 간다는 뜻이에요. */}
-      <Link
-        href="/history"
-        className={`${TEXT_BUTTON} flex items-center gap-0.5 whitespace-nowrap text-small text-sub`}
-      >
-        주문 기록
-        <Icon name="right" className="size-5" />
-      </Link>
-    </header>
+    <PageHeader
+      title="주문 붙여넣기"
+      help={
+        <Link
+          href="/?guide=1"
+          aria-label="사용법"
+          className={`${HELP_BUTTON} -mr-2.5`}
+        >
+          <Icon name="help" className="size-6 text-sub" />
+        </Link>
+      }
+      aside={
+        // 주문 기록 화면의 "내려받기"와 같은 글자 버튼. ">"는 다른 화면으로 간다는 뜻이에요.
+        <Link
+          href="/history"
+          className={`${TEXT_BUTTON} flex items-center gap-0.5 whitespace-nowrap text-small text-sub`}
+        >
+          주문 기록
+          <Icon name="right" className="size-5" />
+        </Link>
+      }
+    />
   );
 }
 
@@ -59,7 +54,6 @@ function ParcelHeader() {
 function PasteLoading() {
   return (
     <>
-      <TopRow />
       <ParcelHeader />
       <p className="text-center text-small text-sub">
         확인 중 <Berries />
@@ -87,7 +81,6 @@ async function PasteScreen() {
 
   return (
     <>
-      <TopRow />
       <ParcelHeader />
       <Onboarding userId={data.claims.sub} newUser={newUser}>
         <PasteBoard />

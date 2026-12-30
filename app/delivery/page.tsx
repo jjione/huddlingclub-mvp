@@ -1,5 +1,5 @@
 import { Berries, DiaryArt } from "@/app/berry";
-import { Brand } from "@/app/brand";
+import { PageHeader } from "@/app/page-header";
 import { StoreGuide } from "@/app/delivery/store-guide";
 import { cutOf, type Adjustment, returnedBetween } from "@/lib/adjustments";
 import { io } from "next/cache";
@@ -19,7 +19,7 @@ import { storeTotal } from "@/lib/delivery-setup";
 import { keepBack, statsHref } from "@/lib/stats-return";
 import { sumWeights } from "@/lib/totals";
 import { createClient } from "@/lib/supabase/server";
-import { PAGE, TITLE } from "@/app/ui";
+import { PAGE } from "@/app/ui";
 
 function cutAmount(deliveries: Parameters<typeof cutOf>[0], item: Adjustment) {
   const { lost, off } = cutOf(deliveries, item);
@@ -47,17 +47,11 @@ export default function DeliveryPage({
 }) {
   return (
     <main className={PAGE}>
-      {/* 맨 윗줄: 서비스 이름과 오른쪽 위의 "?"(사용법) */}
-      <div className="-mb-0.5 flex items-center justify-between">
-        <Brand />
-        <StoreGuide />
-      </div>
+      <PageHeader title="로컬 매장" help={<StoreGuide />} />
+      {/* 달력에서 들어왔을 때의 뒤로 가기. 머리말 아래에 둬야 제목이 밀리지 않아요. */}
       <Suspense>
         <BackToCalendar />
       </Suspense>
-      <header className="flex items-center gap-2">
-        <h1 className={TITLE}>로컬 매장</h1>
-      </header>
       <Suspense
         fallback={
           <p role="status" className="text-center text-small text-sub">

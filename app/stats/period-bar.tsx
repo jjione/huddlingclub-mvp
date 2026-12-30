@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { PageHeader } from "@/app/page-header";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/app/icons";
 import { recordDays } from "@/app/stats/actions";
-import { PRIMARY, TITLE } from "@/app/ui";
+import { PRIMARY } from "@/app/ui";
 import { dayLabel, monthOf, shiftDay } from "@/lib/days";
 import {
   daysBetween,
@@ -144,9 +145,7 @@ export function PeriodBar({
 
   return (
     <>
-      <header className="flex items-center">
-        <h1 className={TITLE}>통계</h1>
-      </header>
+      <PageHeader title="통계" />
 
       <nav aria-label="조회 단위" className="flex rounded-xl bg-line p-1">
         {TABS.map(({ tab, name }) => {

@@ -2,7 +2,7 @@ import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Art } from "@/app/berry";
-import { Brand } from "@/app/brand";
+import { PageHeader } from "@/app/page-header";
 import { LargeToggle } from "@/app/large-toggle";
 import { LogoutButton } from "@/app/logout-button";
 import { NumberSetting } from "@/app/settings/number-setting";
@@ -16,13 +16,12 @@ import {
 } from "@/lib/rates";
 import { SHIPPING_PER_ORDER } from "@/lib/sale-price";
 import { createClient } from "@/lib/supabase/server";
-import { PAGE, TITLE } from "@/app/ui";
+import { PAGE } from "@/app/ui";
 
 export default function SettingsPage() {
   return (
     <main className={PAGE}>
-      <Brand className="-mb-0.5" />
-      <h1 className={TITLE}>설정</h1>
+      <PageHeader title="설정" />
       <Suspense fallback={<Rows />}>
         <SettingsRows />
       </Suspense>

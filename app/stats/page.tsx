@@ -1,5 +1,4 @@
 import { Art, Berries, DiaryArt } from "@/app/berry";
-import { Brand } from "@/app/brand";
 import { io } from "next/cache";
 import Link from "next/link";
 import { cookies } from "next/headers";
@@ -7,6 +6,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { LoadFailed } from "@/app/history/states";
 import { Icon } from "@/app/icons";
+import { PageHeader } from "@/app/page-header";
 import { KeepPlace } from "@/app/stats/keep-place";
 import { PeriodBar } from "@/app/stats/period-bar";
 import { GROUP, GroupTitle, Row, type Line } from "@/app/stats/rows";
@@ -29,7 +29,7 @@ import {
 } from "@/lib/stats-period";
 import { createClient } from "@/lib/supabase/server";
 import { kgLabel, sumWeights } from "@/lib/totals";
-import { PAGE, TITLE } from "@/app/ui";
+import { PAGE } from "@/app/ui";
 
 type SearchParams = Promise<{
   range?: string | string[];
@@ -201,11 +201,10 @@ export default function StatsPage({
 }) {
   return (
     <main className={PAGE}>
-      <Brand className="-mb-0.5" />
       <Suspense
         fallback={
           <>
-            <h1 className={TITLE}>통계</h1>
+            <PageHeader title="통계" />
             <p role="status" className="text-center text-small text-sub">
               확인 중 <Berries />
             </p>
