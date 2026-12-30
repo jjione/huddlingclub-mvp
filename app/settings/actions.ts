@@ -51,3 +51,27 @@ export async function saveRate(
   refresh();
   return { ok: true };
 }
+
+// 바뀐 내역 한 줄을 지워요. 그 기간은 바로 앞의 값으로 계산해요.
+export async function deleteRate(
+  kind: RateKind,
+  start: string,
+): Promise<Result> {
+  if ((kind !== "fee" && kind !== "shipping") || !isDay(start)) {
+    return { ok: false };
+  }
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  if (!data?.claims) return { ok: false, error: "다시 로그인해 주세요." };
+
+  // DB의 권한 규칙 때문에 자기 것만 지워져요.
+  const { error } = await supabase
+    .from("farm_rates")
+    .delete()
+    .eq("kind", kind)
+    .eq("start_date", start);
+  if (error)
+    return { ok: false, error: "지우지 못했어요. 다시 시도해 주세요." };
+  refresh();
+  return { ok: true };
+}

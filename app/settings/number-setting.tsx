@@ -2,7 +2,7 @@
 
 import { Berries } from "@/app/berry";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { saveRate } from "@/app/settings/actions";
+import { deleteRate, saveRate } from "@/app/settings/actions";
 import { CARD_BUTTON, FIELD } from "@/app/ui";
 import type { RateKind } from "@/lib/rates";
 import { formatDigits } from "@/lib/sale-price";
@@ -81,6 +81,8 @@ export function NumberSetting({
   const [start, setStart] = useState(today);
   const [end, setEnd] = useState("");
   const [error, setError] = useState("");
+  // X를 눌러 지울지 묻는 중인 줄의 시작일
+  const [removing, setRemoving] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   function open() {
@@ -89,6 +91,7 @@ export function NumberSetting({
     setStart(today);
     setEnd("");
     setError("");
+    setRemoving(null);
     setEditing(true);
   }
 
@@ -107,6 +110,19 @@ export function NumberSetting({
           return;
         }
         setError(result.error ?? "저장하지 못했어요.");
+      } catch {
+        setError("인터넷을 확인해 주세요.");
+      }
+    });
+  }
+
+  function remove(day: string) {
+    setError("");
+    startTransition(async () => {
+      try {
+        const result = await deleteRate(kind, day);
+        if (result.ok) setRemoving(null);
+        else setError(result.error ?? "지우지 못했어요.");
       } catch {
         setError("인터넷을 확인해 주세요.");
       }
@@ -279,17 +295,59 @@ export function NumberSetting({
           {[...changes].reverse().map((change, index, list) => {
             // 뒤집은 목록이라 바로 앞 항목이 다음 변경이에요.
             const next = index > 0 ? list[index - 1].start : null;
+            const period = `${short(change.start, today)}${
+              next ? ` ~ ${short(dayBefore(next), today)}` : "부터"
+            }`;
             return (
-              <li key={change.start} className="flex justify-between">
-                <span>
-                  {short(change.start, today)}
-                  {next ? ` ~ ${short(dayBefore(next), today)}` : "부터"}
-                </span>
-                <span>{label(change.value)}</span>
+              <li key={change.start}>
+                <div className="flex h-8 items-center">
+                  <span className="flex-1">{period}</span>
+                  <span>{label(change.value)}</span>
+                  <button
+                    type="button"
+                    aria-label={`${period} ${label(change.value)} 지우기`}
+                    aria-expanded={removing === change.start}
+                    disabled={pending}
+                    className="-mr-3 flex h-8 w-11 cursor-pointer items-center justify-center"
+                    onClick={() => setRemoving(change.start)}
+                  >
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 12 12"
+                      className="size-3"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                    >
+                      <path d="M2 2l8 8M10 2l-8 8" />
+                    </svg>
+                  </button>
+                </div>
+                {removing === change.start && (
+                  <div className="flex items-center justify-end gap-2 pb-1">
+                    <p className="flex-1 text-error">지울까요?</p>
+                    <button
+                      type="button"
+                      disabled={pending}
+                      className={CARD_BUTTON}
+                      onClick={() => setRemoving(null)}
+                    >
+                      취소
+                    </button>
+                    <button
+                      type="button"
+                      disabled={pending}
+                      className={`${CARD_BUTTON} text-error`}
+                      onClick={() => remove(change.start)}
+                    >
+                      삭제
+                    </button>
+                  </div>
+                )}
               </li>
             );
           })}
-          <li className="flex justify-between">
+          <li className="flex h-8 items-center justify-between pr-8">
             <span>처음 ~ {short(dayBefore(changes[0].start), today)}</span>
             <span>{label(base)}</span>
           </li>
