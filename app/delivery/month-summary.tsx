@@ -1,6 +1,6 @@
 import { Icon } from "@/app/icons";
 import { LoadFailed } from "@/app/history/states";
-import { cutOf, type Adjustment } from "@/lib/adjustments";
+import { cutOf, returnedBetween, type Adjustment } from "@/lib/adjustments";
 import { monthOf, shiftDay } from "@/lib/days";
 import { OTHER_KINDS, wonLabel } from "@/lib/delivery-setup";
 import { readAll } from "@/lib/read-all";
@@ -56,17 +56,18 @@ export async function MonthSummary({ day }: { day: string }) {
           "adjust_date, store_name, pack_grams, discard_count, discount_count, discount_price",
         )
         .gte("adjust_date", first)
-        .lt("adjust_date", until)
+        // 이 달에 놓은 것을 다음 달 초에 회수했을 수 있어요.
+        .lt("adjust_date", shiftDay(until, 14))
         .order("id")
         .range(from, to),
     ),
-    // 원래 가격을 찾으려고 지난달 끝의 납품까지 읽어요.
-    readAll<Parameters<typeof cutOf>[0][number]>((from, to) =>
+    // 원래 가격과 놓은 날을 찾으려고 앞뒤 2주의 납품까지 읽어요.
+    readAll<Parameters<typeof returnedBetween>[0][number]>((from, to) =>
       supabase
         .from("deliveries")
-        .select("delivery_date, store_name, pack_grams, pack_price")
+        .select("delivery_date, store_name, pack_grams, pack_count, pack_price")
         .gte("delivery_date", shiftDay(first, -14))
-        .lt("delivery_date", until)
+        .lt("delivery_date", shiftDay(until, 14))
         .order("id")
         .range(from, to),
     ),
@@ -85,7 +86,7 @@ export async function MonthSummary({ day }: { day: string }) {
     !harvests.length &&
     !deliveries.length &&
     !others.length &&
-    !adjusted.length
+    !adjusted.some((row) => row.adjust_date < until)
   ) {
     return (
       <p className="py-3 text-center text-small text-sub">
@@ -114,7 +115,7 @@ export async function MonthSummary({ day }: { day: string }) {
     );
   }
   // 회수·할인한 만큼 빼서 카드·통계와 같은 금액을 보여요.
-  for (const row of adjusted) {
+  for (const row of adjusted.filter((item) => item.adjust_date < until)) {
     const { lost, off } = cutOf(priced, row);
     moneyByStore.set(
       row.store_name,
@@ -122,6 +123,19 @@ export async function MonthSummary({ day }: { day: string }) {
     );
     if (!byStore.has(row.store_name)) byStore.set(row.store_name, 0);
   }
+  // 통계의 출고량과 같이, 회수한 무게는 가져다 놓았던 날에서 빼요.
+  const returns = returnedBetween(priced, adjusted, first, until);
+  for (const row of returns) {
+    byStore.set(
+      row.store_name,
+      (byStore.get(row.store_name) ?? 0) - row.pack_grams * row.count,
+    );
+  }
+  for (const [name, grams] of byStore) byStore.set(name, Math.max(0, grams));
+  const returnedGrams = returns.reduce(
+    (sum, row) => sum + row.pack_grams * row.count,
+    0,
+  );
   const moneyTotal = [...moneyByStore.values()].reduce((sum, n) => sum + n, 0);
   const stores = [...byStore].sort((a, b) => b[1] - a[1]);
   // 종류별 합계 (정해진 순서대로, 적은 것만)
@@ -133,7 +147,7 @@ export async function MonthSummary({ day }: { day: string }) {
   })).filter((item) => item.grams > 0);
   const deliveryGrams = stores.reduce((sum, [, grams]) => sum + grams, 0);
 
-  // 접어 두면 제목과 수확·납품 합계 한 줄만 보여요. 눌러서 펼치면 기타와 매장별이 나와요.
+  // 접어 두면 제목과 수확·납품 합계 한 줄만 보여요. 눌러서 펼치면 그 외와 매장별이 나와요.
   const hasDetails = byKind.length > 0 || stores.length > 0;
   return (
     <details
@@ -159,13 +173,18 @@ export async function MonthSummary({ day }: { day: string }) {
         </span>
         <Figure name="수확" text={kgLabel(harvestGrams)} />
         <Figure name="로컬 매장" text={kgLabel(deliveryGrams)} />
+        {returnedGrams > 0 && (
+          <span className="text-right text-small text-sub">
+            회수 {kgLabel(returnedGrams)}을 뺀 양이에요
+          </span>
+        )}
       </summary>
       {byKind.length > 0 && (
         <ul
-          aria-label="기타"
+          aria-label="그 외"
           className="mt-3 flex flex-col gap-1 border-t border-line pt-2"
         >
-          <li className="text-small text-sub">기타</li>
+          <li className="text-small text-sub">그 외</li>
           {byKind.map((item) => (
             <li key={item.kind} className="flex justify-between">
               <span>{item.kind}</span>

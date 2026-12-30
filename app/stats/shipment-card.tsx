@@ -12,6 +12,8 @@ export type Shipment = {
   parcelGrams: number;
   parcelLines: Line[];
   deliveryGrams: number;
+  // 로컬 매장 출고량에서 뺀 회수 무게
+  returnedGrams: number;
   deliveryLines: Line[];
   directCount: number;
   directGrams: number;
@@ -24,6 +26,8 @@ export type Bar = {
   unit: "day" | "week" | "month";
   axis: string;
   title: string;
+  // 하루 막대의 "12/23 (수)"
+  date: string | null;
   // 이 구간만 따로 보는 주소
   href: string;
   future: boolean;
@@ -36,10 +40,10 @@ const OPEN_NAME = {
   month: "이 달 보기",
 };
 
-// 제목에 넣는 짧은 이름: "4주", "화요일", "12월", "12/23"
+// 제목에 넣는 짧은 이름: "4주", "12/23 (수)", "12월"
 function shortTitle(bar: Bar) {
   if (bar.unit === "month") return `${bar.axis}월`;
-  return /^[일월화수목금토]$/.test(bar.axis) ? `${bar.axis}요일` : bar.axis;
+  return bar.date ?? bar.axis;
 }
 
 export function ShipmentCard({ all, bars }: { all: Shipment; bars: Bar[] }) {
@@ -196,7 +200,16 @@ export function ShipmentCard({ all, bars }: { all: Shipment; bars: Bar[] }) {
             <Row
               icon="store"
               name="로컬 매장"
-              value={kgLabel(data.deliveryGrams)}
+              value={
+                <>
+                  {data.returnedGrams > 0 && (
+                    <span className="mr-2 text-small text-sub">
+                      회수 {kgLabel(data.returnedGrams)} 뺌
+                    </span>
+                  )}
+                  {kgLabel(data.deliveryGrams)}
+                </>
+              }
               lines={data.deliveryLines}
             />
           )}

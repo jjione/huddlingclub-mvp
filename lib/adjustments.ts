@@ -56,3 +56,26 @@ export function originalPrice(deliveries: Delivered[], item: Adjustment) {
     ? { price: found.pack_price as number, date: found.delivery_date }
     : null;
 }
+
+// 출고량에서 뺄 회수 무게. 가져온 날이 아니라 "가져다 놓았던 날"에서 빼요.
+// 통계(합계·그래프), 로컬 매장의 월 합계와 그날 합계가 모두 이 기준이에요.
+// 가격을 안 적었어도 무게는 빼요. 가져다 놓은 기록이 없으면 가져온 날로 쳐요.
+export function returnedBetween(
+  deliveries: (Delivered & { pack_count: number })[],
+  adjustments: Adjustment[],
+  first: string,
+  until: string,
+) {
+  const placed = deliveries
+    .filter((row) => row.pack_count > 0)
+    .map((row) => ({ ...row, pack_price: 1 }));
+  return adjustments
+    .filter((item) => item.discard_count > 0)
+    .map((item) => ({
+      store_name: item.store_name,
+      pack_grams: item.pack_grams,
+      count: item.discard_count,
+      soldDate: originalPrice(placed, item)?.date ?? item.adjust_date,
+    }))
+    .filter((item) => item.soldDate >= first && item.soldDate < until);
+}

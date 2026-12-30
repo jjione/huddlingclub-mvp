@@ -28,7 +28,8 @@ export default function SettingsPage() {
   );
 }
 
-const ROW = "flex min-h-14 items-center justify-between border-t border-line";
+const ROW =
+  "flex min-h-14 items-center justify-between border-t border-line first:border-t-0";
 
 type Setting = Omit<Parameters<typeof NumberSetting>[0], "kind" | "today">;
 
@@ -41,20 +42,23 @@ function Rows({
 }) {
   return (
     <div>
-      <div className={ROW}>
-        <span>큰글 사용</span>
-        <LargeToggle />
-      </div>
-      {rates &&
-        (["fee", "shipping"] as const).map((kind) => (
-          <div key={kind} className={ROW}>
-            <NumberSetting kind={kind} today={rates.today} {...rates[kind]} />
-          </div>
-        ))}
-      <div className={ROW}>
-        {logout && (
-          <LogoutButton className="flex min-h-11 cursor-pointer items-center" />
-        )}
+      {/* 다른 화면처럼 항목을 흰 카드 한 장에 담아요. */}
+      <div className="rounded-xl border border-line bg-background px-4">
+        <div className={ROW}>
+          <span>큰글 사용</span>
+          <LargeToggle />
+        </div>
+        {rates &&
+          (["fee", "shipping"] as const).map((kind) => (
+            <div key={kind} className={ROW}>
+              <NumberSetting kind={kind} today={rates.today} {...rates[kind]} />
+            </div>
+          ))}
+        <div className={ROW}>
+          {logout && (
+            <LogoutButton className="flex min-h-11 cursor-pointer items-center" />
+          )}
+        </div>
       </div>
       <Art
         name="cluster"

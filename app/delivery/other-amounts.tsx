@@ -89,7 +89,7 @@ export function OtherAmounts({
     setPicked({ kind: unused[0], existing: false });
   }
 
-  // "기타" 칸 전체를 눌러요. 적은 것이 없으면 바로 입력칸, 있으면 알약을 펼치거나 접어요.
+  // "그 외" 칸 전체를 눌러요. 적은 것이 없으면 바로 입력칸, 있으면 알약을 펼치거나 접어요.
   function toggle() {
     if (items.length === 0) {
       if (picked) setPicked(null);
@@ -108,16 +108,17 @@ export function OtherAmounts({
     <>
       <button
         type="button"
-        aria-label={`기타 ${total} ${items.length === 0 ? "추가" : "보기"}`}
+        aria-label={`그 외 ${total} ${items.length === 0 ? "추가" : "보기"}`}
         aria-expanded={shown || picked !== null}
         className={`flex min-h-12 cursor-pointer flex-col items-center justify-center gap-0.5 py-2 ${SHORT_DIVIDER}`}
         onClick={toggle}
       >
         <span className="flex items-center gap-1 text-small text-sub">
-          기타
-          <span className="flex size-5 items-center justify-center rounded-full border border-line-strong">
-            <Icon name="plus" className="size-3" />
-          </span>
+          그 외
+          <Icon
+            name="down"
+            className={`size-4 transition-transform ${shown || picked ? "rotate-180" : ""}`}
+          />
         </span>
         <span className={items.length === 0 ? "text-sub" : "font-semibold"}>
           {total}
@@ -173,7 +174,7 @@ export function OtherAmounts({
               {unused.length > 0 && !picked && (
                 <button
                   type="button"
-                  aria-label="기타 추가"
+                  aria-label="그 외 추가"
                   className="relative flex cursor-pointer items-center gap-1 rounded-full border border-dashed border-line-strong bg-background px-3 py-1 text-small text-sub after:absolute after:inset-x-0 after:-inset-y-2"
                   onClick={add}
                 >

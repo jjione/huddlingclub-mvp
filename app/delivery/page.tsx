@@ -1,7 +1,7 @@
 import { Berries, DiaryArt } from "@/app/berry";
 import { Brand } from "@/app/brand";
 import { StoreGuide } from "@/app/delivery/store-guide";
-import { cutOf, type Adjustment } from "@/lib/adjustments";
+import { cutOf, type Adjustment, returnedBetween } from "@/lib/adjustments";
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -102,6 +102,7 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
     others,
     adjusted,
     recent,
+    later,
   ] = await Promise.all([
     supabase
       .from("harvests")
@@ -140,9 +141,17 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
     // 회수·할인의 원래 가격을 찾으려고 2주 전까지의 납품을 읽어요 (통계와 같은 기준).
     supabase
       .from("deliveries")
-      .select("delivery_date, store_name, pack_grams, pack_price")
+      .select("delivery_date, store_name, pack_grams, pack_count, pack_price")
       .gte("delivery_date", shiftDay(day, -14))
-      .lte("delivery_date", day),
+      .lte("delivery_date", shiftDay(day, 14)),
+    // 이 날 가져다 놓은 것을 나중에 회수했는지 (D31)
+    supabase
+      .from("delivery_adjustments")
+      .select(
+        "adjust_date, store_name, pack_grams, discard_count, discount_count, discount_price",
+      )
+      .gte("adjust_date", day)
+      .lte("adjust_date", shiftDay(day, 14)),
   ]);
   const { data, error: harvestError } = harvest;
   const error =
@@ -154,6 +163,12 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
       count: row.pack_count,
     })),
   );
+  const returnedGrams = returnedBetween(
+    recent.data ?? [],
+    later.data ?? [],
+    day,
+    shiftDay(day, 1),
+  ).reduce((sum, row) => sum + row.pack_grams * row.count, 0);
   // 수확도 택배도 납품도 기타도 없는 날
   const empty =
     !data &&
@@ -269,6 +284,7 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
             parcelGrams={parcel.grams}
             parcelUnknown={parcel.unknown}
             deliveryGrams={deliveryGrams}
+            returnedGrams={returnedGrams}
             day={day}
             others={(others.data ?? []) as OtherItem[]}
           />

@@ -143,6 +143,8 @@ export function PasteBoard() {
 
   // 오늘 보낸 건수. 작성 중인 주문이 없을 때만 다시 읽어요.
   const [sentToday, setSentToday] = useState(0);
+  // 지난 주문을 검색하는 중인지
+  const [finding, setFinding] = useState(false);
   const idle = Boolean(draft) && !draft?.items.length && !draft?.text;
   // 보라 테두리로 부르는 건 처음 들어왔을 때만. 다른 곳을 한 번 누르면 평소 선으로 돌아가요.
   const [invite, setInvite] = useState(true);
@@ -574,10 +576,12 @@ export function PasteBoard() {
       <PastOrders
         added={judged.map(({ order }) => order)}
         onPick={addFromHistory}
+        onSearching={setFinding}
       />
 
       {/* 아직 아무것도 없을 때, 붙여넣으면 무엇이 되는지 알려 줘요. */}
-      {items.length === 0 && !text && (
+      {/* 검색 중에는 숨겨서, 안내가 두 개 겹쳐 보이지 않게 해요. */}
+      {items.length === 0 && !text && !finding && (
         <p className="py-6 text-center text-small text-sub">
           {sentToday > 0 ? (
             <>

@@ -45,10 +45,13 @@ export const samePerson = (a: Order, b: Order) =>
 export function PastOrders({
   added,
   onPick,
+  onSearching,
 }: {
   // 지금 목록에 있는 주문
   added: Order[];
   onPick: (text: string) => void;
+  // 검색 중인지. 아래의 빈 화면 그림을 숨기는 데 써요.
+  onSearching: (searching: boolean) => void;
 }) {
   const [list, setList] = useState<PastOrder[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -64,6 +67,7 @@ export function PastOrders({
 
   function close() {
     setQuery("");
+    onSearching(false);
     setList(null);
     setFailed(false);
   }
@@ -82,9 +86,12 @@ export function PastOrders({
           onFocus={() => {
             if (!query) load();
           }}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            onSearching(Boolean(event.target.value.trim()));
+          }}
           aria-label="지난 주문 검색"
-          placeholder="이름, 주소, 연락처 검색"
+          placeholder="지난 주문 이름, 주소, 연락처 검색"
           autoComplete="off"
           // 브라우저의 파란 X는 숨기고, 아래에 같은 모양의 X를 둬요.
           className="min-w-0 flex-1 bg-transparent py-3 outline-none placeholder:text-sub [&::-webkit-search-cancel-button]:appearance-none"
@@ -95,6 +102,7 @@ export function PastOrders({
             aria-label="검색어 지우기"
             onClick={() => {
               setQuery("");
+              onSearching(false);
               input.current?.focus();
             }}
             className="-mr-2 flex size-11 shrink-0 cursor-pointer items-center justify-center"
@@ -127,7 +135,7 @@ export function PastOrders({
               확인 중 <Berries />
             </p>
           ) : found.length === 0 ? (
-            <p role="status" className="text-center text-small">
+            <p role="status" className="mt-2 text-center text-small">
               <Art
                 name="search-empty"
                 width={88}

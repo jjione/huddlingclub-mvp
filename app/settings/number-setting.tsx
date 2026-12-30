@@ -169,6 +169,8 @@ export function NumberSetting({
           {name}
           {helpTip}
         </span>
+        {/* 지금 쓰는 값은 수정을 누르지 않아도 보여요. */}
+        <span className="ml-auto mr-1 font-semibold">{label(value)}</span>
         <button
           type="button"
           aria-label={`${name} 수정`}
