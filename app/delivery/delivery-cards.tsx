@@ -581,7 +581,7 @@ function SizeRow({
         <div className="flex min-w-0 flex-col items-start">
           <span className="text-strong">{packLabel(grams)}</span>
           {price !== null ? (
-            <span className="text-small text-sub">
+            <span className="whitespace-nowrap text-small text-sub">
               × {price.toLocaleString("ko-KR")}원
             </span>
           ) : onEdit ? (

@@ -45,7 +45,8 @@ export function DaySummary({
       {left !== null && (
         <StickyLeft text={kgLabel(Math.abs(left))} short={short} />
       )}
-      <div className="flex items-end justify-between gap-2">
+      {/* 수확량을 고치는 동안에는 바구니를 숨겨, "저장·취소"가 한 줄에 들어가게 해요. */}
+      <div className="flex items-end justify-between gap-2 [&:has(form)>span]:hidden">
         <div className="flex min-w-0 flex-col">
           <HarvestBox key={day} day={day} grams={harvestGrams} short={short} />
           {/* 전날 딴 것을 보낸 날은 마이너스 대신 "초과"로 보여 줘요. */}
