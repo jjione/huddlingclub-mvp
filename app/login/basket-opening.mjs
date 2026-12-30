@@ -46,17 +46,17 @@ function showLoginLogo(slot,svg,loginArea,line=makeCaption(16)){
       .basket-lid-closed{opacity:0}
       @media (prefers-reduced-motion:no-preference){
         .basket-breeze{transform-box:fill-box;transform-origin:0% 94%;
-          animation:basket-breeze-v3 6s cubic-bezier(.43,0,.4,1) infinite}
+          animation:basket-breeze-v3 4s cubic-bezier(.43,0,.4,1) infinite}
         .basket-lid-open{transform-box:fill-box;transform-origin:center;
           animation:basket-lid-open-v2 3s ease-in-out infinite}
         .basket-lid-closed{animation:basket-lid-closed-v2 3s ease-in-out infinite}
       }
       .basket-at-rest .basket-lid-open,.basket-at-rest .basket-lid-closed,.basket-at-rest .basket-breeze{animation:none}
       @keyframes basket-breeze-v3{
-        0%,23%,41%,100%{transform:rotate(0deg)}
-        28%{transform:rotate(-10deg)}
-        33.5%{transform:rotate(6deg)}
-        37.5%{transform:rotate(-2deg)}
+        0%,30%,57%,100%{transform:rotate(0deg)}
+        37.5%{transform:rotate(-10deg)}
+        45.75%{transform:rotate(6deg)}
+        51.75%{transform:rotate(-2deg)}
       }
       @keyframes basket-lid-open-v2{
         0%,23%,30%,100%{transform:scale(1);opacity:1}
