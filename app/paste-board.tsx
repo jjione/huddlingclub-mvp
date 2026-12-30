@@ -746,7 +746,6 @@ export function PasteBoard() {
       {!typing && <ToTop raised={ready.length > 0} />}
 
       <Toast
-        berry
         raised={ready.length > 0}
         error={copyResult === "failed"}
         message={

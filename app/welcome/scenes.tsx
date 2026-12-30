@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import s from "./mockup.module.css";
 import { Brand } from "@/app/brand";
 import { Icon } from "@/app/icons";
-import { CheckIcon } from "@/app/toast";
+import { Berry } from "@/app/toast";
 import { CARD, CARD_CHECK, PRIMARY, SOFT } from "@/app/ui";
 
 // 아이폰 안에 들어가는 화면 그림이에요. 실제 화면(주문 붙여넣기·보낸 기록)과 같은 모양을
@@ -380,7 +380,7 @@ export function SendScene() {
         <p
           className={`${A} ${s.cToast} flex w-[350px] items-center gap-3 rounded-xl bg-foreground/80 px-5 py-4 text-[16px] font-bold text-background backdrop-blur-sm`}
         >
-          <CheckIcon />
+          <Berry />
           주소를 복사했어요.
         </p>
       </div>
