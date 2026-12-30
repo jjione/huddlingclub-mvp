@@ -670,13 +670,13 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
       />
       {/* 이 금액은 맨 위에: 이 화면에서 가장 알고 싶은 숫자예요. */}
       <section
-        aria-label="예상 정산금액"
+        aria-label="예상 정산 금액"
         className="flex flex-col gap-1 rounded-xl border border-line bg-background px-4 pt-4 pb-2"
       >
         {/* 두 알이 아랫줄의 구분선 뒤에서 올라와요. */}
         <div className="flex items-end justify-between gap-1">
           <div className="flex min-w-0 flex-col gap-1 pb-2">
-            <p className="text-small text-sub">예상 정산금액</p>
+            <p className="text-small text-sub">예상 정산 금액</p>
             {sales > 0 && (
               <p>
                 <strong className="text-number font-extrabold break-all">

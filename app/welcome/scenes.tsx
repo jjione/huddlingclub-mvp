@@ -609,7 +609,7 @@ export function StoreScene() {
             ))}
           </div>
           <div className="rounded-xl border border-line bg-background px-4 py-3">
-            <p className="text-[14px] text-sub">예상 정산금액</p>
+            <p className="text-[14px] text-sub">예상 정산 금액</p>
             <p>
               <strong className="text-[26px] font-extrabold leading-8">
                 104,640
