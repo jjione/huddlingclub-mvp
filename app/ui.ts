@@ -12,6 +12,10 @@ export const TEXT_BUTTON =
 // 카드 안 버튼은 글자는 작고 굵지 않게, 누르는 칸은 44px 이상
 export const CARD_BUTTON =
   "min-h-11 min-w-11 cursor-pointer px-2 text-small disabled:cursor-default disabled:text-disabled-text";
+// 카드 아래 줄의 수정·삭제·원문은 회색 글자. 빨간색은 마지막 확인의 "삭제"에만 써요.
+export const CARD_LINK = `${CARD_BUTTON} text-sub`;
+// 값이나 카드 제목 옆의 "수정"은 작은 알약
+export const PILL = "rounded-full border border-line-strong px-2.5 py-0.5";
 export const CARD_ACTIONS = "-mb-2 flex flex-wrap justify-end gap-2";
 // 보통 카드는 흰색, 확인이 필요하거나 고치는 중인 카드만 회색 바탕
 export const CARD = "rounded-xl border border-line bg-background p-4";

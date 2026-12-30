@@ -46,6 +46,8 @@ export function OtherAmounts({
     direct?.amount != null ? direct.amount.toLocaleString("ko-KR") : "",
   );
   const [message, setMessage] = useState("");
+  // 삭제를 한 번 더 묻는 중인 종류
+  const [asking, setAsking] = useState<OtherKind | null>(null);
   const [amountFirst, setAmountFirst] = useState(openDirect);
   const [pending, startTransition] = useTransition();
   // 적은 알약을 펼쳤는지. 금액이 빠진 직접 배송이 있으면 처음부터 펼쳐요.
@@ -148,6 +150,7 @@ export function OtherAmounts({
                   }`}
                   onClick={() => {
                     setMessage("");
+                    setAsking(null);
                     setText(gramsToKgText(item.grams));
                     setWon(item.amount?.toLocaleString("ko-KR") ?? "");
                     setAmountFirst(
@@ -261,8 +264,21 @@ export function OtherAmounts({
                   {message}
                 </p>
               )}
-              <div className="flex items-center justify-between gap-2">
-                {picked.existing ? (
+              {picked.existing && asking === picked.kind ? (
+                <div
+                  role="alertdialog"
+                  aria-label="삭제 확인"
+                  className="flex items-center justify-end gap-2"
+                >
+                  <p className="flex-1">{picked.kind} 기록을 삭제할까요?</p>
+                  <button
+                    type="button"
+                    className={TEXT_BUTTON}
+                    disabled={pending}
+                    onClick={() => setAsking(null)}
+                  >
+                    취소
+                  </button>
                   <button
                     type="button"
                     className={`${TEXT_BUTTON} text-error`}
@@ -271,38 +287,51 @@ export function OtherAmounts({
                       run(() => deleteOtherAmount(day, picked.kind))
                     }
                   >
-                    지우기
-                  </button>
-                ) : (
-                  <span />
-                )}
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    className={TEXT_BUTTON}
-                    disabled={pending}
-                    onClick={() => {
-                      setPicked(null);
-                      setMessage("");
-                    }}
-                  >
-                    취소
-                  </button>
-                  <button
-                    type="submit"
-                    className={PRIMARY}
-                    disabled={pending || text.trim() === ""}
-                  >
-                    {pending ? (
-                      <>
-                        저장 중 <Berries />
-                      </>
-                    ) : (
-                      "저장"
-                    )}
+                    삭제
                   </button>
                 </div>
-              </div>
+              ) : (
+                <div className="flex items-center justify-between gap-2">
+                  {picked.existing ? (
+                    <button
+                      type="button"
+                      className={`${TEXT_BUTTON} text-sub`}
+                      disabled={pending}
+                      onClick={() => setAsking(picked.kind)}
+                    >
+                      삭제
+                    </button>
+                  ) : (
+                    <span />
+                  )}
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      className={TEXT_BUTTON}
+                      disabled={pending}
+                      onClick={() => {
+                        setPicked(null);
+                        setMessage("");
+                      }}
+                    >
+                      취소
+                    </button>
+                    <button
+                      type="submit"
+                      className={PRIMARY}
+                      disabled={pending || text.trim() === ""}
+                    >
+                      {pending ? (
+                        <>
+                          저장 중 <Berries />
+                        </>
+                      ) : (
+                        "저장"
+                      )}
+                    </button>
+                  </div>
+                </div>
+              )}
             </form>
           )}
         </div>

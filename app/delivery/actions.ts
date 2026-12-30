@@ -39,7 +39,7 @@ export async function saveHarvest(
       .delete()
       .eq("harvest_date", day);
     if (error) {
-      return { ok: false, message: "지우지 못했어요. 다시 시도해 주세요." };
+      return { ok: false, message: "삭제하지 못했어요. 다시 시도해 주세요." };
     }
     refresh();
     return { ok: true };
@@ -189,7 +189,7 @@ export async function renameStore(
       : SAVE_FAILED;
   }
   if (!data?.length) {
-    return { ok: false, message: "이미 지워진 매장이에요. 새로고침해 주세요." };
+    return { ok: false, message: "이미 삭제된 매장이에요. 새로고침해 주세요." };
   }
   refresh();
   return { ok: true };
@@ -219,7 +219,7 @@ export async function deleteStore(
     .eq("delivery_date", day)
     .eq("store_name", clean);
   if (records.error) {
-    return { ok: false, message: "지우지 못했어요. 다시 시도해 주세요." };
+    return { ok: false, message: "삭제하지 못했어요. 다시 시도해 주세요." };
   }
   const adjusted = await supabase
     .from("delivery_adjustments")
@@ -228,11 +228,11 @@ export async function deleteStore(
     .eq("store_name", clean);
   // 표를 만드는 SQL 전이면 지울 것도 없어요.
   if (adjusted.error && adjusted.error.code !== "PGRST205") {
-    return { ok: false, message: "지우지 못했어요. 다시 시도해 주세요." };
+    return { ok: false, message: "삭제하지 못했어요. 다시 시도해 주세요." };
   }
   const { error } = await supabase.from("stores").delete().eq("name", clean);
   if (error) {
-    return { ok: false, message: "지우지 못했어요. 다시 시도해 주세요." };
+    return { ok: false, message: "삭제하지 못했어요. 다시 시도해 주세요." };
   }
   refresh();
   return { ok: true };
@@ -260,7 +260,7 @@ export async function deleteDayRecords(
     .eq("adjust_date", day)
     .eq("store_name", clean);
   if (adjusted.error && adjusted.error.code !== "PGRST205") {
-    return { ok: false, message: "지우지 못했어요. 다시 시도해 주세요." };
+    return { ok: false, message: "삭제하지 못했어요. 다시 시도해 주세요." };
   }
   const { error } = await supabase
     .from("deliveries")
@@ -268,7 +268,7 @@ export async function deleteDayRecords(
     .eq("delivery_date", day)
     .eq("store_name", clean);
   if (error) {
-    return { ok: false, message: "지우지 못했어요. 다시 시도해 주세요." };
+    return { ok: false, message: "삭제하지 못했어요. 다시 시도해 주세요." };
   }
   refresh();
   return { ok: true };
@@ -288,7 +288,7 @@ export async function addPackSize(
 
   const id = await storeId(supabase, name);
   if (!id) {
-    return { ok: false, message: "이미 지워진 매장이에요. 새로고침해 주세요." };
+    return { ok: false, message: "이미 삭제된 매장이에요. 새로고침해 주세요." };
   }
   const { error } = await supabase
     .from("pack_sizes")
@@ -318,7 +318,7 @@ export async function renamePackSize(
 
   const id = await storeId(supabase, name);
   if (!id) {
-    return { ok: false, message: "이미 지워진 매장이에요. 새로고침해 주세요." };
+    return { ok: false, message: "이미 삭제된 매장이에요. 새로고침해 주세요." };
   }
   const { data, error } = await supabase
     .from("pack_sizes")
@@ -334,7 +334,7 @@ export async function renamePackSize(
   if (!data?.length) {
     return {
       ok: false,
-      message: "이미 지워진 팩 종류예요. 새로고침해 주세요.",
+      message: "이미 삭제된 팩 종류예요. 새로고침해 주세요.",
     };
   }
   refresh();
@@ -360,7 +360,7 @@ export async function deletePackSize(
 
   const id = await storeId(supabase, name);
   if (!id) {
-    return { ok: false, message: "이미 지워진 매장이에요. 새로고침해 주세요." };
+    return { ok: false, message: "이미 삭제된 매장이에요. 새로고침해 주세요." };
   }
   const { error } = await supabase
     .from("pack_sizes")
@@ -368,7 +368,7 @@ export async function deletePackSize(
     .eq("store_id", id)
     .eq("grams", grams);
   if (error) {
-    return { ok: false, message: "지우지 못했어요. 다시 시도해 주세요." };
+    return { ok: false, message: "삭제하지 못했어요. 다시 시도해 주세요." };
   }
   refresh();
   return { ok: true };
@@ -450,7 +450,7 @@ export async function deleteOtherAmount(
     p_grams: 0,
   });
   if (error) {
-    return { ok: false, message: "지우지 못했어요. 다시 시도해 주세요." };
+    return { ok: false, message: "삭제하지 못했어요. 다시 시도해 주세요." };
   }
   refresh();
   return { ok: true };
@@ -552,7 +552,7 @@ export async function deleteAdjustment(id: string): Promise<SaveResult> {
     .delete()
     .eq("id", id);
   if (error) {
-    return { ok: false, message: "지우지 못했어요. 다시 시도해 주세요." };
+    return { ok: false, message: "삭제하지 못했어요. 다시 시도해 주세요." };
   }
   refresh();
   return { ok: true };

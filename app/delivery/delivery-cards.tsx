@@ -17,7 +17,15 @@ import {
 import { Icon } from "@/app/icons";
 import { StorePills } from "@/app/delivery/store-pills";
 import { Leftover, type LeftoverValue } from "@/app/delivery/leftover";
-import { CARD, CARD_BUTTON, FIELD, PRIMARY, TEXT_BUTTON } from "@/app/ui";
+import {
+  CARD,
+  CARD_BUTTON,
+  FIELD,
+  PRIMARY,
+  TEXT_BUTTON,
+  CARD_LINK,
+  PILL,
+} from "@/app/ui";
 import {
   MAX_PACK_COUNT,
   cleanStoreName,
@@ -402,9 +410,9 @@ function StoreCard({
       <div
         className={`${CARD} flex flex-col gap-2`}
         role="alertdialog"
-        aria-label="지우기 확인"
+        aria-label="삭제 확인"
       >
-        <p>{name}의 이 날 로컬 매장 기록을 지울까요?</p>
+        <p>{name}의 이 날 로컬 매장 기록을 삭제할까요?</p>
         <p className="text-small text-sub">다른 날의 기록은 그대로 남아요.</p>
         <Alert text={message} />
         <div className="flex justify-end gap-2">
@@ -483,17 +491,17 @@ function StoreCard({
               className={`${CARD_BUTTON} text-sub`}
               onClick={() => setEditing(true)}
             >
-              수정
+              <span className={PILL}>수정</span>
             </button>
           )}
           {!store.registered && (
             <button
               type="button"
               aria-label={`${name} 이 날 기록 삭제`}
-              className={`${CARD_BUTTON} text-error`}
+              className={CARD_LINK}
               onClick={() => setRemoving(true)}
             >
-              삭제
+              <span className={PILL}>삭제</span>
             </button>
           )}
         </div>
@@ -832,11 +840,11 @@ function CardEditor({
       <div
         className="flex flex-col gap-2"
         role="alertdialog"
-        aria-label="지우기 확인"
+        aria-label="삭제 확인"
       >
-        <p>{store.name}을(를) 지울까요?</p>
+        <p>{store.name}을(를) 삭제할까요?</p>
         <p className="text-small text-sub">
-          이 매장의 팩 종류와 이 날 적은 로컬 매장 기록이 함께 지워져요. 다른
+          이 매장의 팩 종류와 이 날 적은 로컬 매장 기록이 함께 삭제돼요. 다른
           날의 기록은 그대로 남아요.
         </p>
         <Alert text={message} />
@@ -890,7 +898,7 @@ function CardEditor({
               <span className="text-sub line-through">{row.text}g</span>
               {row.from !== null && countOf(store.name, row.from) > 0 && (
                 <span className="text-small text-sub">
-                  오늘 적은 {countOf(store.name, row.from)}팩도 함께 지워져요
+                  오늘 적은 {countOf(store.name, row.from)}팩도 함께 삭제돼요
                 </span>
               )}
             </div>
@@ -985,7 +993,7 @@ function CardEditor({
             setConfirming(true);
           }}
         >
-          매장 지우기
+          매장 삭제
         </button>
         <div className="flex gap-2">
           <button

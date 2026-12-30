@@ -28,6 +28,7 @@ import {
   PRIMARY,
   SOFT,
   TEXT_BUTTON,
+  CARD_LINK,
 } from "@/app/ui";
 import {
   clearDraft,
@@ -469,12 +470,12 @@ export function PasteBoard() {
         <p>
           {items.length > 0
             ? `작성 중인 주문 ${items.length}건을 모두 삭제할까요?`
-            : "입력한 글을 지울까요?"}
+            : "입력한 글을 삭제할까요?"}
         </p>
         {ready.length > 0 && doubtful.length > 0 && (
           <p className="text-small text-sub">
             전달할 수 있는 {ready.length}건과 확인이 필요한 {doubtful.length}
-            건이 함께 지워져요.
+            건이 함께 삭제돼요.
           </p>
         )}
         <p className="text-small text-sub">
@@ -1100,7 +1101,7 @@ function OrderCard({
                   onClick={() => setShowOriginal(!showOriginal)}
                   aria-expanded={showOriginal}
                   aria-label={`${label} 원문`}
-                  className={CARD_BUTTON}
+                  className={CARD_LINK}
                 >
                   원문
                 </button>
@@ -1136,7 +1137,7 @@ function OrderCard({
                   }))
                 }
                 aria-label={`${label} 수정`}
-                className={CARD_BUTTON}
+                className={CARD_LINK}
               >
                 수정
               </button>
@@ -1144,7 +1145,7 @@ function OrderCard({
                 type="button"
                 onClick={onRemove}
                 aria-label={`${label} 삭제`}
-                className={CARD_BUTTON}
+                className={CARD_LINK}
               >
                 삭제
               </button>

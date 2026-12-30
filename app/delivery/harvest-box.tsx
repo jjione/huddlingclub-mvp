@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { saveHarvest } from "@/app/delivery/actions";
 import { gramsToKgText } from "@/lib/harvest";
 import { kgLabel } from "@/lib/totals";
+import { PILL } from "@/app/ui";
 
 const SMALL_BUTTON =
   "min-h-11 cursor-pointer px-1.5 text-small disabled:cursor-default disabled:text-disabled-text";
@@ -131,9 +132,7 @@ export function HarvestBox({
             className={`${SMALL_BUTTON} min-w-11 text-sub`}
             onClick={open}
           >
-            <span className="rounded-full border border-line-strong px-2.5 py-0.5">
-              수정
-            </span>
+            <span className={PILL}>수정</span>
           </button>
         </>
       )}

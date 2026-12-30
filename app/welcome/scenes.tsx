@@ -63,7 +63,7 @@ function Header({ history = false }: { history?: boolean }) {
           ) : (
             <span className="flex items-center gap-1">
               주문 기록
-              <Icon name="record" className="size-4" />
+              <Icon name="right" className="size-4" />
             </span>
           )}
         </span>
@@ -94,7 +94,7 @@ function Cursor({ name }: { name: string }) {
 }
 
 // 카드 안 글자 버튼 (실제 화면과 같이 카드 맨 아래 오른쪽 줄에 둬요)
-const ACTION = "relative flex min-h-10 items-center px-2";
+const ACTION = "relative flex min-h-10 items-center px-2 text-sub";
 const ACTIONS = "flex justify-end gap-2 text-[14px]";
 
 // 접힌 입력창 자리의 "주문 추가하기"

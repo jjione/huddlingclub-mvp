@@ -8,7 +8,7 @@ import {
   type SaveResult,
 } from "@/app/delivery/actions";
 import { Icon } from "@/app/icons";
-import { CARD_BUTTON, FIELD, PRIMARY, TEXT_BUTTON } from "@/app/ui";
+import { FIELD, PRIMARY, TEXT_BUTTON, CARD_LINK } from "@/app/ui";
 import { MAX_PACK_COUNT, packLabel, wonLabel } from "@/lib/delivery-setup";
 
 export type LeftoverValue = {
@@ -279,7 +279,7 @@ export function Leftover({
                     <button
                       type="button"
                       aria-label={`${text} 삭제`}
-                      className={CARD_BUTTON}
+                      className={CARD_LINK}
                       disabled={pending}
                       onClick={() => run(() => deleteAdjustment(item.id))}
                     >

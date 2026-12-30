@@ -1,9 +1,10 @@
 "use client";
 
 import { Berries } from "@/app/berry";
+import { Icon } from "@/app/icons";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { deleteRate, saveRate } from "@/app/settings/actions";
-import { CARD_BUTTON, FIELD } from "@/app/ui";
+import { CARD_BUTTON, FIELD, PILL } from "@/app/ui";
 import type { RateKind } from "@/lib/rates";
 import { formatDigits } from "@/lib/sale-price";
 
@@ -122,7 +123,7 @@ export function NumberSetting({
       try {
         const result = await deleteRate(kind, day);
         if (result.ok) setRemoving(null);
-        else setError(result.error ?? "지우지 못했어요.");
+        else setError(result.error ?? "삭제하지 못했어요.");
       } catch {
         setError("인터넷을 확인해 주세요.");
       }
@@ -174,12 +175,10 @@ export function NumberSetting({
         <button
           type="button"
           aria-label={`${name} 수정`}
-          className={`${CARD_BUTTON} text-sub`}
+          className={`${CARD_BUTTON} -mr-2 text-sub`}
           onClick={open}
         >
-          <span className="rounded-full border border-line-strong px-2.5 py-0.5">
-            수정
-          </span>
+          <span className={PILL}>수정</span>
         </button>
       </>
     );
@@ -307,27 +306,18 @@ export function NumberSetting({
                   <span>{label(change.value)}</span>
                   <button
                     type="button"
-                    aria-label={`${period} ${label(change.value)} 지우기`}
+                    aria-label={`${period} ${label(change.value)} 삭제`}
                     aria-expanded={removing === change.start}
                     disabled={pending}
                     className="-mr-3 flex h-8 w-11 cursor-pointer items-center justify-center"
                     onClick={() => setRemoving(change.start)}
                   >
-                    <svg
-                      aria-hidden="true"
-                      viewBox="0 0 12 12"
-                      className="size-3"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                    >
-                      <path d="M2 2l8 8M10 2l-8 8" />
-                    </svg>
+                    <Icon name="trash" className="size-5" />
                   </button>
                 </div>
                 {removing === change.start && (
                   <div className="flex items-center justify-end gap-2 pb-1">
-                    <p className="flex-1 text-error">지울까요?</p>
+                    <p className="flex-1 text-error">삭제할까요?</p>
                     <button
                       type="button"
                       disabled={pending}

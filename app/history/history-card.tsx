@@ -9,7 +9,7 @@ import {
   updateSentOrder,
 } from "@/app/history/actions";
 import { SessionHint } from "@/app/session-hint";
-import { CARD_ACTIONS, CARD_BUTTON, FIELD } from "@/app/ui";
+import { CARD_ACTIONS, CARD_BUTTON, FIELD, CARD_LINK } from "@/app/ui";
 import { analyze, orderLines, type Order } from "@/lib/parse-orders";
 import { parseKgPrice, formatDigits } from "@/lib/sale-price";
 import { wonLabel } from "@/lib/delivery-setup";
@@ -332,7 +332,7 @@ export function HistoryCard({
                   );
                 }}
                 aria-label={`${label} 금액 고치기`}
-                className={CARD_BUTTON}
+                className={CARD_LINK}
               >
                 금액
               </button>
@@ -343,7 +343,7 @@ export function HistoryCard({
                   setEditing(orderLines(order).join("\n"));
                 }}
                 aria-label={`${label} 수정`}
-                className={CARD_BUTTON}
+                className={CARD_LINK}
               >
                 수정
               </button>
@@ -351,7 +351,7 @@ export function HistoryCard({
                 type="button"
                 onClick={() => setAsking(true)}
                 aria-label={`${label} 삭제`}
-                className={CARD_BUTTON}
+                className={CARD_LINK}
               >
                 삭제
               </button>

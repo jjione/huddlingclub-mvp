@@ -9,11 +9,12 @@ import { DoneModal } from "@/app/onboarding/done-modal";
 import styles from "@/app/onboarding/onboarding.module.css";
 import {
   CARD,
-  CARD_BUTTON,
   FIELD,
   PRIMARY,
   SHORT_DIVIDER,
   TEXT_BUTTON,
+  CARD_LINK,
+  PILL,
 } from "@/app/ui";
 import { todayInKorea, dayLabel } from "@/lib/days";
 
@@ -331,7 +332,7 @@ export function StorePractice({
             <span className="relative flex">
               연습 매장
               {packs > 0 && (
-                <span className="absolute left-full top-1.5 ml-[3px] size-1.5 rounded-full bg-sub" />
+                <span className="absolute left-full top-1.5 ml-[3px] size-[5px] rounded-full bg-sub" />
               )}
             </span>
           </button>
@@ -355,8 +356,8 @@ export function StorePractice({
               <Icon name="store" className="size-6 text-[#716F80]" />
               연습 매장
             </p>
-            <Shape className={`${CARD_BUTTON} flex items-center text-sub`}>
-              수정
+            <Shape className={`${CARD_LINK} flex items-center`}>
+              <span className={PILL}>수정</span>
             </Shape>
           </div>
           <div className="flex items-center justify-between gap-3">

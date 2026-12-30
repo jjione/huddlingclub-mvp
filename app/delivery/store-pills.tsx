@@ -82,7 +82,7 @@ function Pill({
         {recorded && (
           <span
             aria-hidden="true"
-            className="absolute left-full top-1.5 ml-[3px] size-1.5 rounded-full bg-sub"
+            className="absolute left-full top-1.5 ml-[3px] size-[5px] rounded-full bg-sub"
           />
         )}
       </span>

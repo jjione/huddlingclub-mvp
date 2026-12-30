@@ -71,7 +71,7 @@ export async function deleteRate(
     .eq("kind", kind)
     .eq("start_date", start);
   if (error)
-    return { ok: false, error: "지우지 못했어요. 다시 시도해 주세요." };
+    return { ok: false, error: "삭제하지 못했어요. 다시 시도해 주세요." };
   refresh();
   return { ok: true };
 }
