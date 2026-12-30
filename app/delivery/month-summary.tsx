@@ -173,9 +173,11 @@ export async function MonthSummary({ day }: { day: string }) {
         </span>
         <Figure name="수확" text={kgLabel(harvestGrams)} />
         <Figure name="로컬 매장" text={kgLabel(deliveryGrams)} />
+        {/* 로컬 매장 양에는 안 들어간, 돌아온 양 */}
         {returnedGrams > 0 && (
-          <span className="text-right text-small text-sub">
-            회수 {kgLabel(returnedGrams)} 제외
+          <span className="flex items-center justify-between gap-2 text-small text-sub">
+            <span>회수</span>
+            <span>{kgLabel(returnedGrams)}</span>
           </span>
         )}
       </summary>

@@ -200,16 +200,7 @@ export function ShipmentCard({ all, bars }: { all: Shipment; bars: Bar[] }) {
             <Row
               icon="store"
               name="로컬 매장"
-              value={
-                <>
-                  {data.returnedGrams > 0 && (
-                    <span className="mr-2 text-small text-sub">
-                      회수 {kgLabel(data.returnedGrams)} 제외
-                    </span>
-                  )}
-                  {kgLabel(data.deliveryGrams)}
-                </>
-              }
+              value={kgLabel(data.deliveryGrams)}
               lines={data.deliveryLines}
             />
           )}
@@ -222,18 +213,30 @@ export function ShipmentCard({ all, bars }: { all: Shipment; bars: Bar[] }) {
             />
           )}
         </ul>
-        {data.otherGrams > 0 && (
+        {/* 선 아래는 합계에 안 들어가는 양이에요: 따로 쓴 "기타"와 돌아온 "회수". */}
+        {(data.otherGrams > 0 || data.returnedGrams > 0) && (
           <ul
-            aria-label="기타"
-            className="flex flex-col border-t border-line-strong pl-2"
+            aria-label="합계에 안 들어가는 양"
+            className="flex flex-col border-t border-line-strong pl-2 text-sub"
           >
-            <Row
-              bare
-              icon="other"
-              name="기타"
-              value={kgLabel(data.otherGrams)}
-              lines={data.otherLines}
-            />
+            {data.otherGrams > 0 && (
+              <Row
+                bare
+                icon="other"
+                name="기타"
+                value={kgLabel(data.otherGrams)}
+                lines={data.otherLines}
+              />
+            )}
+            {data.returnedGrams > 0 && (
+              <Row
+                bare
+                icon="back"
+                name="회수"
+                value={kgLabel(data.returnedGrams)}
+                lines={[]}
+              />
+            )}
           </ul>
         )}
       </div>

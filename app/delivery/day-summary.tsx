@@ -104,7 +104,7 @@ export function DaySummary({
       {/* 남은 양은 가져간 그대로 계산하고, 통계의 출고량은 회수를 빼요. */}
       {returnedGrams > 0 && (
         <p className="pb-1 text-small text-sub">
-          로컬 중 회수 {kgLabel(returnedGrams)} · 통계 출고량에서는 제외
+          로컬 중 회수 {kgLabel(returnedGrams)}
         </p>
       )}
       {parcelUnknown > 0 && (
