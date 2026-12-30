@@ -142,7 +142,7 @@ export function NumberSetting({
       >
         <span
           aria-hidden="true"
-          className={`flex size-4.5 items-center justify-center rounded-full border-2 text-xs font-extrabold ${helpOpen ? "border-foreground bg-foreground text-background" : "border-sub text-sub opacity-50"}`}
+          className={`flex size-4.5 items-center justify-center rounded-full border-2 text-xs font-extrabold ${helpOpen ? "border-foreground bg-foreground text-background" : "border-sub text-sub opacity-70"}`}
         >
           ?
         </span>

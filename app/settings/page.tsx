@@ -48,7 +48,7 @@ function Rows({
       {/* 다른 화면처럼 항목을 흰 카드 한 장에 담아요. */}
       <div className="rounded-xl border border-line bg-background px-4">
         <div className={ROW}>
-          <span>큰글 사용</span>
+          <span>큰 글씨 사용</span>
           <LargeToggle />
         </div>
         {rates &&
@@ -57,6 +57,9 @@ function Rows({
               <NumberSetting kind={kind} today={rates.today} {...rates[kind]} />
             </div>
           ))}
+      </div>
+      {/* 로그아웃은 설정 값이 아니라 나가는 동작이라, 간격을 두고 따로 둬요. */}
+      <div className="mt-4 rounded-xl border border-line bg-background px-4">
         <div className={ROW}>
           {logout && (
             <LogoutButton className="flex min-h-11 cursor-pointer items-center" />

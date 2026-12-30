@@ -43,7 +43,7 @@ function ParcelHeader() {
   return (
     <header className="flex items-center justify-between gap-2">
       <h1 className="text-title font-bold">주문 붙여넣기</h1>
-      {/* 주문 기록 화면의 "내려 받기"와 같은 글자 버튼. ">"는 다른 화면으로 간다는 뜻이에요. */}
+      {/* 주문 기록 화면의 "내려받기"와 같은 글자 버튼. ">"는 다른 화면으로 간다는 뜻이에요. */}
       <Link
         href="/history"
         className={`${TEXT_BUTTON} flex items-center gap-0.5 whitespace-nowrap text-small text-sub`}

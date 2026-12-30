@@ -49,7 +49,7 @@ export function ExportButton() {
           </>
         ) : (
           <>
-            내려 받기
+            내려받기
             <DownloadIcon />
           </>
         )}

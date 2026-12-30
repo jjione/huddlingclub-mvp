@@ -61,7 +61,7 @@ export function LargeToggle() {
       type="button"
       role="switch"
       aria-checked={large}
-      aria-label="큰글 사용"
+      aria-label="큰 글씨 사용"
       onClick={() => write(!large)}
       className="flex min-h-11 shrink-0 cursor-pointer items-center"
     >

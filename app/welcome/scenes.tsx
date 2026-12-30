@@ -64,7 +64,7 @@ function Header({ history = false }: { history?: boolean }) {
         <span className="relative">
           {history ? (
             <span className="flex items-center gap-1">
-              내려 받기
+              내려받기
               <Icon name="download" className="size-4" />
             </span>
           ) : (

@@ -109,7 +109,7 @@ export function CopyBar({
         type="button"
         onClick={copy}
         disabled={disabled || count === 0}
-        // "모두 삭제", "내려 받기"와 같은 작은 글자 버튼
+        // "모두 삭제", "내려받기"와 같은 작은 글자 버튼
         className={`${TEXT_BUTTON} text-small text-sub`}
       >
         {count === 0 ? "선택 복사" : `${count}건 복사`}
