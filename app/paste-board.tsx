@@ -12,6 +12,14 @@ import {
 import { saveSentOrders, getSentToday } from "@/app/actions";
 import { OrderCheckbox, useSelection } from "@/app/copy-bar";
 import { Icon } from "@/app/icons";
+import {
+  finishSending,
+  orderText,
+  postcodeNeeded,
+  removeItem,
+  saveEdit,
+  updateItem,
+} from "@/app/order-actions";
 import { PastOrders } from "@/app/past-orders";
 import { ReloadIcon } from "@/app/reload-icon";
 import { SendConfirm } from "@/app/send-confirm";
@@ -42,10 +50,8 @@ import {
 import {
   analyze,
   formatHeader,
-  formatOrder,
   hasUnit,
   judgeOrders,
-  orderKey,
   orderLines,
   problemNote,
   splitBlocks,
@@ -63,58 +69,6 @@ import {
 import { amountFor, parseKgPrice } from "@/lib/sale-price";
 import { kgLabel, sumWeights } from "@/lib/totals";
 import { deliver } from "@/lib/send";
-
-function updateItem(id: string, change: (item: Item) => Item) {
-  updateDraft((previous) => ({
-    ...previous,
-    items: previous.items.map((item) => (item.id === id ? change(item) : item)),
-  }));
-}
-
-function removeItem(id: string) {
-  updateDraft((previous) => ({
-    ...previous,
-    items: previous.items.filter((item) => item.id !== id),
-  }));
-}
-
-// 고친 글을 다시 읽어요. 빈 줄로 나눠 적으면 주문도 나뉘어요.
-function saveEdit(id: string) {
-  updateDraft((previous) => ({
-    ...previous,
-    items: previous.items.flatMap((item) => {
-      if (item.id !== id) return [item];
-      return splitBlocks(item.editing ?? "").map((block, index) => ({
-        id: index === 0 ? item.id : orderId(),
-        original: item.original,
-        current: toOrderText(block),
-        sentKey: item.sentKey,
-        fromHistory: item.fromHistory,
-      }));
-    }),
-  }));
-}
-
-// 우편번호를 찾아야 하는 주소. 적혀 있으면 찾지 않아요 (D8).
-function postcodeNeeded({ number, order }: Judged) {
-  return number !== null && !order.postcode ? order.address : "";
-}
-
-// 저장에 성공하면 보낸 주문을 화면과 휴대폰에서 지워요.
-// 남은 주문 중 보낸 것과 같은 것은 표시해서 저절로 들어가지 않게 해요.
-function finishSending(pending: Pending) {
-  const sentIds = new Set(pending.orders.map((order) => order.id));
-  const sentKeys = new Set(pending.orders.map(orderKey));
-  updateDraft((previous) => ({
-    text: previous.text,
-    items: previous.items
-      .filter((item) => !sentIds.has(item.id))
-      .map((item) => {
-        const key = orderKey(analyze(item.current).order);
-        return key && sentKeys.has(key) ? { ...item, sentKey: key } : item;
-      }),
-  }));
-}
 
 // 붙여넣은 글은 이 휴대폰 안에만 있어요.
 // 밖으로 나가는 것은 우편번호를 찾을 때의 주소와, 보내기를 눌렀을 때뿐이에요.
@@ -840,26 +794,6 @@ export function PasteBoard() {
       {ready.length > 0 && <div aria-hidden="true" className="h-16 shrink-0" />}
     </div>
   );
-}
-
-// "이대로 넣은" 글은 주소 앞에만 우편번호를 붙이고, 못 찾으면 한 줄 더해요.
-function withPostcode(text: string, address: string, postcode: string) {
-  if (!postcode) return text;
-  return text.includes(address)
-    ? text.replace(address, () => `(${postcode}) ${address}`)
-    : `${text}\n우편번호 ${postcode}`;
-}
-
-// 전달 문자에 들어갈 한 건의 글.
-// 정상은 정해진 형식으로, "이대로 넣은" 글은 손대지 않고 번호만 붙여요.
-function orderText(item: Item, result: Judged, postcode: string) {
-  if (result.number === null) return item.current;
-  return result.asIs
-    ? `${result.number}.\n${withPostcode(item.current, result.order.address, postcode)}`
-    : formatOrder(
-        { ...result.order, postcode: result.order.postcode || postcode },
-        result.number,
-      );
 }
 
 // 주문 한 건 = 글 묶음 하나. 누르면 원문이 보여요.
