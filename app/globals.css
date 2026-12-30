@@ -157,7 +157,7 @@ a:active {
       backwards;
   }
   .message-art #berry {
-    animation: letter-peek 420ms cubic-bezier(0.2, 0.65, 0.3, 1);
+    animation: letter-peek 3s cubic-bezier(0.2, 0.65, 0.3, 1) infinite;
   }
   .login-art .open {
     animation: blink-open 3s step-end infinite;
@@ -204,12 +204,18 @@ a:active {
   }
 }
 
+/* 3초마다 한 번: 0.42초 동안 빼꼼 나왔다가, 끝에서 0.3초 동안 다시 숨어요. */
 @keyframes letter-peek {
-  from {
-    transform: translateY(36px);
+  0%,
+  100% {
+    transform: translateY(30px);
   }
-  83% {
+  12% {
     transform: translateY(-2px);
+  }
+  14%,
+  90% {
+    transform: translateY(0);
   }
 }
 
