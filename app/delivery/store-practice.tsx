@@ -227,15 +227,19 @@ export function StorePractice({
             <Basket grams={left === null ? null : left * 1000} />
           </span>
         </div>
-        <div
-          aria-hidden="true"
-          className="my-2 h-1 overflow-hidden rounded-full bg-line-strong"
-        >
+        {left === null ? (
+          <div className="h-2" />
+        ) : (
           <div
-            className="h-full rounded-full bg-primary transition-[width] duration-200 motion-reduce:transition-none"
-            style={{ width: `${left === null ? 0 : (left / 30) * 100}%` }}
-          />
-        </div>
+            aria-hidden="true"
+            className="rise my-2 h-1 overflow-hidden rounded-full bg-line-strong"
+          >
+            <div
+              className="h-full rounded-full bg-primary transition-[width] duration-200 motion-reduce:transition-none"
+              style={{ width: `${(left / 30) * 100}%` }}
+            />
+          </div>
+        )}
         <div className="grid grid-cols-3 border-t border-line pt-2">
           <Cell name="택배" value="13kg" />
           <Cell divided name="로컬" value={`${delivery}kg`} />

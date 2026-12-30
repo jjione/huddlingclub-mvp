@@ -73,25 +73,28 @@ export function DaySummary({
           <Basket grams={left} />
         </span>
       </div>
-      {/* 수확한 것 중 남은 만큼만 색칠해요. 더 보낸 날은 전부 빨간색이에요. */}
-      <div
-        role="img"
-        aria-label={
-          left === null || harvestGrams === null
-            ? "수확량을 아직 안 적었어요"
-            : short
+      {/* 수확한 것 중 남은 만큼만 색칠해요. 더 보낸 날은 전부 빨간색이에요.
+          수확량을 안 적은 날은 막대를 두지 않고, 적으면 나타나요. */}
+      {left === null || harvestGrams === null ? (
+        <div className="h-2" />
+      ) : (
+        <div
+          role="img"
+          aria-label={
+            short
               ? `수확량을 ${kgLabel(-left)} 초과했어요`
               : `수확 ${kgLabel(harvestGrams)} 중 ${kgLabel(left)} 남았어요`
-        }
-        className="my-2 h-1 overflow-hidden rounded-full bg-line-strong"
-      >
-        <div
-          className={`h-full rounded-full transition-[width] duration-200 motion-reduce:transition-none ${short ? "bg-error" : "bg-primary"}`}
-          style={{
-            width: `${short ? 100 : left !== null && harvestGrams ? (left / harvestGrams) * 100 : 0}%`,
-          }}
-        />
-      </div>
+          }
+          className="rise my-2 h-1 overflow-hidden rounded-full bg-line-strong"
+        >
+          <div
+            className={`h-full rounded-full transition-[width] duration-200 motion-reduce:transition-none ${short ? "bg-error" : "bg-primary"}`}
+            style={{
+              width: `${short ? 100 : harvestGrams ? (left / harvestGrams) * 100 : 0}%`,
+            }}
+          />
+        </div>
+      )}
       <div className="grid grid-cols-3 border-t border-line pt-2">
         <Minus name="택배" grams={parcelGrams} />
         <Minus name="로컬" grams={deliveryGrams} divided />
