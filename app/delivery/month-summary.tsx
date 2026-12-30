@@ -175,7 +175,7 @@ export async function MonthSummary({ day }: { day: string }) {
         <Figure name="로컬 매장" text={kgLabel(deliveryGrams)} />
         {returnedGrams > 0 && (
           <span className="text-right text-small text-sub">
-            회수 {kgLabel(returnedGrams)}을 뺀 양이에요
+            회수 {kgLabel(returnedGrams)} 제외
           </span>
         )}
       </summary>

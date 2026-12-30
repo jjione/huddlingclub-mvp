@@ -48,8 +48,9 @@ const key = (store: string, grams: number) => `${store}\n${grams}`;
 const STEP = 100; // 팩 규격은 − + 로 100g씩 바꿔요
 const STEP_BUTTON =
   "flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-line-strong text-xl disabled:opacity-40";
+// 보이는 크기는 28px이고, 누르는 칸은 44px이에요.
 const SMALL_STEP =
-  "flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-line-strong text-base disabled:opacity-40";
+  "relative after:absolute after:-inset-[9px] flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-line-strong text-base disabled:opacity-40";
 const DASHED =
   "flex min-h-12 w-full cursor-pointer items-center justify-center gap-1 rounded-lg border border-dashed border-line-strong text-sub";
 
@@ -273,12 +274,14 @@ function TrashButton({
   small?: boolean;
 }) {
   const size = small ? "size-8" : "size-10";
+  // 보이는 크기보다 넓게, 44px까지 눌려요.
+  const reach = small ? "after:-inset-1.5" : "after:-inset-0.5";
   if (!label) return <span className={`${size} shrink-0`} aria-hidden="true" />;
   return (
     <button
       type="button"
       aria-label={label}
-      className={`flex ${size} shrink-0 cursor-pointer items-center justify-center rounded-lg text-error disabled:opacity-40`}
+      className={`relative after:absolute ${reach} flex ${size} shrink-0 cursor-pointer items-center justify-center rounded-lg text-error disabled:opacity-40`}
       disabled={disabled}
       onClick={onClick}
     >

@@ -204,7 +204,7 @@ export function ShipmentCard({ all, bars }: { all: Shipment; bars: Bar[] }) {
                 <>
                   {data.returnedGrams > 0 && (
                     <span className="mr-2 text-small text-sub">
-                      회수 {kgLabel(data.returnedGrams)} 뺌
+                      회수 {kgLabel(data.returnedGrams)} 제외
                     </span>
                   )}
                   {kgLabel(data.deliveryGrams)}
