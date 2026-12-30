@@ -54,9 +54,12 @@ const shortDay = (day: string, today: string) =>
 export function PeriodBar({
   period,
   today,
+  aside,
 }: {
   period: Period;
   today: string;
+  // 제목 줄 오른쪽 끝 (내려받기)
+  aside?: React.ReactNode;
 }) {
   const router = useRouter();
   const ref = useRef<HTMLDialogElement>(null);
@@ -145,7 +148,7 @@ export function PeriodBar({
 
   return (
     <>
-      <PageHeader title="통계" />
+      <PageHeader title="통계" aside={aside} />
 
       <nav aria-label="조회 단위" className="flex rounded-xl bg-line p-1">
         {TABS.map(({ tab, name }) => {

@@ -9,6 +9,7 @@ import { Icon } from "@/app/icons";
 import { PageHeader } from "@/app/page-header";
 import { KeepPlace } from "@/app/stats/keep-place";
 import { PeriodBar } from "@/app/stats/period-bar";
+import { StatsExportButton } from "@/app/stats/export-button";
 import { GROUP, GroupTitle, Row, type Line } from "@/app/stats/rows";
 import { ShipmentCard, type Shipment } from "@/app/stats/shipment-card";
 import { ShowCost } from "@/app/stats/show-cost";
@@ -29,6 +30,7 @@ import {
   unitPeriod,
 } from "@/lib/stats-period";
 import { createClient } from "@/lib/supabase/server";
+import { dayBook, statsCsv } from "@/lib/stats-csv";
 import { kgLabel, sumWeights } from "@/lib/totals";
 import { PAGE } from "@/app/ui";
 
@@ -387,6 +389,8 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
   const sales = deliverySales + parcelSales + directSales;
   // 택배비: 무료배송(같은 사람 2kg 이상)한 건만, 보낸 날의 택배비가 농장 비용이에요.
   const shippingByPrice = new Map<number, number>();
+  // 내려받는 표는 아래의 합계와 같은 자료를 날짜별로 나눠 담아요.
+  const book = dayBook();
   for (const day of freeShippingDays(
     orders.map((row) => ({
       day: dayInKorea(row.sent_at),
@@ -398,6 +402,7 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
   )) {
     const price = rateOn(rates, "shipping", day, SHIPPING_PER_ORDER);
     shippingByPrice.set(price, (shippingByPrice.get(price) ?? 0) + 1);
+    book.add(day, { shipping: price });
   }
   const shipping = [...shippingByPrice].reduce(
     (sum, [price, count]) => sum + price * count,
@@ -425,6 +430,48 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
     ),
   );
   const profit = sales - fee - shipping;
+
+  for (const row of orders) {
+    book.add(dayInKorea(row.sent_at), {
+      parcelCount: 1,
+      parcelGrams: sumWeights([row.weight]).grams,
+      parcelSales: row.sale_amount ?? 0,
+      missing: row.sale_amount === null ? 1 : 0,
+    });
+  }
+  for (const row of deliveries) {
+    if (row.pack_count === 0) continue;
+    const amount = (row.pack_price ?? 0) * row.pack_count;
+    book.add(row.delivery_date, {
+      storeGrams: row.pack_grams * row.pack_count,
+      storeSales: amount,
+      fee: (amount * rateOn(rates, "fee", row.delivery_date, baseFee)) / 100,
+      missing: row.pack_price ? 0 : 1,
+    });
+  }
+  // 회수 무게는 가져다 놓았던 날에서, 금액은 정리한 날에서 빼요 (D31).
+  for (const row of returns) {
+    book.add(row.soldDate, { storeGrams: -row.pack_grams * row.count });
+  }
+  for (const row of leftovers) {
+    const amount = row.lost + row.off;
+    const missing = row.discount_count > 0 && row.discount_price === null;
+    if (amount === 0 && !missing) continue;
+    book.add(row.adjust_date, {
+      storeSales: -amount,
+      fee: (-amount * rateOn(rates, "fee", row.soldDate, baseFee)) / 100,
+      missing: missing ? 1 : 0,
+    });
+  }
+  for (const row of others) {
+    const sold = row.kind === "직접 배송";
+    book.add(row.amount_date, {
+      directGrams: sold ? row.grams : 0,
+      directSales: sold ? (row.amount ?? 0) : 0,
+      otherGrams: sold ? 0 : row.grams,
+      missing: sold && row.amount == null ? 1 : 0,
+    });
+  }
 
   if (
     shipment.total === 0 &&
@@ -611,7 +658,16 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
   return (
     <>
       <KeepPlace period={`${first}.${last}`} />
-      {picker}
+      <PeriodBar
+        period={period}
+        today={today}
+        aside={
+          <StatsExportButton
+            name={`블루베리 통계_${first}_${last}.csv`}
+            csv={statsCsv(book.days)}
+          />
+        }
+      />
       {/* 이 금액은 맨 위에: 이 화면에서 가장 알고 싶은 숫자예요. */}
       <section
         aria-label="예상 정산금액"
