@@ -41,7 +41,7 @@ export function LoginScreen() {
       {/* 로고 자리(446:104). 아래에 슬로건이 붙어서 넘쳐 보여야 해요. */}
       <div
         ref={slot}
-        className="mx-auto mt-[calc(18svh-24px)] aspect-[446/104] w-[clamp(164px,51vw,212px)] landscape:mt-0"
+        className="mx-auto mt-[calc(5svh-24px)] aspect-[446/104] w-[clamp(164px,51vw,212px)] landscape:mt-0"
       />
       <div
         ref={area}
