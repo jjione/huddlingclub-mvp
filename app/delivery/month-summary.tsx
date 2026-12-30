@@ -136,6 +136,11 @@ export async function MonthSummary({ day }: { day: string }) {
     (sum, row) => sum + row.pack_grams * row.count,
     0,
   );
+  // 회수를 빼기 전, 가져다 놓은 양
+  const placedGrams = deliveries.reduce(
+    (sum, row) => sum + row.pack_grams * row.pack_count,
+    0,
+  );
   const moneyTotal = [...moneyByStore.values()].reduce((sum, n) => sum + n, 0);
   const stores = [...byStore].sort((a, b) => b[1] - a[1]);
   // 종류별 합계 (정해진 순서대로, 적은 것만)
@@ -173,11 +178,17 @@ export async function MonthSummary({ day }: { day: string }) {
         </span>
         <Figure name="수확" text={kgLabel(harvestGrams)} />
         <Figure name="로컬 매장" text={kgLabel(deliveryGrams)} />
-        {/* 로컬 매장 양에는 안 들어간, 돌아온 양 */}
+        {/* 로컬 매장 양이 어떻게 나왔는지: 납품 − 회수. 통계의 매장별 내역과 같은 모양이에요. */}
         {returnedGrams > 0 && (
-          <span className="flex items-center justify-between gap-2 text-small text-sub">
-            <span>회수</span>
-            <span>−{kgLabel(returnedGrams)}</span>
+          <span className="flex flex-col pl-3 text-small text-sub">
+            <span className="flex items-center justify-between gap-2">
+              <span>납품</span>
+              <span>{kgLabel(placedGrams)}</span>
+            </span>
+            <span className="flex items-center justify-between gap-2">
+              <span>회수</span>
+              <span>−{kgLabel(returnedGrams)}</span>
+            </span>
           </span>
         )}
       </summary>
