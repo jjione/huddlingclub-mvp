@@ -12,8 +12,6 @@ export type Shipment = {
   parcelGrams: number;
   parcelLines: Line[];
   deliveryGrams: number;
-  // 로컬 매장 출고량에서 뺀 회수 무게
-  returnedGrams: number;
   deliveryLines: Line[];
   directCount: number;
   directGrams: number;
@@ -213,30 +211,18 @@ export function ShipmentCard({ all, bars }: { all: Shipment; bars: Bar[] }) {
             />
           )}
         </ul>
-        {/* 선 아래는 합계에 안 들어가는 양이에요: 따로 쓴 "기타"와 돌아온 "회수". */}
-        {(data.otherGrams > 0 || data.returnedGrams > 0) && (
+        {data.otherGrams > 0 && (
           <ul
-            aria-label="합계에 안 들어가는 양"
-            className="flex flex-col border-t border-line-strong pl-2 text-sub"
+            aria-label="기타"
+            className="flex flex-col border-t border-line-strong pl-2"
           >
-            {data.otherGrams > 0 && (
-              <Row
-                bare
-                icon="other"
-                name="기타"
-                value={kgLabel(data.otherGrams)}
-                lines={data.otherLines}
-              />
-            )}
-            {data.returnedGrams > 0 && (
-              <Row
-                bare
-                icon="back"
-                name="회수"
-                value={kgLabel(data.returnedGrams)}
-                lines={[]}
-              />
-            )}
+            <Row
+              bare
+              icon="other"
+              name="기타"
+              value={kgLabel(data.otherGrams)}
+              lines={data.otherLines}
+            />
           </ul>
         )}
       </div>

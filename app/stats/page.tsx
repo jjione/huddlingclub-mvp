@@ -176,10 +176,6 @@ function shipmentOf(
     parcelGrams: parcel.grams,
     parcelLines,
     deliveryGrams,
-    returnedGrams: returns.reduce(
-      (sum, row) => sum + row.pack_grams * row.count,
-      0,
-    ),
     deliveryLines,
     directCount: direct.length,
     directGrams,
