@@ -35,12 +35,15 @@ export function TabBar({
   return (
     <>
       {/* 탭 바에 가린 내용을 올려 볼 수 있게 아래를 비워 둬요. */}
-      <div aria-hidden="true" className="h-20 shrink-0" />
+      <div
+        aria-hidden="true"
+        className="h-[calc(var(--tab-h)+28px)] shrink-0"
+      />
       <nav
         aria-label="화면 이동"
         className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-background"
       >
-        <div className="mx-auto grid h-[52px] max-w-xl grid-cols-4">
+        <div className="mx-auto grid h-[var(--tab-h)] max-w-xl grid-cols-4">
           {TABS.map(({ key, href, name, icon, on }) => {
             const active = key === current;
             return (

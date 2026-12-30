@@ -21,7 +21,7 @@ export function ToTop({ raised = false }: { raised?: boolean }) {
   if (!far) return null;
   return (
     <div
-      className={`pointer-events-none fixed inset-x-0 z-[8] mx-auto flex max-w-xl justify-end px-5 ${raised ? "bottom-[128px]" : "bottom-[68px]"}`}
+      className={`pointer-events-none fixed inset-x-0 z-[8] mx-auto flex max-w-xl justify-end px-5 ${raised ? "bottom-[calc(var(--tab-h)+76px)]" : "bottom-[calc(var(--tab-h)+16px)]"}`}
     >
       <button
         type="button"

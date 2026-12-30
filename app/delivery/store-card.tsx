@@ -221,8 +221,9 @@ function SizeRow({
 }) {
   return (
     <div className="flex flex-col gap-1 border-t border-line pt-3 first:border-t-0 first:pt-0">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex min-w-0 flex-col items-start">
+      {/* 좁은 화면에서 큰글이면 가격과 겹치지 않게 − + 를 아랫줄로 내려요. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <div className="flex flex-col items-start">
           <span className="text-strong">{packLabel(grams)}</span>
           {price !== null ? (
             <span className="whitespace-nowrap text-small text-sub">
@@ -246,7 +247,7 @@ function SizeRow({
             </span>
           )}
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-2">
           <button
             type="button"
             aria-label={`${store} ${packLabel(grams)} 팩 줄이기`}

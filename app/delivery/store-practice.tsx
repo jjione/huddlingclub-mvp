@@ -219,7 +219,7 @@ export function StorePractice({
                     kg
                   </span>
                 </strong>{" "}
-                <span className="text-strong font-bold text-foreground">
+                <span className="whitespace-nowrap text-strong font-bold text-foreground">
                   남음
                 </span>
               </p>

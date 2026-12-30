@@ -642,7 +642,7 @@ export function PasteBoard() {
       {/* 보낼 주문이 있으면 "보내기"는 늘 탭 바 바로 위에 있어요. 0건이면 두지 않아요.
           알림(z-10)은 이 버튼 위에 보여요. */}
       {ready.length > 0 && !typing && (
-        <div className="fixed inset-x-0 bottom-[53px] z-[9] border-t border-line bg-background px-5 py-2">
+        <div className="fixed inset-x-0 bottom-[calc(var(--tab-h)+1px)] z-[9] border-t border-line bg-background px-5 py-2">
           {/* 빠지는 주문이 있으면 보내기 전에 한 번만 알려요. */}
           {askingSkip && toCheck > 0 && (
             <div className="mx-auto flex max-w-[536px] items-center justify-between gap-2 pb-1">

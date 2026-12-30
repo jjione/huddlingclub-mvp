@@ -42,17 +42,19 @@
   --small: 14px;
   --badge: 13px;
   --number: 26px;
+  --tab-h: 52px; /* 아래 탭 바 높이 */
   color-scheme: light;
 }
 
 /* "큰글"을 켜면 글자만 함께 커져요. */
 :root[data-large] {
-  --title: 26px;
-  --strong: 21px;
-  --body: 19px;
-  --small: 16px;
-  --badge: 15px;
-  --number: 32px;
+  --title: 27px;
+  --strong: 22px;
+  --body: 20px;
+  --small: 18px;
+  --badge: 16px;
+  --number: 33px;
+  --tab-h: 60px;
 }
 
 @theme inline {

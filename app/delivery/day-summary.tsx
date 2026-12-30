@@ -62,7 +62,7 @@ export function DaySummary({
                 </span>
               </strong>{" "}
               <span
-                className={`text-strong font-bold ${short ? "" : "text-foreground"}`}
+                className={`whitespace-nowrap text-strong font-bold ${short ? "" : "text-foreground"}`}
               >
                 {short ? "초과" : "남음"}
               </span>

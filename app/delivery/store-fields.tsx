@@ -61,7 +61,7 @@ export function PriceInput({
 }) {
   return (
     <div
-      className={`flex min-w-0 items-center gap-1 ${wide ? "relative w-full text-foreground" : "ml-3 min-w-0 flex-1 text-small text-sub"}`}
+      className={`flex min-w-0 items-center ${wide ? "gap-1" : "gap-0.5"} ${wide ? "relative w-full text-foreground" : "ml-0.5 min-w-0 flex-1 text-small text-sub"}`}
     >
       <input
         type="text"
@@ -80,7 +80,7 @@ export function PriceInput({
         className={
           wide
             ? `${FIELD} min-h-12 w-full min-w-0 pr-10 text-right`
-            : "h-9 w-full min-w-0 rounded-lg border border-line-strong px-1.5 text-right text-foreground"
+            : "h-9 w-full min-w-0 rounded-lg border border-line-strong px-0.5 text-right text-foreground"
         }
       />
       <span
@@ -178,7 +178,7 @@ export function GramsField({
         disabled={disabled}
         className={
           compact
-            ? "h-9 w-[4.5rem] min-w-0 shrink-0 rounded-lg border border-line-strong px-1 text-center text-small"
+            ? "h-9 w-[3.75rem] min-w-0 shrink-0 rounded-lg border border-line-strong px-1 text-center text-small"
             : `${FIELD} min-h-12 min-w-0 flex-1`
         }
       />

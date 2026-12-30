@@ -241,7 +241,7 @@ export function PracticeBoard({
 
           {step === 3 && !next && (
             // 진짜 화면처럼 탭 바 바로 위에 떠 있어요.
-            <div className="fixed inset-x-0 bottom-[53px] z-[11] border-t border-line bg-background px-5 py-2">
+            <div className="fixed inset-x-0 bottom-[calc(var(--tab-h)+1px)] z-[11] border-t border-line bg-background px-5 py-2">
               <div ref={targetRef} className="mx-auto flex max-w-[536px]">
                 <button
                   type="button"
