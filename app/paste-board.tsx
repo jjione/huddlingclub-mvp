@@ -494,11 +494,11 @@ export function PasteBoard() {
                 className={`break-keep rounded-lg border-2 bg-background p-3 placeholder:text-sub ${invite ? "border-primary" : "border-line-strong focus:border-primary"}`}
               />
             </div>
+            {/* 빈 칸일 때는 연보라이고, 누르면 붙여넣는 칸으로 커서가 가요. */}
             <button
               type="button"
-              onClick={add}
-              disabled={!text.trim()}
-              className={PRIMARY}
+              onClick={() => (text.trim() ? add() : input.current?.focus())}
+              className={text.trim() ? PRIMARY : SOFT}
             >
               주문 추가
             </button>

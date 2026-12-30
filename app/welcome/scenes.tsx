@@ -215,7 +215,7 @@ export function PasteScene() {
             </span>
           </Textarea>
           <div
-            className={`${A} ${s.aAdd} ${sendBase} bg-disabled text-disabled-text`}
+            className={`${A} ${s.aAdd} ${sendBase} bg-primary-soft text-on-primary-soft`}
           >
             주문 추가
           </div>
