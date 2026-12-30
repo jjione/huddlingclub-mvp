@@ -417,7 +417,7 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
     return (
       <>
         {picker}
-        <p className="rounded-xl border border-line bg-background px-4 py-6 text-center text-sub">
+        <p className="py-6 text-center text-sub">
           <DiaryArt />이 기간에는 택배와 로컬 매장 기록이 없어요.
         </p>
       </>

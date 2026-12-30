@@ -32,7 +32,7 @@ export function HistoryList({
   if (!orders.length) {
     return (
       <>
-        <p className="rounded-xl border border-line bg-background p-4 text-center">
+        <p className="py-6 text-center text-sub">
           <DiaryArt />이 날은 보낸 택배가 없어요.
         </p>
         {toast}

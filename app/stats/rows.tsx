@@ -107,7 +107,8 @@ export function Row({
               <div
                 key={line.name}
                 // 내역이 있는 매장끼리는 선으로 나눠요.
-                className={`py-2.5 pr-6 ${line.plain || line.details.length > 0 ? "border-t border-line first:border-t-0" : ""}`}
+                // 딸린 줄이 없는 것(택배 무게별 등)은 매장 내역의 줄처럼 촘촘하게.
+                className={`pr-6 ${line.plain || line.details.length > 0 ? "border-t border-line py-2.5 first:border-t-0" : "first:pt-2.5 last:pb-2.5"}`}
               >
                 <p
                   className={`flex justify-between gap-2 text-foreground ${line.details.length > 0 && !line.plain ? "font-semibold" : ""}`}
