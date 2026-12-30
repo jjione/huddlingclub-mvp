@@ -1,7 +1,7 @@
 "use client";
 
-import { Berries } from "@/app/berry";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { Saving } from "@/app/berry";
+import { useEffect, useRef, useState } from "react";
 import {
   addPackSize,
   addStore,
@@ -18,6 +18,13 @@ import { Icon } from "@/app/icons";
 import { StorePills } from "@/app/delivery/store-pills";
 import { Leftover, type LeftoverValue } from "@/app/delivery/leftover";
 import {
+  Alert,
+  GramsField,
+  PriceInput,
+  TrashButton,
+  useJob,
+} from "@/app/delivery/store-fields";
+import {
   CARD,
   CARD_BUTTON,
   FIELD,
@@ -25,11 +32,12 @@ import {
   TEXT_BUTTON,
   CARD_LINK,
   PILL,
+  DASHED,
+  STEP_BUTTON,
 } from "@/app/ui";
 import {
   MAX_PACK_COUNT,
   cleanStoreName,
-  MAX_PACK_GRAMS,
   packGrams,
   packLabel,
   parsePrice,
@@ -37,6 +45,7 @@ import {
   wonLabel,
 } from "@/lib/delivery-setup";
 import { kgLabel } from "@/lib/totals";
+import { SAVE_FAILED } from "@/lib/messages";
 
 export type CardStore = {
   name: string;
@@ -53,14 +62,6 @@ type Saved = {
 };
 
 const key = (store: string, grams: number) => `${store}\n${grams}`;
-const STEP = 100; // 팩 규격은 − + 로 100g씩 바꿔요
-const STEP_BUTTON =
-  "flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-line-strong text-xl disabled:opacity-40";
-// 보이는 크기는 28px이고, 누르는 칸은 44px이에요.
-const SMALL_STEP =
-  "relative after:absolute after:-inset-[9px] flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-line-strong text-base disabled:opacity-40";
-const DASHED =
-  "flex min-h-12 w-full cursor-pointer items-center justify-center gap-1 rounded-lg border border-dashed border-line-strong text-sub";
 
 // 매장마다 카드를 만들고, 규격마다 "− 3 +"로 팩 수를 눌러서 적어요 (S24).
 // 매장과 규격은 카드 안에서 더하고, 고치고, 지워요 (S23, S26).
@@ -112,7 +113,7 @@ export function DeliveryCards({
       if (result.ok) return;
       setMessage(result.message);
     } catch {
-      setMessage("저장하지 못했어요. 다시 시도해 주세요.");
+      setMessage(SAVE_FAILED);
     }
     // 저장에 실패하면 누르기 전 숫자로 되돌려요.
     setEdits((all) => ({ ...all, [key(store, grams)]: before }));
@@ -187,189 +188,6 @@ export function DeliveryCards({
         </p>
       )}
     </section>
-  );
-}
-
-// 저장·지우기 같은 서버 일을 하고, 실패하면 안내 글을 남겨요.
-function useJob() {
-  const [message, setMessage] = useState("");
-  const [pending, startTransition] = useTransition();
-
-  function run(job: () => Promise<SaveResult>, done: () => void) {
-    setMessage("");
-    startTransition(async () => {
-      try {
-        const result = await job();
-        if (result.ok) {
-          done();
-          return;
-        }
-        setMessage(result.message);
-      } catch {
-        // 인터넷이 끊긴 경우 등
-        setMessage("저장하지 못했어요. 다시 시도해 주세요.");
-      }
-    });
-  }
-  return { message, setMessage, pending, run };
-}
-
-// 쓰레기통 모양 (규격 지우기 버튼용)
-function TrashIcon() {
-  return <Icon name="trash" className="size-6" />;
-}
-
-// 팩 하나 가격 칸 (수정 화면과 매장 추가 창에서 같이 써요). 숫자만, 세 자리마다 쉼표.
-function PriceInput({
-  value,
-  onChange,
-  disabled,
-  label,
-  wide = false,
-  autoFocus = false,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-  disabled: boolean;
-  label: string;
-  // 넓게: 매장 이름 칸처럼 한 줄을 다 쓰는 입력칸 (매장 추가 창)
-  wide?: boolean;
-  autoFocus?: boolean;
-}) {
-  return (
-    <div
-      className={`flex min-w-0 items-center gap-1 ${wide ? "relative w-full text-foreground" : "ml-3 min-w-0 flex-1 text-small text-sub"}`}
-    >
-      <input
-        type="text"
-        inputMode="numeric"
-        autoComplete="off"
-        aria-label={label}
-        placeholder="가격"
-        autoFocus={autoFocus}
-        onFocus={(event) => event.target.select()}
-        value={value}
-        disabled={disabled}
-        onChange={(event) => {
-          const digits = event.target.value.replace(/\D/g, "").slice(0, 8);
-          onChange(digits === "" ? "" : Number(digits).toLocaleString("ko-KR"));
-        }}
-        className={
-          wide
-            ? `${FIELD} min-h-12 w-full min-w-0 pr-10 text-right`
-            : "h-9 w-full min-w-0 rounded-lg border border-line-strong px-1.5 text-right text-foreground"
-        }
-      />
-      <span
-        className={wide ? "pointer-events-none absolute right-3 text-sub" : ""}
-      >
-        원
-      </span>
-    </div>
-  );
-}
-
-// 규격 줄 끝의 쓰레기통 버튼. 지울 수 없는 줄에는 같은 크기의 빈칸을 둬서 줄을 맞춰요.
-function TrashButton({
-  label,
-  disabled,
-  onClick,
-  small,
-}: {
-  label?: string;
-  disabled: boolean;
-  onClick: () => void;
-  small?: boolean;
-}) {
-  const size = small ? "size-8" : "size-10";
-  // 보이는 크기보다 넓게, 44px까지 눌려요.
-  const reach = small ? "after:-inset-1.5" : "after:-inset-0.5";
-  if (!label) return <span className={`${size} shrink-0`} aria-hidden="true" />;
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      className={`relative after:absolute ${reach} flex ${size} shrink-0 cursor-pointer items-center justify-center rounded-lg text-error disabled:opacity-40`}
-      disabled={disabled}
-      onClick={onClick}
-    >
-      <TrashIcon />
-    </button>
-  );
-}
-
-function Alert({ text }: { text: string }) {
-  return text ? (
-    <p role="alert" className="text-small text-error">
-      {text}
-    </p>
-  ) : null;
-}
-
-// 무게를 100g씩 − + 로 바꾸거나 직접 적는 칸
-function GramsField({
-  value,
-  onChange,
-  disabled,
-  label,
-  placeholder,
-  autoFocus = false,
-  compact = false,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-  disabled: boolean;
-  label: string;
-  placeholder?: string;
-  autoFocus?: boolean;
-  // 좁게: 가격 칸과 한 줄에 놓을 때
-  compact?: boolean;
-}) {
-  // 적힌 무게(없으면 0)에 100을 더하거나 빼요. 1~10,000 안에서만 움직여요.
-  function step(delta: number) {
-    const now = packGrams(value) ?? 0;
-    onChange(String(Math.min(MAX_PACK_GRAMS, Math.max(STEP, now + delta))));
-  }
-  return (
-    <div
-      className={`flex items-center ${compact ? "shrink-0 gap-1.5" : "gap-2"}`}
-    >
-      <button
-        type="button"
-        aria-label={`${STEP}g 줄이기`}
-        className={compact ? SMALL_STEP : STEP_BUTTON}
-        disabled={disabled}
-        onClick={() => step(-STEP)}
-      >
-        <Icon name="minus" />
-      </button>
-      <input
-        type="text"
-        inputMode="numeric"
-        autoComplete="off"
-        aria-label={label}
-        autoFocus={autoFocus}
-        placeholder={placeholder}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        disabled={disabled}
-        className={
-          compact
-            ? "h-9 w-[4.5rem] min-w-0 shrink-0 rounded-lg border border-line-strong px-1 text-center text-small"
-            : `${FIELD} min-h-12 min-w-0 flex-1`
-        }
-      />
-      <span>g</span>
-      <button
-        type="button"
-        aria-label={`${STEP}g 늘리기`}
-        className={compact ? SMALL_STEP : STEP_BUTTON}
-        disabled={disabled}
-        onClick={() => step(STEP)}
-      >
-        <Icon name="plus" />
-      </button>
-    </div>
   );
 }
 
@@ -964,7 +782,7 @@ function CardEditor({
       <button
         type="button"
         aria-label="팩 종류 추가"
-        className={DASHED}
+        className={`min-h-12 ${DASHED}`}
         disabled={pending}
         onClick={() =>
           setRows((all) => [
@@ -1009,13 +827,7 @@ function CardEditor({
             className={PRIMARY}
             disabled={pending || name.trim() === ""}
           >
-            {pending ? (
-              <>
-                저장 중 <Berries />
-              </>
-            ) : (
-              "저장"
-            )}
+            {pending ? <Saving /> : "저장"}
           </button>
         </div>
       </div>
@@ -1266,13 +1078,7 @@ function AddStoreCard({
                 className={PRIMARY}
                 disabled={pending || name.trim() === ""}
               >
-                {pending ? (
-                  <>
-                    저장 중 <Berries />
-                  </>
-                ) : (
-                  "저장"
-                )}
+                {pending ? <Saving /> : "저장"}
               </button>
             </div>
           </form>

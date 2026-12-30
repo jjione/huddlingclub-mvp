@@ -32,3 +32,14 @@ export const HELP_BUTTON =
 // 나란한 칸 사이 가운데에 긋는 짧은 세로선 (로컬 매장의 택배·로컬·기타)
 export const SHORT_DIVIDER =
   "relative before:absolute before:left-0 before:top-1/2 before:h-8 before:w-px before:-translate-y-1/2 before:bg-line";
+
+// 탭 화면의 바깥 틀과 큰 제목
+export const PAGE = "mx-auto flex w-full max-w-xl flex-col gap-3 px-5 py-4";
+export const TITLE = "flex min-h-11 items-center text-title font-bold";
+
+// 팩 수·무게를 바꾸는 − + 버튼 (실제 화면과 연습 화면이 같이 써요)
+export const STEP_BUTTON =
+  "flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-line-strong text-xl disabled:opacity-40";
+// 점선 "+ 추가" 버튼
+export const DASHED =
+  "flex w-full cursor-pointer items-center justify-center gap-1 rounded-lg border border-dashed border-line-strong text-sub";

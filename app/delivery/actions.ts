@@ -12,6 +12,7 @@ import {
 } from "@/lib/delivery-setup";
 import { inRange, kgToGrams } from "@/lib/harvest";
 import { createClient } from "@/lib/supabase/server";
+import { SAVE_FAILED as SAVE_FAILED_TEXT } from "@/lib/messages";
 
 export type SaveResult = { ok: true } | { ok: false; message: string };
 
@@ -57,7 +58,7 @@ export async function saveHarvest(
     p_grams: grams,
   });
   if (error) {
-    return { ok: false, message: "저장하지 못했어요. 다시 시도해 주세요." };
+    return { ok: false, message: SAVE_FAILED_TEXT };
   }
   refresh();
   return { ok: true };
@@ -89,7 +90,7 @@ const BAD_GRAMS: SaveResult = {
 };
 const SAVE_FAILED: SaveResult = {
   ok: false,
-  message: "저장하지 못했어요. 다시 시도해 주세요.",
+  message: SAVE_FAILED_TEXT,
 };
 
 // 매장 이름으로 그 매장의 id를 찾아요. 없으면 null이에요.

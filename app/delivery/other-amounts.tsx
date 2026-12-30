@@ -1,7 +1,7 @@
 "use client";
 
 import { Icon } from "@/app/icons";
-import { Berries } from "@/app/berry";
+import { Saving } from "@/app/berry";
 import { useEffect, useRef, useState, useTransition } from "react";
 import {
   deleteOtherAmount,
@@ -13,6 +13,7 @@ import { OTHER_KINDS, wonLabel, type OtherKind } from "@/lib/delivery-setup";
 import { gramsToKgText } from "@/lib/harvest";
 import { formatDigits } from "@/lib/sale-price";
 import { kgLabel } from "@/lib/totals";
+import { SAVE_FAILED } from "@/lib/messages";
 
 export type OtherItem = {
   kind: OtherKind;
@@ -78,7 +79,7 @@ export function OtherAmounts({
         setMessage(result.message);
       } catch {
         // 인터넷이 끊긴 경우 등
-        setMessage("저장하지 못했어요. 다시 시도해 주세요.");
+        setMessage(SAVE_FAILED);
       }
     });
   }
@@ -321,13 +322,7 @@ export function OtherAmounts({
                       className={PRIMARY}
                       disabled={pending || text.trim() === ""}
                     >
-                      {pending ? (
-                        <>
-                          저장 중 <Berries />
-                        </>
-                      ) : (
-                        "저장"
-                      )}
+                      {pending ? <Saving /> : "저장"}
                     </button>
                   </div>
                 </div>

@@ -6,6 +6,7 @@ import { saveHarvest } from "@/app/delivery/actions";
 import { gramsToKgText } from "@/lib/harvest";
 import { kgLabel } from "@/lib/totals";
 import { PILL } from "@/app/ui";
+import { SAVE_FAILED } from "@/lib/messages";
 
 const SMALL_BUTTON =
   "min-h-11 cursor-pointer px-1.5 text-small disabled:cursor-default disabled:text-disabled-text";
@@ -39,7 +40,7 @@ export function HarvestBox({
         setMessage(result.message);
       } catch {
         // 인터넷이 끊긴 경우 등
-        setMessage("저장하지 못했어요. 다시 시도해 주세요.");
+        setMessage(SAVE_FAILED);
       }
     });
   }

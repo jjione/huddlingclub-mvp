@@ -15,15 +15,13 @@ import {
   TEXT_BUTTON,
   CARD_LINK,
   PILL,
+  DASHED,
+  STEP_BUTTON,
 } from "@/app/ui";
 import { todayInKorea, dayLabel } from "@/lib/days";
 
 // 로컬 매장 연습. 화면의 값은 모두 지어낸 것이고, 누른 것은 어디에도 저장하지 않아요.
 // 진짜 로컬 매장 화면(day-summary, delivery-cards)과 같은 모양이에요.
-const STEP_BUTTON =
-  "flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-line-strong text-xl disabled:opacity-40";
-const DASHED =
-  "flex w-full cursor-pointer items-center justify-center gap-1 rounded-lg border border-dashed border-line-strong text-sub";
 const CHIP = "flex min-h-11 items-center justify-center rounded-lg border px-4";
 const PRICE = 15000;
 

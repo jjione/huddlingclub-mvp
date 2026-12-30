@@ -1,6 +1,6 @@
 "use client";
 
-import { Berries } from "@/app/berry";
+import { Saving } from "@/app/berry";
 import { useRef, useState, useTransition } from "react";
 import {
   addAdjustment,
@@ -8,8 +8,9 @@ import {
   type SaveResult,
 } from "@/app/delivery/actions";
 import { Icon } from "@/app/icons";
-import { FIELD, PRIMARY, TEXT_BUTTON, CARD_LINK } from "@/app/ui";
+import { FIELD, PRIMARY, TEXT_BUTTON, CARD_LINK, STEP_BUTTON } from "@/app/ui";
 import { MAX_PACK_COUNT, packLabel, wonLabel } from "@/lib/delivery-setup";
+import { SAVE_FAILED } from "@/lib/messages";
 
 export type LeftoverValue = {
   id: string;
@@ -26,8 +27,6 @@ type Kind = "회수" | "할인";
 const CHIP = "min-h-11 cursor-pointer rounded-lg border px-4";
 const chip = (on: boolean) =>
   `${CHIP} ${on ? "border-primary bg-primary-soft text-on-primary-soft font-semibold" : "border-line-strong bg-background"}`;
-const STEP =
-  "flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-line-strong text-xl disabled:opacity-40";
 
 // 회수·할인 (D31): 카드에는 버튼 한 줄만 두고, 팝업에서 한 건씩 적어요.
 export function Leftover({
@@ -70,7 +69,7 @@ export function Leftover({
         else setMessage(result.message);
       } catch {
         // 인터넷이 끊긴 경우 등
-        setMessage("저장하지 못했어요. 다시 시도해 주세요.");
+        setMessage(SAVE_FAILED);
       }
     });
   }
@@ -191,7 +190,7 @@ export function Leftover({
               <button
                 type="button"
                 aria-label="팩 수 줄이기"
-                className={STEP}
+                className={STEP_BUTTON}
                 disabled={count <= 0}
                 onClick={() => {
                   setCount(count - 1);
@@ -207,7 +206,7 @@ export function Leftover({
               <button
                 type="button"
                 aria-label="팩 수 늘리기"
-                className={STEP}
+                className={STEP_BUTTON}
                 disabled={count >= MAX_PACK_COUNT}
                 onClick={() => {
                   setCount(count + 1);
@@ -253,13 +252,7 @@ export function Leftover({
             className={`${PRIMARY} sticky bottom-0 cursor-pointer disabled:cursor-default`}
             disabled={pending || count < 1 || (kind === "할인" && price === "")}
           >
-            {pending ? (
-              <>
-                저장 중 <Berries />
-              </>
-            ) : (
-              "추가"
-            )}
+            {pending ? <Saving /> : "추가"}
           </button>
         </form>
 

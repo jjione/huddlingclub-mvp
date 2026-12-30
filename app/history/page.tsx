@@ -23,6 +23,7 @@ import { createClient } from "@/lib/supabase/server";
 import { keepBack, statsHref } from "@/lib/stats-return";
 import { kgLabel, sumWeights } from "@/lib/totals";
 import { Icon } from "@/app/icons";
+import { PAGE } from "@/app/ui";
 
 type Row = {
   id: string;
@@ -50,7 +51,7 @@ export default function HistoryPage({
   searchParams: SearchParams;
 }) {
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-col gap-3 px-5 py-4">
+    <main className={PAGE}>
       <Suspense>
         <BackToCalendar />
       </Suspense>

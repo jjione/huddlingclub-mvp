@@ -1,6 +1,6 @@
 "use client";
 
-import { Berries } from "@/app/berry";
+import { Saving } from "@/app/berry";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { OrderCheckbox } from "@/app/copy-bar";
 import {
@@ -252,13 +252,7 @@ export function HistoryCard({
                 }
                 className={CARD_BUTTON}
               >
-                {pending ? (
-                  <>
-                    저장 중 <Berries />
-                  </>
-                ) : (
-                  "저장"
-                )}
+                {pending ? <Saving /> : "저장"}
               </button>
             </>
           ) : editing !== null ? (
@@ -286,13 +280,7 @@ export function HistoryCard({
                 }
                 className={CARD_BUTTON}
               >
-                {pending ? (
-                  <>
-                    저장 중 <Berries />
-                  </>
-                ) : (
-                  "수정 완료"
-                )}
+                {pending ? <Saving /> : "수정 완료"}
               </button>
             </>
           ) : asking ? (

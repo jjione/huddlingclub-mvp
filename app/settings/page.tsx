@@ -16,12 +16,13 @@ import {
 } from "@/lib/rates";
 import { SHIPPING_PER_ORDER } from "@/lib/sale-price";
 import { createClient } from "@/lib/supabase/server";
+import { PAGE, TITLE } from "@/app/ui";
 
 export default function SettingsPage() {
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-col gap-3 px-5 py-4">
+    <main className={PAGE}>
       <Brand className="-mb-0.5" />
-      <h1 className="flex min-h-11 items-center text-title font-bold">설정</h1>
+      <h1 className={TITLE}>설정</h1>
       <Suspense fallback={<Rows />}>
         <SettingsRows />
       </Suspense>

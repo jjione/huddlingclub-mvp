@@ -22,6 +22,15 @@ export function Berries() {
   );
 }
 
+// 저장 버튼 안에 보여 주는 "저장 중"
+export function Saving() {
+  return (
+    <>
+      저장 중 <Berries />
+    </>
+  );
+}
+
 // 빈 화면에 올리는 블루베리 한 송이
 export function BerryArt() {
   return (

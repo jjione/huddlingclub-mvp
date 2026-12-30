@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { shiftDay } from "@/lib/days";
 import type { RateKind } from "@/lib/rates";
+import { SAVE_FAILED } from "@/lib/messages";
 
 type Result = { ok: boolean; error?: string };
 
@@ -46,8 +47,7 @@ export async function saveRate(
     p_end: end === "" ? null : end,
     p_value: Number(cleaned),
   });
-  if (error)
-    return { ok: false, error: "저장하지 못했어요. 다시 시도해 주세요." };
+  if (error) return { ok: false, error: SAVE_FAILED };
   refresh();
   return { ok: true };
 }

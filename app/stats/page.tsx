@@ -29,6 +29,7 @@ import {
 } from "@/lib/stats-period";
 import { createClient } from "@/lib/supabase/server";
 import { kgLabel, sumWeights } from "@/lib/totals";
+import { PAGE, TITLE } from "@/app/ui";
 
 type SearchParams = Promise<{
   range?: string | string[];
@@ -199,14 +200,12 @@ export default function StatsPage({
   searchParams: SearchParams;
 }) {
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-col gap-3 px-5 py-4">
+    <main className={PAGE}>
       <Brand className="-mb-0.5" />
       <Suspense
         fallback={
           <>
-            <h1 className="flex min-h-11 items-center text-title font-bold">
-              통계
-            </h1>
+            <h1 className={TITLE}>통계</h1>
             <p role="status" className="text-center text-small text-sub">
               확인 중 <Berries />
             </p>

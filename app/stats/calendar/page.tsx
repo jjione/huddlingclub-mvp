@@ -10,6 +10,7 @@ import { TabBar } from "@/app/tab-bar";
 import { monthOf, todayInKorea } from "@/lib/days";
 import { readAll } from "@/lib/read-all";
 import { createClient } from "@/lib/supabase/server";
+import { PAGE } from "@/app/ui";
 
 type SearchParams = Promise<{
   month?: string | string[];
@@ -23,7 +24,7 @@ export default function CalendarPage({
   searchParams: SearchParams;
 }) {
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-col gap-3 px-5 py-4">
+    <main className={PAGE}>
       <header className="flex items-center justify-between gap-2">
         <div className="flex items-center">
           <Link

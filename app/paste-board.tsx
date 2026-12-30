@@ -1,6 +1,6 @@
 "use client";
 
-import { Art, Berries, BerryArt } from "@/app/berry";
+import { Art, Berries, BerryArt, Saving } from "@/app/berry";
 import {
   useCallback,
   useEffect,
@@ -815,13 +815,7 @@ export function PasteBoard() {
               className={`${TEXT_BUTTON} flex items-center gap-2 self-start`}
             >
               <ReloadIcon />
-              {sending ? (
-                <>
-                  저장 중 <Berries />
-                </>
-              ) : (
-                "다시 저장"
-              )}
+              {sending ? <Saving /> : "다시 저장"}
             </button>
           )}
         </div>

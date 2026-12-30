@@ -19,6 +19,7 @@ import { storeTotal } from "@/lib/delivery-setup";
 import { keepBack, statsHref } from "@/lib/stats-return";
 import { sumWeights } from "@/lib/totals";
 import { createClient } from "@/lib/supabase/server";
+import { PAGE, TITLE } from "@/app/ui";
 
 function cutAmount(deliveries: Parameters<typeof cutOf>[0], item: Adjustment) {
   const { lost, off } = cutOf(deliveries, item);
@@ -45,7 +46,7 @@ export default function DeliveryPage({
   searchParams: SearchParams;
 }) {
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-col gap-3 px-5 py-4">
+    <main className={PAGE}>
       {/* 맨 윗줄: 서비스 이름과 오른쪽 위의 "?"(사용법) */}
       <div className="-mb-0.5 flex items-center justify-between">
         <Brand />
@@ -55,9 +56,7 @@ export default function DeliveryPage({
         <BackToCalendar />
       </Suspense>
       <header className="flex items-center gap-2">
-        <h1 className="flex min-h-11 items-center text-title font-bold">
-          로컬 매장
-        </h1>
+        <h1 className={TITLE}>로컬 매장</h1>
       </header>
       <Suspense
         fallback={

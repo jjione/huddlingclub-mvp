@@ -7,13 +7,13 @@ import { Suspense } from "react";
 import { Onboarding } from "@/app/onboarding/onboarding";
 import { PasteBoard } from "@/app/paste-board";
 import { TabBar } from "@/app/tab-bar";
-import { HELP_BUTTON, TEXT_BUTTON } from "@/app/ui";
+import { HELP_BUTTON, TEXT_BUTTON, PAGE } from "@/app/ui";
 import { createClient } from "@/lib/supabase/server";
 import { Icon } from "@/app/icons";
 
 export default function Home() {
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-col gap-3 px-5 py-4">
+    <main className={PAGE}>
       <Suspense fallback={<PasteLoading />}>
         <PasteScreen />
       </Suspense>

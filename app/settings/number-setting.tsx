@@ -1,6 +1,6 @@
 "use client";
 
-import { Berries } from "@/app/berry";
+import { Saving } from "@/app/berry";
 import { Icon } from "@/app/icons";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { deleteRate, saveRate } from "@/app/settings/actions";
@@ -282,13 +282,7 @@ export function NumberSetting({
           className={CARD_BUTTON}
           onClick={submit}
         >
-          {pending ? (
-            <>
-              저장 중 <Berries />
-            </>
-          ) : (
-            "저장"
-          )}
+          {pending ? <Saving /> : "저장"}
         </button>
       </div>
       {changes.length > 0 && (
