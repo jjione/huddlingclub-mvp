@@ -3,6 +3,7 @@ import { HarvestBox } from "@/app/delivery/harvest-box";
 import { StickyLeft } from "@/app/delivery/sticky-left";
 import { OtherAmounts, type OtherItem } from "@/app/delivery/other-amounts";
 import { SHORT_DIVIDER } from "@/app/ui";
+import type { OtherKind } from "@/lib/delivery-setup";
 import { kgLabel } from "@/lib/totals";
 
 // 그날 한눈에 (S25, D23): 수확량·택배·납품·남은 양.
@@ -16,6 +17,7 @@ export function DaySummary({
   day,
   others,
   openDirect = false,
+  pick,
 }: {
   harvestGrams: number | null;
   parcelGrams: number;
@@ -26,6 +28,8 @@ export function DaySummary({
   day: string;
   others: OtherItem[];
   openDirect?: boolean;
+  // 통계에서 눌러 온 종류
+  pick?: OtherKind;
 }) {
   const otherGrams = others.reduce((sum, item) => sum + item.grams, 0);
   const left =
@@ -99,10 +103,11 @@ export function DaySummary({
         <Minus name="택배" grams={parcelGrams} />
         <Minus name="로컬" grams={deliveryGrams} divided />
         <OtherAmounts
-          key={day}
+          key={`${day}.${pick ?? ""}`}
           day={day}
           items={others}
           openDirect={openDirect}
+          pick={pick}
         />
       </div>
       {/* 남은 양은 가져간 그대로 계산하고, 통계의 출고량은 회수를 빼요. */}

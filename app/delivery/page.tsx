@@ -15,7 +15,7 @@ import { BackToCalendar } from "@/app/from-calendar";
 import { BackToStats, NextDay, NextMissing } from "@/app/next-missing";
 import { TabBar } from "@/app/tab-bar";
 import { readDay, shiftDay, todayInKorea } from "@/lib/days";
-import { storeTotal } from "@/lib/delivery-setup";
+import { storeTotal, OTHER_KINDS } from "@/lib/delivery-setup";
 import { keepBack, statsHref } from "@/lib/stats-return";
 import { sumWeights } from "@/lib/totals";
 import { createClient } from "@/lib/supabase/server";
@@ -33,6 +33,8 @@ type SearchParams = Promise<{
   from?: string | string[];
   // other=1은 통계에서 "기타"를 눌러 온 경우예요.
   other?: string | string[];
+  // pick은 그때 누른 종류예요 (후숙·직접 배송·기타). 그 알약이 깜빡여요.
+  pick?: string | string[];
   // direct=1은 통계에서 "직접 배송의 금액 안 적음"을 눌러 온 경우예요.
   direct?: string | string[];
   // back은 돌아갈 통계의 기간이에요.
@@ -82,6 +84,7 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
   const from = query.from === "calendar" ? "calendar" : "";
   const fromOther = query.other === "1";
   const openDirect = query.direct === "1";
+  const pick = OTHER_KINDS.find((kind) => kind === query.pick);
   const keep = keepBack(query.back);
   const backHref = statsHref(query.back);
 
@@ -274,6 +277,7 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
           <DaySummary
             harvestGrams={data?.grams ?? null}
             openDirect={openDirect}
+            pick={pick}
             parcelGrams={parcel.grams}
             parcelUnknown={parcel.unknown}
             deliveryGrams={deliveryGrams}

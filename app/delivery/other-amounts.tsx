@@ -28,11 +28,14 @@ export function OtherAmounts({
   day,
   items,
   openDirect = false,
+  pick,
 }: {
   day: string;
   items: OtherItem[];
   // 통계의 "미기재 금액"을 눌러 오면 직접 배송의 금액 칸을 바로 열어요.
   openDirect?: boolean;
+  // 통계에서 눌러 온 종류. 알약을 펼치고 그 알약이 두 번 깜빡여요.
+  pick?: OtherKind;
 }) {
   const direct = openDirect
     ? items.find((item) => item.kind === "직접 배송")
@@ -54,14 +57,16 @@ export function OtherAmounts({
   // 적은 알약을 펼쳤는지. 금액이 빠진 직접 배송이 있으면 처음부터 펼쳐요.
   const [open, setOpen] = useState(
     openDirect ||
+      pick !== undefined ||
       items.some((item) => item.kind === "직접 배송" && item.amount == null),
   );
   // 금액을 안 적어서 고치러 온 경우: 다른 "미기재" 칸처럼 직접 배송 알약을 빨간 테두리로 알려요.
   const needsAmount = direct !== undefined && direct.amount == null;
   const box = useRef<HTMLDivElement>(null);
+  const point = needsAmount || pick !== undefined;
   useEffect(() => {
-    if (needsAmount) box.current?.scrollIntoView({ block: "center" });
-  }, [needsAmount]);
+    if (point) box.current?.scrollIntoView({ block: "center" });
+  }, [point]);
 
   const unused = OTHER_KINDS.filter(
     (kind) => !items.some((item) => item.kind === kind),
@@ -147,7 +152,9 @@ export function OtherAmounts({
                       ? "fix-blink border-error bg-background"
                       : picked?.kind === item.kind
                         ? "border-primary bg-primary-soft text-on-primary-soft"
-                        : "border-line-strong bg-background"
+                        : item.kind === pick
+                          ? "pick-blink border-primary bg-background"
+                          : "border-line-strong bg-background"
                   }`}
                   onClick={() => {
                     setMessage("");

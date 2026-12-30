@@ -115,7 +115,7 @@ function shipmentOf(
       name: kind,
       value: kgLabel(rows.reduce((sum, row) => sum + row.grams, 0)),
       details: [],
-      href: `/delivery?date=${day}&other=1${back}`,
+      href: `/delivery?date=${day}&other=1&pick=${encodeURIComponent(kind)}${back}`,
     };
   });
   // 매장별로 나눠요. 같은 규격·가격은 팩 수를 더해요.
@@ -186,7 +186,7 @@ function shipmentOf(
     directLines: [
       {
         label: `${direct.length}건`,
-        href: `/delivery?date=${directDay}&other=1${back}`,
+        href: `/delivery?date=${directDay}&other=1&pick=${encodeURIComponent("직접 배송")}${back}`,
       },
     ],
     otherGrams,
@@ -627,7 +627,7 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
     .at(-1);
   const directLink = (count: number): Line => ({
     label: `${count}건`,
-    href: `/delivery?date=${directDay}&other=1${back}`,
+    href: `/delivery?date=${directDay}&other=1&pick=${encodeURIComponent("직접 배송")}${back}`,
   });
   const noAmountDirectDay = noAmountDirect
     .map((row) => row.amount_date)

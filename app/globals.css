@@ -281,6 +281,23 @@ main[data-practice] > :not([data-practice-board], nav[aria-label="화면 이동"
   }
 }
 
+/* 통계에서 누르고 온 곳: 같은 모양으로 두 번, 보랏빛으로 깜빡여요. */
+@media (prefers-reduced-motion: no-preference) {
+  .pick-blink {
+    animation: pick-blink 0.9s ease-in-out 2;
+  }
+}
+
+@keyframes pick-blink {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgb(181 162 255 / 0.45);
+  }
+}
+
 @keyframes fix-blink {
   0%,
   100% {
