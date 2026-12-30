@@ -485,11 +485,13 @@ export function PasteBoard() {
                   updateDraft((previous) => ({ ...previous, text: value }));
                 }}
                 aria-label="받은 주문 문자"
-                placeholder="주문 문자를 붙여넣어 주세요. 여러 건이면 한 줄씩 띄워주세요."
+                placeholder={
+                  "받은 주문 문자를 여기에 붙여넣어 주세요.\n여러 주문은 한 줄씩 비워 주세요."
+                }
                 rows={5}
                 spellCheck={false}
                 autoComplete="off"
-                className={`rounded-lg border-2 bg-background p-3 placeholder:text-sub ${invite ? "border-primary" : "border-line-strong focus:border-primary"}`}
+                className={`break-keep rounded-lg border-2 bg-background p-3 placeholder:text-sub ${invite ? "border-primary" : "border-line-strong focus:border-primary"}`}
               />
             </div>
             <button
@@ -776,7 +778,9 @@ export function PasteBoard() {
         />
       )}
       {/* 떠 있는 버튼에 마지막 내용이 가리지 않게 */}
-      {ready.length > 0 && <div aria-hidden="true" className="h-[72px] shrink-0" />}
+      {ready.length > 0 && (
+        <div aria-hidden="true" className="h-[72px] shrink-0" />
+      )}
     </div>
   );
 }

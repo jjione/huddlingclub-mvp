@@ -42,11 +42,6 @@ const GUIDES = [
     after: "",
   },
   {
-    title: "점은 ‘적었다’는 표시예요",
-    text: "팩 수를 적은 매장은 이름 옆에 작은 점(•)이 찍혀요. 점이 찍힌 ‘연습 매장’을 눌러 보세요.",
-    after: "",
-  },
-  {
     title: "돌아온 팩이 있으면 남겨요",
     text: "‘회수·할인’을 눌러 보세요.",
     after: "+를 눌러 1팩으로 만들고 ‘추가’를 눌러 주세요.",
@@ -241,7 +236,7 @@ export function StorePractice({
         <div className="grid grid-cols-3 border-t border-line pt-2">
           <Cell name="택배" value="13kg" />
           <Cell divided name="로컬" value={`${delivery}kg`} />
-          <Cell divided add name="그 외" value="0kg" />
+          <Cell divided add name="기타" value="0kg" />
         </div>
       </div>
 
@@ -315,40 +310,20 @@ export function StorePractice({
           </button>
         ))}
 
-      {/* 매장 알약: 점을 설명하는 4단계에서만 누를 수 있어요. */}
-      {step >= 3 && !(step === 5 && next) && (
-        <div
-          ref={step === 4 ? setTarget : undefined}
-          className="flex flex-wrap gap-1.5"
-        >
-          <button
-            type="button"
-            disabled={step !== 4}
-            onClick={() => go(5)}
-            className={`flex min-h-12 cursor-pointer items-center rounded-full border border-primary bg-primary-soft pl-3.5 font-semibold text-on-primary-soft ${packs > 0 ? "pr-[1.0625rem]" : "pr-3.5"}`}
-          >
-            <span className="relative flex">
-              연습 매장
-              {packs > 0 && (
-                <span className="absolute left-full top-1.5 ml-[3px] size-[5px] rounded-full bg-sub" />
-              )}
-            </span>
-          </button>
-          <span
-            aria-hidden="true"
-            className="dashed-pill flex min-h-12 items-center gap-1 rounded-full px-3 text-sub"
-          >
+      {step >= 3 && !(step === 4 && next) && (
+        <div aria-hidden="true" className="flex flex-wrap gap-1.5">
+          <span className="flex min-h-12 items-center rounded-full border border-primary bg-primary-soft px-3.5 font-semibold text-on-primary-soft">
+            연습 매장
+          </span>
+          <span className="dashed-pill flex min-h-12 items-center gap-1 rounded-full px-3 text-sub">
             <Icon name="plus" className="size-5" />
             매장
           </span>
         </div>
       )}
 
-      {step >= 3 && !(step === 5 && next) && (
-        <div
-          ref={step === 4 ? undefined : setTarget}
-          className={`${CARD} flex flex-col gap-2`}
-        >
+      {step >= 3 && !(step === 4 && next) && (
+        <div ref={setTarget} className={`${CARD} flex flex-col gap-2`}>
           <div className="-mb-1 -mt-2 flex items-center justify-between gap-2">
             <p className="flex items-center gap-2 text-strong font-semibold">
               <Icon name="store" className="size-6 text-[#716F80]" />
@@ -421,7 +396,7 @@ export function StorePractice({
               남은 양이 16kg이 됐어요
             </p>
           )}
-          {step === 5 ? (
+          {step === 4 ? (
             <button
               type="button"
               onClick={() => setNext(true)}
@@ -439,7 +414,7 @@ export function StorePractice({
         </div>
       )}
 
-      {step === 5 && next && (
+      {step === 4 && next && (
         // 진짜 "회수·할인" 창과 같은 칸들
         <div
           ref={setTarget}
@@ -508,7 +483,7 @@ export function StorePractice({
         </div>
       )}
 
-      {step >= 3 && !(step === 5 && next) && (
+      {step >= 3 && !(step === 4 && next) && (
         <div
           aria-hidden="true"
           className="flex flex-col gap-1 rounded-xl border border-line bg-background px-4 py-3"

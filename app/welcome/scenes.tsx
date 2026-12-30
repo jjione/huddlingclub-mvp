@@ -21,7 +21,7 @@ const A = `${s.anim}`;
 const sendBase = "flex h-14 items-center justify-center rounded-lg font-bold";
 const primary = `${PRIMARY} flex items-center justify-center`;
 const PLACEHOLDER =
-  "주문 문자를 붙여넣어 주세요.\n여러 건이면 한 줄씩 띄워주세요.";
+  "받은 주문 문자를 여기에 붙여넣어 주세요.\n여러 주문은 한 줄씩 비워 주세요.";
 
 function Canvas({ children }: { children: ReactNode }) {
   return (

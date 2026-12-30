@@ -84,11 +84,6 @@ export function DeliveryCards({
   const showPills = !onlyAdd && stores.length > 0;
   // 고른 매장이 목록에서 사라지면(이름 바꾸기·지우기) 전체로 돌아가요.
   const active = stores.some((store) => store.name === picked) ? picked : null;
-  // 그날 팩 수나 회수·할인을 적은 매장은 알약에 점을 찍어요.
-  const recorded = (store: CardStore) =>
-    store.sizes.some(({ grams }) => countOf(store.name, grams) > 0) ||
-    Boolean(leftovers?.some((item) => item.store === store.name));
-
   return (
     <section aria-label="그날 로컬 매장" className="flex flex-col gap-3 pb-3">
       {!onlyAdd && stores.length === 0 && (
@@ -99,14 +94,7 @@ export function DeliveryCards({
       {/* 매장 추가 창이 저장 중에 닫히지 않게, AddStoreCard는 늘 이 자리에 둬요. */}
       <StorePills
         scroll={showPills}
-        pills={
-          showPills
-            ? stores.map((store) => ({
-                name: store.name,
-                recorded: recorded(store),
-              }))
-            : []
-        }
+        pills={showPills ? stores.map((store) => ({ name: store.name })) : []}
         active={active}
         onPick={setPicked}
       >

@@ -147,7 +147,7 @@ export async function MonthSummary({ day }: { day: string }) {
   })).filter((item) => item.grams > 0);
   const deliveryGrams = stores.reduce((sum, [, grams]) => sum + grams, 0);
 
-  // 접어 두면 제목과 수확·납품 합계 한 줄만 보여요. 눌러서 펼치면 그 외와 매장별이 나와요.
+  // 접어 두면 제목과 수확·납품 합계 한 줄만 보여요. 눌러서 펼치면 기타와 매장별이 나와요.
   const hasDetails = byKind.length > 0 || stores.length > 0;
   return (
     <details
@@ -183,10 +183,10 @@ export async function MonthSummary({ day }: { day: string }) {
       </summary>
       {byKind.length > 0 && (
         <ul
-          aria-label="그 외"
+          aria-label="기타"
           className="mt-3 flex flex-col gap-1 border-t border-line pt-2"
         >
-          <li className="text-small text-sub">그 외</li>
+          <li className="text-small text-sub">기타</li>
           {byKind.map((item) => (
             <li key={item.kind} className="flex justify-between">
               <span>{item.kind}</span>

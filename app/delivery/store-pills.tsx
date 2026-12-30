@@ -8,8 +8,7 @@ export function StorePills({
 }: {
   // false면 알약 없이 children(큰 "매장 추가하기")만 보여요.
   scroll: boolean;
-  // recorded: 그날 적은 매장 (점을 찍어요)
-  pills: { name: string; recorded: boolean }[];
+  pills: { name: string }[];
   // 고른 매장. null이면 전체
   active: string | null;
   onPick: (name: string | null) => void;
@@ -30,11 +29,10 @@ export function StorePills({
           전체
         </Pill>
       )}
-      {pills.map(({ name, recorded }) => (
+      {pills.map(({ name }) => (
         <Pill
           key={name}
           selected={pills.length === 1 || active === name}
-          recorded={recorded}
           onClick={() => onPick(name)}
         >
           {name}
@@ -47,12 +45,10 @@ export function StorePills({
 
 function Pill({
   selected,
-  recorded = false,
   onClick,
   children,
 }: {
   selected: boolean;
-  recorded?: boolean;
   onClick: () => void;
   children: string;
 }) {
@@ -60,8 +56,7 @@ function Pill({
     <button
       type="button"
       aria-pressed={selected}
-      aria-label={recorded ? `${children} (적음)` : undefined}
-      className={`flex min-h-12 shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full border pl-3.5 ${recorded ? "pr-[1.0625rem]" : "pr-3.5"} ${
+      className={`flex min-h-12 shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full border px-3.5 ${
         selected
           ? "border-primary bg-primary-soft text-on-primary-soft font-semibold"
           : "border-line-strong bg-background text-sub"
@@ -76,16 +71,7 @@ function Pill({
         });
       }}
     >
-      {/* 점은 자리를 차지하지 않고 오른쪽 여백에 얹어, 글자가 가운데에 와요. */}
-      <span className="relative flex">
-        {children}
-        {recorded && (
-          <span
-            aria-hidden="true"
-            className="absolute left-full top-1.5 ml-[3px] size-[5px] rounded-full bg-sub"
-          />
-        )}
-      </span>
+      {children}
     </button>
   );
 }
