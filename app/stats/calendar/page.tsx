@@ -1,11 +1,11 @@
 import { Berries } from "@/app/berry";
 import { io } from "next/cache";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { LoadFailed } from "@/app/history/states";
 import { Icon } from "@/app/icons";
 import { Diary } from "@/app/stats/diary";
+import { ReturnLink } from "@/app/stats/return-link";
 import { TabBar } from "@/app/tab-bar";
 import { monthOf, todayInKorea } from "@/lib/days";
 import { readAll } from "@/lib/read-all";
@@ -27,13 +27,13 @@ export default function CalendarPage({
     <main className={PAGE}>
       <header className="flex items-center justify-between gap-2">
         <div className="flex items-center">
-          <Link
+          <ReturnLink
             href="/stats"
             aria-label="통계로 돌아가기"
             className="-ml-2 flex size-11 items-center justify-center"
           >
             <Icon name="left" />
-          </Link>
+          </ReturnLink>
           <h1 className="text-title font-bold">달력</h1>
         </div>
       </header>

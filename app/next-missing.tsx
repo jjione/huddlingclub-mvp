@@ -1,21 +1,30 @@
 import Link from "next/link";
 import { Icon } from "@/app/icons";
+import { ReturnLink } from "@/app/stats/return-link";
 
 // 다음 날로 가는 버튼. 탭 바 바로 위에 떠 있어요.
-export function NextDay({ href, label }: { href: string; label: string }) {
+export function NextDay({
+  href,
+  label,
+  as: Anchor = Link,
+}: {
+  href: string;
+  label: string;
+  as?: typeof Link | typeof ReturnLink;
+}) {
   return (
     <>
       {/* 끝까지 내렸을 때 마지막 내용이 버튼에 가리지 않게 비워 둬요. */}
       <div aria-hidden="true" className="h-14 shrink-0" />
       {/* 알림 글(z-10)이 뜨면 그 아래로 가요. */}
       <div className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--tab-h)+12px)] z-[9] flex justify-center px-5">
-        <Link
+        <Anchor
           href={href}
           className="pointer-events-auto flex min-h-14 items-center gap-1 rounded-xl bg-foreground/80 pr-4 pl-5 font-semibold text-background backdrop-blur-sm"
         >
           {label}
           <Icon name="right" className="size-5" />
-        </Link>
+        </Anchor>
       </div>
     </>
   );
@@ -34,7 +43,7 @@ export function BackToStats({
       <p role="status" className="py-2 text-center text-sub">
         {message}
       </p>
-      <NextDay href={href} label="통계로 돌아가기" />
+      <NextDay href={href} label="통계로 돌아가기" as={ReturnLink} />
     </>
   );
 }
