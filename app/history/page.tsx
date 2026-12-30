@@ -159,10 +159,8 @@ async function MonthTotals({ day }: { day: string }) {
 
   return (
     <div className="rounded-xl border border-line bg-background px-4 py-3">
-      {/* 올해가 아닐 때만 연도를 붙여요. */}
-      <h2 className="text-small text-sub">
-        {label.replace(`${todayInKorea().slice(0, 4)}년 `, "")} 택배
-      </h2>
+      {/* 연도까지 늘 적어요 (예: 2026년 12월 택배). */}
+      <h2 className="text-small text-sub">{label} 택배</h2>
       <div className="flex items-center">
         <div className="flex items-center">
           <p className="pr-4">

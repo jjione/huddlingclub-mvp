@@ -350,7 +350,7 @@ function History() {
     <Screen className={`${A} ${s.cHist}`}>
       <Header history />
       <div className="rounded-xl border border-line bg-background px-4 py-3">
-        <p className="text-[14px] text-sub">12월 택배</p>
+        <p className="text-[14px] text-sub">2026년 12월 택배</p>
         <div className="flex items-center justify-between">
           <div className="flex items-center">
             {[
