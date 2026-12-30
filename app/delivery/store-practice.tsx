@@ -68,16 +68,25 @@ function Cell({
   name,
   value,
   divided = false,
+  add = false,
 }: {
   name: string;
   value: string;
   divided?: boolean;
+  add?: boolean;
 }) {
   return (
     <div
       className={`flex min-h-12 flex-col items-center justify-center gap-0.5 py-2 text-center ${divided ? SHORT_DIVIDER : ""}`}
     >
-      <span className="text-small text-sub">{name}</span>
+      <span className="flex items-center gap-1 text-small text-sub">
+        {name}
+        {add && (
+          <span className="flex size-5 items-center justify-center rounded-full border border-line-strong">
+            <Icon name="plus" className="size-3" />
+          </span>
+        )}
+      </span>
       <span className={value === "0kg" ? "text-sub" : "font-semibold"}>
         {value}
       </span>
@@ -121,7 +130,15 @@ export function StorePractice({
   return (
     // 아래를 비워 둬야 말풍선 자리를 만들 수 있게 화면을 올릴 수 있어요.
     <div data-practice-board className="flex flex-col gap-3 pb-[60vh]">
-      <Brand className="-mb-0.5" />
+      <div className="-mb-0.5 flex items-center justify-between">
+        <Brand />
+        <span
+          aria-hidden="true"
+          className="-my-2 -mr-2.5 flex size-11 items-center justify-center text-sub"
+        >
+          <Icon name="help" className="size-6" />
+        </span>
+      </div>
       <h1 className="flex min-h-11 items-center gap-2 text-title font-bold">
         로컬 매장
         <span className="text-small font-normal text-sub">(연습)</span>
@@ -224,7 +241,7 @@ export function StorePractice({
         <div className="grid grid-cols-3 border-t border-line pt-2">
           <Cell name="택배" value="13kg" />
           <Cell divided name="로컬" value={`${delivery}kg`} />
-          <Cell divided name="기타" value="0kg" />
+          <Cell divided add name="기타" value="0kg" />
         </div>
       </div>
 
@@ -235,7 +252,12 @@ export function StorePractice({
             ref={setTarget}
             className="flex flex-col gap-4 rounded-2xl border border-line bg-background p-5"
           >
-            <p className="text-strong font-bold">매장 추가</p>
+            <div className="flex items-center justify-between">
+              <p className="text-strong font-bold">매장 추가</p>
+              <Shape className="-mr-2 flex size-12 items-center justify-center">
+                <Icon name="close" />
+              </Shape>
+            </div>
             <label className="flex flex-col gap-1">
               <span className="text-small text-sub">매장 이름</span>
               <input
@@ -245,7 +267,9 @@ export function StorePractice({
               />
             </label>
             <div className="flex flex-col gap-2">
-              <p className="text-small text-sub">팩 종류와 가격</p>
+              <p className="text-small text-sub">
+                팩 종류 (나중에도 적을 수 있어요)
+              </p>
               <div className="flex items-center gap-2">
                 <input
                   readOnly
@@ -264,6 +288,9 @@ export function StorePractice({
                 />
                 <span>원</span>
               </div>
+              <Shape className={`${DASHED} min-h-12`}>
+                <Icon name="plus" className="size-5" />팩 종류 추가
+              </Shape>
             </div>
             <div className="flex justify-end gap-2">
               <Shape className={`${TEXT_BUTTON} flex items-center`}>취소</Shape>
@@ -291,8 +318,15 @@ export function StorePractice({
       {/* 매장 알약: 모양만 보여 줘요. */}
       {step >= 3 && !(step === 4 && next) && (
         <div aria-hidden="true" className="flex flex-wrap gap-1.5">
-          <span className="flex min-h-11 items-center rounded-full border border-primary bg-primary-soft text-on-primary-soft px-3.5 font-semibold">
-            연습 매장
+          <span
+            className={`flex min-h-11 items-center rounded-full border border-primary bg-primary-soft pl-3.5 font-semibold text-on-primary-soft ${packs > 0 ? "pr-[1.0625rem]" : "pr-3.5"}`}
+          >
+            <span className="relative flex">
+              연습 매장
+              {packs > 0 && (
+                <span className="absolute left-full top-1.5 ml-[3px] size-1.5 rounded-full bg-sub" />
+              )}
+            </span>
           </span>
           <span className="dashed-pill flex min-h-11 items-center gap-1 rounded-full px-3 text-sub">
             <Icon name="plus" className="size-5" />
@@ -375,7 +409,7 @@ export function StorePractice({
               남은 양이 16kg이 됐어요
             </p>
           )}
-          {step === 4 && (
+          {step === 4 ? (
             <button
               type="button"
               onClick={() => setNext(true)}
@@ -384,6 +418,11 @@ export function StorePractice({
               회수·할인
               <Icon name="right" className="size-5" />
             </button>
+          ) : (
+            <Shape className="-mb-2 flex min-h-11 items-center justify-between gap-2 border-t border-line text-small text-sub">
+              회수·할인
+              <Icon name="right" className="size-5" />
+            </Shape>
           )}
         </div>
       )}
@@ -451,6 +490,33 @@ export function StorePractice({
           >
             추가
           </button>
+          <Shape className={`${TEXT_BUTTON} flex items-center justify-center`}>
+            완료
+          </Shape>
+        </div>
+      )}
+
+      {step >= 3 && !(step === 4 && next) && (
+        <div
+          aria-hidden="true"
+          className="flex flex-col gap-1 rounded-xl border border-line bg-background px-4 py-3"
+        >
+          <p className="flex items-center justify-between gap-2">
+            <span className="text-strong font-bold">
+              {today.slice(0, 4)}년 {Number(today.slice(5, 7))}월 합계
+            </span>
+            <span className="text-sub">
+              <Icon name="down" />
+            </span>
+          </p>
+          <p className="flex justify-between gap-2">
+            <span className="text-sub">수확</span>
+            <span>30kg</span>
+          </p>
+          <p className="flex justify-between gap-2">
+            <span className="text-sub">로컬 매장</span>
+            <span>{delivery}kg</span>
+          </p>
         </div>
       )}
 
