@@ -616,6 +616,10 @@ export function StoreScene() {
               </strong>{" "}
               원
             </p>
+            <p className="mt-1 flex items-center justify-between border-t border-line pt-2 text-[14px] text-sub">
+              수수료·택배비 보기
+              <Icon name="down" className="size-4" />
+            </p>
           </div>
           <div className="rounded-xl border border-line bg-background px-4 py-1">
             <p className="flex min-h-11 items-center justify-between text-[17px] font-bold">

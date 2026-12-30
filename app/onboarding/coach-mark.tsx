@@ -104,13 +104,17 @@ export function CoachMark({
       const view = window.visualViewport;
       const screen = view?.height ?? window.innerHeight;
       const across = document.documentElement.clientWidth;
-      const width = Math.min(across - EDGE * 2, WIDEST);
+      const usual = Math.min(across - EDGE * 2, WIDEST);
+      // 밝은 칸이 말풍선만큼 넓으면, 말풍선의 양옆을 밝은 칸에 딱 맞춰요.
+      const spot = target.getBoundingClientRect().width;
+      const wide = spot >= usual * 0.8;
+      const width = wide ? spot + PAD * 2 : usual;
       card.style.width = `${width}px`;
-      return { screen, across, width, height: card.scrollHeight };
+      return { screen, across, width, wide, height: card.scrollHeight };
     };
 
     const measure = () => {
-      const { screen, across, width, height } = sizes();
+      const { screen, across, width, wide, height } = sizes();
       const rect = target.getBoundingClientRect();
       const zero = origin.current?.getBoundingClientRect().left ?? 0;
       const box = {
@@ -128,10 +132,9 @@ export function CoachMark({
       const maxHeight = Math.max(150, above ? over : below);
       const shown = Math.min(height, maxHeight);
       const center = rect.left - zero + rect.width / 2;
-      const left = Math.min(
-        Math.max(center - width / 2, EDGE),
-        across - EDGE - width,
-      );
+      const left = wide
+        ? box.left
+        : Math.min(Math.max(center - width / 2, EDGE), across - EDGE - width);
       setPlace({
         box,
         above,

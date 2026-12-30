@@ -99,9 +99,9 @@ export function PracticeBoard({
           </span>
           <div
             aria-hidden="true"
-            className="flex min-h-12 items-center justify-between gap-2 rounded-lg bg-surface px-3 text-sub"
+            className="flex min-h-12 items-center justify-between gap-2 rounded-lg border border-line-strong bg-background px-3 text-sub"
           >
-            이름, 주소, 연락처 검색
+            지난 주문 이름, 주소, 연락처 검색
             <Icon name="search" className="size-5" />
           </div>
 

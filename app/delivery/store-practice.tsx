@@ -223,9 +223,12 @@ export function StorePractice({
               </p>
             )}
           </div>
-          <span className="flex mr-2 h-[4.5rem] w-[6.5rem] shrink-0 translate-y-0.5 items-center justify-center">
-            <Basket grams={left === null ? null : left * 1000} />
-          </span>
+          {/* 진짜 화면처럼 적는 동안에는 바구니를 숨겨, "저장·취소"가 한 줄에 들어가요. */}
+          {!(step === 1 && next) && (
+            <span className="flex mr-2 h-[4.5rem] w-[6.5rem] shrink-0 translate-y-0.5 items-center justify-center">
+              <Basket grams={left === null ? null : left * 1000} />
+            </span>
+          )}
         </div>
         {left === null ? (
           <div className="h-2" />
