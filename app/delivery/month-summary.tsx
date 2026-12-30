@@ -199,7 +199,7 @@ export async function MonthSummary({ day }: { day: string }) {
         >
           <li className="text-small text-sub">기타</li>
           {byKind.map((item) => (
-            <li key={item.kind} className="flex justify-between">
+            <li key={item.kind} className="flex justify-between text-small">
               <span>{item.kind}</span>
               <span>{kgLabel(item.grams)}</span>
             </li>
@@ -210,7 +210,7 @@ export async function MonthSummary({ day }: { day: string }) {
         <ul className="mt-3 flex flex-col gap-1 border-t border-line pt-2">
           <li className="text-small text-sub">로컬 매장별</li>
           {stores.map(([name, grams]) => (
-            <li key={name} className="flex justify-between">
+            <li key={name} className="flex justify-between text-small font-semibold">
               <span>{name}</span>
               <span>
                 {kgLabel(grams)}
@@ -220,7 +220,7 @@ export async function MonthSummary({ day }: { day: string }) {
             </li>
           ))}
           {moneyTotal !== 0 && (
-            <li className="flex justify-between border-t border-line pt-2 text-strong">
+            <li className="flex justify-between border-t border-line pt-2 font-semibold">
               <span>로컬 매장 금액</span>
               <span>{wonLabel(moneyTotal)}</span>
             </li>
@@ -234,7 +234,7 @@ export async function MonthSummary({ day }: { day: string }) {
 function Figure({ name, text }: { name: string; text: string }) {
   return (
     <span className="flex items-center justify-between gap-2">
-      <span className="text-sub">{name}</span>
+      <span>{name}</span>
       <span>{text}</span>
     </span>
   );
