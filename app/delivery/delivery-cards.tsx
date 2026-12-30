@@ -15,6 +15,7 @@ import {
   type SaveResult,
 } from "@/app/delivery/actions";
 import { Icon } from "@/app/icons";
+import { StorePills } from "@/app/delivery/store-pills";
 import { Leftover, type LeftoverValue } from "@/app/delivery/leftover";
 import { CARD, CARD_BUTTON, FIELD, PRIMARY, TEXT_BUTTON } from "@/app/ui";
 import {
@@ -124,35 +125,25 @@ export function DeliveryCards({
         </p>
       )}
       {/* 매장 추가 창이 저장 중에 닫히지 않게, AddStoreCard는 늘 이 자리에 둬요. */}
-      <div className="flex flex-wrap gap-1.5">
-        {showPills && (
-          <>
-            {stores.length > 1 && (
-              <StorePill
-                selected={active === null}
-                onClick={() => setPicked(null)}
-              >
-                전체
-              </StorePill>
-            )}
-            {stores.map((store) => (
-              <StorePill
-                key={store.name}
-                selected={stores.length === 1 || active === store.name}
-                recorded={recorded(store)}
-                onClick={() => setPicked(store.name)}
-              >
-                {store.name}
-              </StorePill>
-            ))}
-          </>
-        )}
+      <StorePills
+        scroll={showPills}
+        pills={
+          showPills
+            ? stores.map((store) => ({
+                name: store.name,
+                recorded: recorded(store),
+              }))
+            : []
+        }
+        active={active}
+        onPick={setPicked}
+      >
         <AddStoreCard
           day={day}
           pill={showPills}
           onAdded={() => setPicked(null)}
         />
-      </div>
+      </StorePills>
       {(onlyAdd ? [] : stores).map((store) => (
         // 안 보이는 카드도 그대로 둬서, 고치던 내용이 사라지지 않아요.
         <div key={store.name} hidden={active !== null && active !== store.name}>
@@ -187,44 +178,6 @@ export function DeliveryCards({
         </p>
       )}
     </section>
-  );
-}
-
-// 매장을 골라 보는 알약
-function StorePill({
-  selected,
-  recorded = false,
-  onClick,
-  children,
-}: {
-  selected: boolean;
-  recorded?: boolean;
-  onClick: () => void;
-  children: string;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={selected}
-      aria-label={recorded ? `${children} (적음)` : undefined}
-      className={`flex min-h-11 min-w-0 cursor-pointer items-center gap-1.5 rounded-full border pl-3.5 ${recorded ? "pr-[1.0625rem]" : "pr-3.5"} ${
-        selected
-          ? "border-primary bg-primary-soft text-on-primary-soft font-semibold"
-          : "border-line-strong bg-background text-sub"
-      }`}
-      onClick={onClick}
-    >
-      {/* 점은 자리를 차지하지 않고 오른쪽 여백에 얹어, 글자가 가운데에 와요. */}
-      <span className="relative flex min-w-0">
-        <span className="min-w-0 break-words">{children}</span>
-        {recorded && (
-          <span
-            aria-hidden="true"
-            className="absolute left-full top-1.5 ml-[3px] size-1.5 rounded-full bg-sub"
-          />
-        )}
-      </span>
-    </button>
   );
 }
 
@@ -1159,7 +1112,7 @@ function AddStoreCard({
         aria-label="매장 추가하기"
         className={
           pill
-            ? "dashed-pill flex min-h-11 cursor-pointer items-center gap-1 rounded-full px-3 text-sub"
+            ? "dashed-pill flex min-h-11 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-3 text-sub"
             : `${DASHED} dashed-box min-h-14`
         }
         onClick={() => {
