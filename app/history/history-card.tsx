@@ -159,7 +159,7 @@ export function HistoryCard({
             </button>
           </div>
           {open && (
-            <p className="rise whitespace-pre-wrap break-words leading-relaxed">
+            <p className="whitespace-pre-wrap break-words leading-relaxed">
               {details.join("\n")}
             </p>
           )}

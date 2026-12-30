@@ -219,7 +219,7 @@ export function PeriodBar({
           // 어두운 바깥을 누르면 닫아요.
           if (event.target === ref.current) ref.current?.close();
         }}
-        className="mx-auto mt-auto mb-0 max-h-[90dvh] w-full max-w-xl flex-col overflow-y-auto rounded-t-2xl bg-background text-foreground backdrop:bg-foreground/40 open:flex"
+        className="sheet-up mx-auto mt-auto mb-0 max-h-[90dvh] w-full max-w-xl flex-col overflow-y-auto rounded-t-2xl bg-background text-foreground backdrop:bg-foreground/40 open:flex"
       >
         <div className="flex flex-col gap-4 p-5 pb-8">
           <div className="flex items-center justify-between">

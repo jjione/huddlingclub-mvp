@@ -126,7 +126,7 @@ export function Leftover({
           }
         }}
         // "매장 수정"과 같은, 아래에 붙어 올라오는 창이에요.
-        className="mx-auto mb-0 mt-auto max-h-[90dvh] w-full max-w-xl flex-col gap-4 overflow-y-auto rounded-t-2xl bg-background p-5 pb-8 text-foreground outline-none backdrop:bg-foreground/40 open:flex"
+        className="sheet-up mx-auto mb-0 mt-auto max-h-[90dvh] w-full max-w-xl flex-col gap-4 overflow-y-auto rounded-t-2xl bg-background p-5 pb-8 text-foreground outline-none backdrop:bg-foreground/40 open:flex"
       >
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-strong font-bold">

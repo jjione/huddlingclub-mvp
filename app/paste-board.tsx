@@ -533,7 +533,7 @@ export function PasteBoard() {
                   name="face-smile"
                   width={36}
                   height={36}
-                  className={`transition-transform duration-200 ease-out motion-reduce:transition-none ${text.trim() ? "translate-y-10" : "translate-y-1"}`}
+                  className={`transition-transform duration-500 ease-out motion-reduce:transition-none ${text.trim() ? "translate-y-10" : "translate-y-1"}`}
                 />
               </span>
               <textarea
@@ -992,7 +992,7 @@ function OrderCard({
             )}
           </div>
           {open && (
-            <p className="rise whitespace-pre-wrap break-words leading-relaxed">
+            <p className="whitespace-pre-wrap break-words leading-relaxed">
               {details}
             </p>
           )}

@@ -1,6 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 
-// 서비스 이름(basket, 산토끼체)과 심볼(수첩 블루베리). 택배·로컬 매장·통계, 로그인, 소개 화면의 왼쪽 위에 둬요.
+// 서비스 이름(basket, 산토끼체)과 심볼(수첩 블루베리). 택배·로컬 매장·통계·설정, 로그인, 소개 화면의 왼쪽 위에 둬요.
 // public/logo.svg는 app/icon.svg(브라우저 탭 아이콘)와 같은 그림이에요.
 export function Brand({ className = "" }: { className?: string }) {
   return (

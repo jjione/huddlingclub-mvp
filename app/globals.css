@@ -75,7 +75,7 @@
 
 /* PC에서 긴 화면에만 스크롤 막대가 생겨, 탭마다 화면이 옆으로 밀리지 않게 늘 자리를 둬요. */
 html {
-  scrollbar-gutter: stable;
+  scrollbar-gutter: stable both-edges;
 }
 
 body {
@@ -101,6 +101,26 @@ input[type="checkbox"] {
   from {
     opacity: 0;
     translate: 0 6px;
+  }
+}
+
+/* 누르는 동안만 살짝 흐려져, 눌렸는지 알 수 있어요. 휴대폰의 기본 누름 표시는 꺼져 있어요. */
+button:not(:disabled):active,
+a:active {
+  opacity: 0.6;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* 아래에 붙는 창(기간 선택, 회수·할인, 매장 추가·수정, 보냈는지 확인)이 올라오며 나타나요. */
+  .sheet-up {
+    animation: sheet-up 200ms ease-out;
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    opacity: 0;
+    translate: 0 48px;
   }
 }
 

@@ -2,6 +2,7 @@ import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Art } from "@/app/berry";
+import { Brand } from "@/app/brand";
 import { LargeToggle } from "@/app/large-toggle";
 import { LogoutButton } from "@/app/logout-button";
 import { NumberSetting } from "@/app/settings/number-setting";
@@ -19,6 +20,7 @@ import { createClient } from "@/lib/supabase/server";
 export default function SettingsPage() {
   return (
     <main className="mx-auto flex w-full max-w-xl flex-col gap-3 px-5 py-4">
+      <Brand className="-mb-0.5" />
       <h1 className="flex min-h-11 items-center text-title font-bold">설정</h1>
       <Suspense fallback={<Rows />}>
         <SettingsRows />

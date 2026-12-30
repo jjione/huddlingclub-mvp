@@ -62,7 +62,7 @@ export function SendConfirm({
       // Esc 키로는 닫지 않아요. 두 버튼 중 하나로 답해야 해요.
       onCancel={(event) => event.preventDefault()}
       onClose={open}
-      className="mx-auto mb-6 mt-auto w-[calc(100%-40px)] max-w-[536px] flex-col gap-2 rounded-xl bg-background p-4 text-foreground outline-none backdrop:bg-[rgb(0_17_20/0.4)] open:flex overflow-visible"
+      className="sheet-up mx-auto mb-6 mt-auto w-[calc(100%-40px)] max-w-[536px] flex-col gap-2 rounded-xl bg-background p-4 text-foreground outline-none backdrop:bg-[rgb(0_17_20/0.4)] open:flex overflow-visible"
     >
       {/* 상자 안에 둬야 어두운 배경 위에서도 보여요. */}
       <p
