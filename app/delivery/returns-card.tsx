@@ -51,8 +51,10 @@ function problemOf(item: LeftoverValue) {
 
 const chip = (on: boolean) =>
   `min-h-12 min-w-0 cursor-pointer rounded-lg border px-2 ${on ? "border-primary bg-primary-soft text-on-primary-soft font-semibold" : "border-line-strong bg-background"}`;
-// 매장·팩 버튼은 모두 같은 너비예요.
-const CHOICES = "grid grid-cols-[repeat(auto-fit,minmax(6rem,1fr))] gap-2";
+// 매장·팩 버튼은 모두 같은 너비예요. 많으면 다음 줄로 넘어가요.
+const columns = (count: number, most: number) => ({
+  gridTemplateColumns: `repeat(${Math.min(count, most)}, minmax(0, 1fr))`,
+});
 const ROW = "flex min-h-12 items-center justify-between gap-2";
 
 // 회수·할인 (D31): 매장 카드 아래의 카드 하나에 모아 보여 주고, 팝업에서 한 건씩 적어요.
@@ -296,13 +298,32 @@ export function ReturnsCard({
         className="sheet-up mx-auto mb-0 mt-auto max-h-[90dvh] w-full max-w-xl flex-col gap-4 overflow-y-auto rounded-t-2xl bg-background p-5 pb-8 text-foreground outline-none backdrop:bg-foreground/40 open:flex"
       >
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-strong font-bold">
-            {!only
-              ? "회수·할인"
-              : only.endsWith("매장")
-                ? only
-                : `${only} 매장`}
-          </h2>
+          <div className="flex min-w-0 items-center gap-1">
+            {/* 전체에서 열고 매장을 고른 뒤에만 뒤로 갈 수 있어요. */}
+            {!only && current && (
+              <button
+                type="button"
+                aria-label="매장 다시 고르기"
+                className="-ml-3 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg"
+                disabled={pending}
+                onClick={() => {
+                  reset();
+                  setRemoving(null);
+                  setShop(null);
+                  dialog.current?.focus();
+                }}
+              >
+                <Icon name="left" className="size-7" />
+              </button>
+            )}
+            <h2 className="text-strong font-bold">
+              {!current
+                ? "회수·할인"
+                : current.endsWith("매장")
+                  ? current
+                  : `${current} 매장`}
+            </h2>
+          </div>
           <button
             type="button"
             aria-label="닫기"
@@ -342,18 +363,23 @@ export function ReturnsCard({
           }}
         >
           <fieldset disabled={pending} className="flex min-w-0 flex-col gap-3">
-            {!only && (
-              <div className={CHOICES} role="group" aria-label="매장">
+            {!current && (
+              <div
+                className="grid gap-2"
+                style={columns(stores.length, 3)}
+                role="group"
+                aria-label="매장"
+              >
                 {stores.map(({ name }) => (
                   <button
                     key={name}
                     type="button"
-                    aria-pressed={shop === name}
-                    className={chip(shop === name)}
+                    className={`${chip(false)} break-words`}
                     onClick={() => {
-                      if (shop === name) return;
                       reset();
+                      setRemoving(null);
                       setShop(name);
+                      dialog.current?.focus();
                     }}
                   >
                     {name}
@@ -385,7 +411,12 @@ export function ReturnsCard({
                     </button>
                   ))}
                 </div>
-                <div className={CHOICES} role="group" aria-label="팩">
+                <div
+                  className="grid gap-2"
+                  style={columns(sizes.length, 4)}
+                  role="group"
+                  aria-label="팩"
+                >
                   {sizes.map((size) => (
                     <button
                       key={size}
