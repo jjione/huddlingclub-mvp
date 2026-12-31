@@ -33,6 +33,7 @@ export function ExportFallback() {
 export function ExportButton() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  const [empty, setEmpty] = useState("");
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const date = useSearchParams().get("date") ?? undefined;
@@ -70,6 +71,16 @@ export function ExportButton() {
         month ? `/api/export?month=${month}` : "/api/export",
       );
       if (!response.ok) throw new Error();
+      // 204는 받을 기록이 없다는 뜻이에요. 파일 없이 알려만 줘요.
+      if (response.status === 204) {
+        setEmpty(
+          month
+            ? `${monthName}에 보낸 택배가 없어요.`
+            : "아직 보낸 택배가 없어요.",
+        );
+        setBusy(false);
+        return;
+      }
       const url = URL.createObjectURL(await response.blob());
       const link = document.createElement("a");
       link.href = url;
@@ -123,6 +134,7 @@ export function ExportButton() {
         )}
       </div>
       <Toast error message={notice} onDone={() => setNotice("")} />
+      <Toast flustered message={empty} onDone={() => setEmpty("")} />
     </>
   );
 }

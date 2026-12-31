@@ -501,7 +501,12 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
         : "month";
     return (
       <>
-        {picker}
+        {/* 빈 기간에도 내려받기는 두고, 누르면 기록이 없다고 알려요. */}
+        <PeriodBar
+          period={period}
+          today={today}
+          aside={<StatsExportButton name="" />}
+        />
         {/* 로컬 매장·주문 기록의 "오늘 보기"와 같은 글자 링크, 같은 자리 */}
         {!now && (
           <Link

@@ -59,6 +59,8 @@ export async function GET(request: Request) {
       .range(from, to);
   });
   if (!rows) return new Response(null, { status: 500 });
+  // 기록이 없으면 제목 줄만 있는 빈 파일을 만들지 않아요.
+  if (rows.length === 0) return new Response(null, { status: 204 });
 
   const lines = [
     ["보낸 날짜", "이름", "전화번호", "주소", "우편번호", "무게", "보내는 사람"]

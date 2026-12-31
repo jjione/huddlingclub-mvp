@@ -9,6 +9,7 @@ export function Toast({
   onDone,
   error = false,
   raised = false,
+  flustered = false,
 }: {
   message: string;
   onDone: () => void;
@@ -16,6 +17,8 @@ export function Toast({
   error?: boolean;
   // 탭 바 위에 버튼이 떠 있는 화면에서는 그 위에 보여 줘요.
   raised?: boolean;
+  // 찾는 것이 없을 때는 당황한 블루베리를 보여 줘요.
+  flustered?: boolean;
 }) {
   useEffect(() => {
     if (!message) return;
@@ -32,7 +35,13 @@ export function Toast({
           : "sr-only"
       }
     >
-      {message && !error && <Berry />}
+      {message &&
+        !error &&
+        (flustered ? (
+          <Art name="face-flustered" width={28} height={28} />
+        ) : (
+          <Berry />
+        ))}
       {message}
     </p>
   );
