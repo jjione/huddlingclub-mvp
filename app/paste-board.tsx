@@ -470,10 +470,10 @@ export function PasteBoard() {
                 className="pointer-events-none absolute right-4 top-0 h-7 w-9 overflow-hidden"
               >
                 <Art
-                  name="face-smile"
+                  name="order-paste"
                   width={36}
                   height={36}
-                  className={`transition-transform duration-500 ease-out motion-reduce:transition-none ${text.trim() ? "translate-y-10" : "translate-y-1"}`}
+                  className={`transition-transform duration-500 ease-out motion-reduce:transition-none ${text.trim() ? "translate-y-10" : "translate-y-0"}`}
                 />
               </span>
               <textarea

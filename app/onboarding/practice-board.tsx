@@ -71,10 +71,10 @@ export function PracticeBoard({
               className="pointer-events-none absolute right-4 top-0 h-7 w-9 overflow-hidden"
             >
               <Art
-                name="face-smile"
+                name="order-paste"
                 width={36}
                 height={36}
-                className="translate-y-1"
+                className="translate-y-0"
               />
             </span>
             <textarea

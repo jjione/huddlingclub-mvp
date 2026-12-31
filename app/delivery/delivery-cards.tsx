@@ -49,8 +49,11 @@ export function DeliveryCards({
   // 눌러서 바꾼 값. 없으면 서버에 저장된 값을 써요.
   const [edits, setEdits] = useState<Record<string, number>>({});
   const [message, setMessage] = useState("");
-  // 알약으로 고른 매장. null이면 전체를 보여요.
-  const [picked, setPicked] = useState<string | null>(null);
+  // 알약으로 고른 매장. null이면 전체, undefined면 아직 고르기 전이에요.
+  // 가격을 적으러 왔을 때는 빠진 곳이 숨지 않게 전체로 시작해요.
+  const [picked, setPicked] = useState<string | null | undefined>(
+    fix ? null : undefined,
+  );
 
   // 그날 적은 칸의 가격. 칸이 없으면 null이에요.
   const savedPrice = new Map(
@@ -82,8 +85,13 @@ export function DeliveryCards({
   }
 
   const showPills = !onlyAdd && stores.length > 0;
-  // 고른 매장이 목록에서 사라지면(이름 바꾸기·지우기) 전체로 돌아가요.
-  const active = stores.some((store) => store.name === picked) ? picked : null;
+  // 처음이거나, 고른 매장이 목록에서 사라지면(이름 바꾸기·지우기) 첫 매장을 보여요.
+  const active =
+    picked === null
+      ? null
+      : (stores.find((store) => store.name === picked)?.name ??
+        stores[0]?.name ??
+        null);
   return (
     <section aria-label="그날 로컬 매장" className="flex flex-col gap-3 pb-3">
       {!onlyAdd && stores.length === 0 && (

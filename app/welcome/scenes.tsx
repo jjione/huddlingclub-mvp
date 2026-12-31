@@ -560,10 +560,10 @@ export function StoreScene() {
             <span className="w-10 text-center text-disabled-text">›</span>
           </div>
           <div className="flex gap-1.5">
-            <span className="flex h-12 items-center rounded-full border border-primary bg-primary-soft px-3.5 font-semibold text-on-primary-soft">
+            <span className="flex h-12 items-center rounded-full border border-line-strong bg-background px-3.5">
               전체
             </span>
-            <span className="flex h-12 items-center rounded-full border border-line-strong bg-background px-3.5">
+            <span className="flex h-12 items-center rounded-full border border-primary bg-primary-soft px-3.5 font-semibold text-on-primary-soft">
               행복마트
             </span>
             <span className="flex h-12 items-center rounded-full border border-dashed border-line-strong px-3 text-sub">

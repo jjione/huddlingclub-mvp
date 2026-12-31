@@ -507,11 +507,11 @@ export function StorePractice({
             </span>
           </p>
           <p className="flex justify-between gap-2">
-            <span className="text-sub">수확</span>
+            <span>수확</span>
             <span>30kg</span>
           </p>
           <p className="flex justify-between gap-2">
-            <span className="text-sub">로컬 매장</span>
+            <span>로컬 매장</span>
             <span>{delivery}kg</span>
           </p>
         </div>
