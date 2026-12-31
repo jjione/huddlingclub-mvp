@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import s from "./mockup.module.css";
 import { Brand } from "@/app/brand";
+import { StoreMark } from "@/app/brand";
 import { Icon } from "@/app/icons";
 import { Berry } from "@/app/toast";
 import {
@@ -571,8 +572,8 @@ export function StoreScene() {
             </span>
           </div>
           <div className={`${CARD} flex flex-col gap-2`}>
-            <p className="flex items-center gap-2 text-[17px] font-semibold">
-              <Icon name="store" className="size-6 text-[#716F80]" />
+            <p className="flex items-center gap-[8px] text-[17px] font-semibold">
+              <StoreMark />
               행복마트
             </p>
             <PackRow pack="300g" price="9,000원" count="2" />

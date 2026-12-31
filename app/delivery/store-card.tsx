@@ -2,6 +2,7 @@
 
 // 매장 한 곳의 카드와, 그 안의 규격 줄·팩 수 칸
 import { useEffect, useRef, useState } from "react";
+import { StoreMark } from "@/app/brand";
 import { deleteDayRecords } from "@/app/delivery/actions";
 import { type CardStore } from "@/app/delivery/delivery-cards";
 import { Leftover, type LeftoverValue } from "@/app/delivery/leftover";
@@ -124,8 +125,8 @@ export function StoreCard({
         className={`${CARD} flex flex-col gap-2 ${needsPrice ? "fix-blink !border-error" : ""}`}
       >
         <div className="-mb-1 -mt-2 flex items-center justify-between gap-2">
-          <h2 className="flex min-w-0 items-center gap-2 text-strong font-semibold">
-            <Icon name="store" className="size-6 text-[#716F80]" />
+          <h2 className="flex min-w-0 items-center gap-[8px] text-strong font-semibold">
+            <StoreMark />
             <span className="min-w-0 break-words">{name}</span>
           </h2>
           {store.registered && (

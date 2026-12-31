@@ -153,6 +153,7 @@
 
 ### 아이콘
 - 모두 구글 머티리얼 심볼(Outlined, Apache 2.0)을 `app/icons.tsx` 한 곳에 모아 씀. 탭 바(택배 `local_shipping`, 로컬 매장 `storefront`, 통계 `bar_chart`, 설정 `settings`), 휴지통 `delete`, 복사 `content_copy`, 달력 `calendar_month`, 앞뒤 `chevron_left/right`, 닫기 `close`, 펼침 `expand_more`, 새로고침 `refresh`, 내려받기 `download`, 검색 `search`, 체크 `check`.
+- 로컬 매장 카드의 매장 이름 앞에는 문 달린 가게 그림(`public/brand/store-door.svg`, 30px, 지붕·문 `#8475BC`, 건물 `#D5D0F4`, 이름과 8px)을 둡니다(2026-12-31 사용자 요청). 탭 바와 통계의 아이콘은 그대로입니다.
 - 통계의 출고량·매출 줄 왼쪽에 24px 아이콘을 둡니다(2026-12-30 사용자 요청): 택배 `box`, 로컬 매장 `store`, 직접 배송 `direct`, 기타 `other`. 색 `#716F80`, 글자와 8px 간격, 아이콘 줄은 카드 제목("출고량"·"매출")보다 8px만 안쪽에 두고, 펼친 내용은 항목 글자에 맞춰 들여 씁니다(360px보다 좁으면 들이지 않음).
 - 모양을 바꿀 때는 `app/icons.tsx`만 고침. 글자가 뜻을 전하므로 아이콘은 읽어 주지 않음. (2026-12-22)
 

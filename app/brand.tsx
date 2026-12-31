@@ -15,3 +15,16 @@ export function Brand({ className = "" }: { className?: string }) {
     </span>
   );
 }
+
+// 로컬 매장 카드의 매장 이름 앞 그림. 탭 바와 통계의 아이콘과는 따로예요.
+export function StoreMark() {
+  return (
+    <img
+      src="/brand/store-door.svg"
+      alt=""
+      width={30}
+      height={30}
+      className="size-[30px] shrink-0"
+    />
+  );
+}

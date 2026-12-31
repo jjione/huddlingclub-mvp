@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Art, Basket } from "@/app/berry";
 import { PageHeader } from "@/app/page-header";
+import { StoreMark } from "@/app/brand";
 import { Icon } from "@/app/icons";
 import { CoachMark } from "@/app/onboarding/coach-mark";
 import { DoneModal } from "@/app/onboarding/done-modal";
@@ -335,8 +336,8 @@ export function StorePractice({
       {step >= 3 && !(step === 4 && next) && (
         <div ref={setTarget} className={`${CARD} flex flex-col gap-2`}>
           <div className="-mb-1 -mt-2 flex items-center justify-between gap-2">
-            <p className="flex items-center gap-2 text-strong font-semibold">
-              <Icon name="store" className="size-6 text-[#716F80]" />
+            <p className="flex items-center gap-[8px] text-strong font-semibold">
+              <StoreMark />
               연습 매장
             </p>
             <Shape className={`${CARD_LINK} flex items-center`}>
