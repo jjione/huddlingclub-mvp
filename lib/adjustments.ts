@@ -8,6 +8,8 @@ export type Adjustment = {
   discard_count: number;
   discount_count: number;
   discount_price: number | null;
+  // 적을 때 고른 "얼마짜리". 예전 기록에는 없어요.
+  original_price?: number | null;
 };
 
 type Delivered = {
@@ -19,7 +21,19 @@ type Delivered = {
 
 // 회수·할인으로 덜 받는 금액. 원래 가격을 모르면 빼지 않아요.
 export function cutOf(deliveries: Delivered[], item: Adjustment) {
-  const original = originalPrice(deliveries, item);
+  // 적어 둔 가격이 있으면 그것을 쓰고, 없으면 최근 가격을 찾아요.
+  const written = item.original_price;
+  const original = written
+    ? {
+        price: written,
+        // 수수료율은 그 가격으로 놓은 날의 것을 써요.
+        date:
+          originalPrice(
+            deliveries.filter((row) => row.pack_price === written),
+            item,
+          )?.date ?? item.adjust_date,
+      }
+    : originalPrice(deliveries, item);
   const lost = original ? original.price * item.discard_count : 0;
   const off =
     original && item.discount_price !== null
@@ -58,7 +72,7 @@ export function originalPrice(deliveries: Delivered[], item: Adjustment) {
 }
 
 // 출고량에서 뺄 회수 무게. 금액과 같이 "가져온(정리한) 날"에서 빼요.
-// 통계(합계·그래프), 로컬 매장의 월 합계와 그날 안내가 모두 이 기준이에요.
+// 통계(합계·그래프), 로컬 매장의 월 합계가 모두 이 기준이에요.
 // 가격을 안 적었어도 무게는 빼요.
 export function returnedBetween(
   adjustments: Adjustment[],

@@ -504,6 +504,7 @@ export async function addAdjustment(
   kind: "회수" | "할인",
   count: number,
   priceText: string,
+  originalText: string,
 ): Promise<SaveResult> {
   const supabase = await signedIn();
   if (!supabase) return LOGGED_OUT;
@@ -519,13 +520,22 @@ export async function addAdjustment(
     !Number.isInteger(count) ||
     count < 1 ||
     count > MAX_PACK_COUNT ||
-    typeof priceText !== "string"
+    typeof priceText !== "string" ||
+    typeof originalText !== "string"
   ) {
     return CHECK;
   }
   const price = kind === "할인" ? parsePrice(priceText) : null;
   if (price === undefined || (kind === "할인" && price === null)) {
     return { ok: false, message: "할인가를 숫자로 적어 주세요. 예: 10000" };
+  }
+
+  const original = parsePrice(originalText);
+  if (!original) {
+    return { ok: false, message: "가격을 숫자로 적어 주세요. 예: 15000" };
+  }
+  if (price !== null && price >= original) {
+    return { ok: false, message: "할인가는 원래 가격보다 낮아야 해요." };
   }
 
   // DB의 권한 규칙 때문에 자기 기록에만 저장돼요.
@@ -536,6 +546,7 @@ export async function addAdjustment(
     discard_count: kind === "회수" ? count : 0,
     discount_count: kind === "할인" ? count : 0,
     discount_price: price,
+    original_price: original,
   });
   if (error) return SAVE_FAILED;
   refresh();

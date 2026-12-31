@@ -1,7 +1,7 @@
 import { Berries, DiaryArt } from "@/app/berry";
 import { PageHeader } from "@/app/page-header";
 import { StoreGuide } from "@/app/delivery/store-guide";
-import { returnedBetween } from "@/lib/adjustments";
+import { cutOf, originalPrice } from "@/lib/adjustments";
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -10,6 +10,7 @@ import { DaySummary } from "@/app/delivery/day-summary";
 import type { OtherItem } from "@/app/delivery/other-amounts";
 import { DeliveryCards, type CardStore } from "@/app/delivery/delivery-cards";
 import { MonthSummary } from "@/app/delivery/month-summary";
+import { PickedStoreProvider } from "@/app/delivery/picked-store";
 import { LoadFailed, TotalsLoading } from "@/app/history/states";
 import { BackToCalendar } from "@/app/from-calendar";
 import { BackToStats, NextDay, NextMissing } from "@/app/next-missing";
@@ -92,6 +93,7 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
     parcels,
     others,
     adjusted,
+    priced,
   ] = await Promise.all([
     supabase
       .from("harvests")
@@ -122,11 +124,15 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
     // 그날 정리한 회수·할인 (D31)
     supabase
       .from("delivery_adjustments")
-      .select(
-        "id, store_name, pack_grams, discard_count, discount_count, discount_price",
-      )
+      .select("*")
       .eq("adjust_date", day)
       .order("created_at"),
+    // 회수·할인한 팩의 원래 가격을 찾으려고 2주 전 납품부터 읽어요.
+    supabase
+      .from("deliveries")
+      .select("delivery_date, store_name, pack_grams, pack_price")
+      .gte("delivery_date", shiftDay(day, -14))
+      .lt("delivery_date", shiftDay(day, 1)),
   ]);
   const { data, error: harvestError } = harvest;
   const error =
@@ -138,11 +144,6 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
       count: row.pack_count,
     })),
   );
-  const returnedGrams = returnedBetween(
-    (adjusted.data ?? []).map((row) => ({ ...row, adjust_date: day })),
-    day,
-    shiftDay(day, 1),
-  ).reduce((sum, row) => sum + row.pack_grams * row.count, 0);
   // 수확도 택배도 납품도 기타도 없는 날
   const empty =
     !data &&
@@ -240,8 +241,31 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
     nextDirect = date ? `/delivery?date=${date}&direct=1${keep}` : null;
   }
 
+  // 고른 매장만 보여 줄 수 있게, 월 합계에도 화면의 매장 이름을 넘겨요.
+  const onlyAdd = empty && day !== today;
+  const names = registryFailed || onlyAdd ? [] : cards.map((card) => card.name);
+
+  // 회수·할인에서 쓰는, 매장·팩별 원래 가격
+  const originalOf = (store: string, grams: number) =>
+    originalPrice(priced.data ?? [], {
+      adjust_date: day,
+      store_name: store,
+      pack_grams: grams,
+      discard_count: 0,
+      discount_count: 0,
+      discount_price: null,
+    })?.price ?? null;
+  const originals: Record<string, number> = {};
+  for (const card of cards) {
+    for (const { grams } of card.sizes) {
+      const price = originalOf(card.name, grams);
+      if (price !== null) originals[`${card.name}\n${grams}`] = price;
+    }
+  }
+
   return (
-    <>
+    // 가격을 적으러 온 날은 날짜마다 전체부터 보여, 고칠 카드가 숨지 않게 해요.
+    <PickedStoreProvider key={fix ? day : ""}>
       <DayNav base="/delivery" day={day} today={today} from={from} />
       {error ? (
         <LoadFailed
@@ -259,7 +283,6 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
             parcelGrams={parcel.grams}
             parcelUnknown={parcel.unknown}
             deliveryGrams={deliveryGrams}
-            returnedGrams={returnedGrams}
             day={day}
             others={(others.data ?? []) as OtherItem[]}
           />
@@ -278,21 +301,28 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
             <DeliveryCards
               key={day}
               day={day}
+              originals={originals}
               fix={fix}
               leftovers={
                 adjusted.error
                   ? null
                   : (adjusted.data ?? []).map((row) => ({
                       id: row.id,
+                      amount: ((cut) => cut.lost + cut.off)(
+                        cutOf(priced.data ?? [], { ...row, adjust_date: day }),
+                      ),
                       store: row.store_name,
                       grams: row.pack_grams,
                       discard: row.discard_count,
                       discount: row.discount_count,
                       price: row.discount_price,
+                      original:
+                        row.original_price ??
+                        originalOf(row.store_name, row.pack_grams),
                     }))
               }
               // 지난 날 중 기록이 없는 날만 매장 카드를 숨겨요. 오늘은 바로 적을 수 있어야 해요.
-              onlyAdd={empty && day !== today}
+              onlyAdd={onlyAdd}
               stores={cards}
               saved={rows.map((row) => ({
                 store: row.store_name,
@@ -304,7 +334,7 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
           )}
           {/* 달 합계는 가끔 보는 것이라, 적는 칸들 아래에 둬요. */}
           <Suspense key={day.slice(0, 7)} fallback={<TotalsLoading />}>
-            <MonthSummary day={day} />
+            <MonthSummary day={day} stores={names} />
           </Suspense>
           {done && <NextMissing href={next} what="가격" back={backHref} />}
           {directDone && (
@@ -321,6 +351,6 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
             ))}
         </>
       )}
-    </>
+    </PickedStoreProvider>
   );
 }

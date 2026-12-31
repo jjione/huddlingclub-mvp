@@ -13,7 +13,6 @@ export function DaySummary({
   parcelGrams,
   parcelUnknown,
   deliveryGrams,
-  returnedGrams = 0,
   day,
   others,
   openDirect = false,
@@ -23,8 +22,6 @@ export function DaySummary({
   parcelGrams: number;
   parcelUnknown: number;
   deliveryGrams: number;
-  // 이 날 가져다 놓은 것 중 나중에 회수한 무게
-  returnedGrams?: number;
   day: string;
   others: OtherItem[];
   openDirect?: boolean;
@@ -110,12 +107,6 @@ export function DaySummary({
           pick={pick}
         />
       </div>
-      {/* 남은 양은 가져간 그대로 계산하고, 이날 회수한 양은 따로 알려요. */}
-      {returnedGrams > 0 && (
-        <p className="pb-1 text-small text-sub">
-          이날 회수 {kgLabel(returnedGrams)}
-        </p>
-      )}
       {parcelUnknown > 0 && (
         <p className="pb-1 text-small text-sub">택배 무게 일부는 빠져 있어요</p>
       )}

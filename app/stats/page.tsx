@@ -277,9 +277,7 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
     readAll<Adjustment>((from, to) =>
       supabase
         .from("delivery_adjustments")
-        .select(
-          "adjust_date, store_name, pack_grams, discard_count, discount_count, discount_price",
-        )
+        .select("*")
         .gte("adjust_date", first)
         .lt("adjust_date", until)
         .order("id")

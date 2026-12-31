@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import { StoreMark } from "@/app/brand";
 import { deleteDayRecords } from "@/app/delivery/actions";
 import { type CardStore } from "@/app/delivery/delivery-cards";
-import { Leftover, type LeftoverValue } from "@/app/delivery/leftover";
 import { CardEditor } from "@/app/delivery/store-editor";
 import { Alert, useJob } from "@/app/delivery/store-fields";
 import { Icon } from "@/app/icons";
@@ -26,10 +25,8 @@ export function StoreCard({
   change,
   cleared,
   needsPrice,
-  leftovers,
 }: {
   day: string;
-  leftovers: LeftoverValue[] | null;
   store: CardStore;
   countOf: (store: string, grams: number) => number;
   priceOf: (store: string, grams: number) => number | null;
@@ -186,14 +183,6 @@ export function StoreCard({
               )}
             </p>
           </div>
-        )}
-        {leftovers !== null && store.sizes.length > 0 && (
-          <Leftover
-            day={day}
-            store={name}
-            sizes={store.sizes.map(({ grams }) => grams)}
-            saved={leftovers}
-          />
         )}
       </div>
     </>

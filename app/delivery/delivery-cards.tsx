@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { setDelivery } from "@/app/delivery/actions";
 import { AddStoreCard } from "@/app/delivery/add-store";
-import { type LeftoverValue } from "@/app/delivery/leftover";
+import { activeStore, usePickedStore } from "@/app/delivery/picked-store";
+import { ReturnsCard, type LeftoverValue } from "@/app/delivery/returns-card";
 import { StoreCard } from "@/app/delivery/store-card";
 import { StorePills } from "@/app/delivery/store-pills";
 import { MAX_PACK_COUNT } from "@/lib/delivery-setup";
@@ -35,10 +36,12 @@ export function DeliveryCards({
   onlyAdd = false,
   fix = false,
   leftovers,
+  originals,
 }: {
   day: string;
   // 이 날 적은 회수·할인. 표를 아직 못 읽으면 null이라 칸을 숨겨요.
   leftovers: LeftoverValue[] | null;
+  originals: Record<string, number>;
   stores: CardStore[];
   // 기록이 없는 날: 매장 카드는 숨기고 "+ 매장 추가하기"만 보여요.
   onlyAdd?: boolean;
@@ -49,11 +52,8 @@ export function DeliveryCards({
   // 눌러서 바꾼 값. 없으면 서버에 저장된 값을 써요.
   const [edits, setEdits] = useState<Record<string, number>>({});
   const [message, setMessage] = useState("");
-  // 알약으로 고른 매장. null이면 전체, undefined면 아직 고르기 전이에요.
-  // 가격을 적으러 왔을 때는 빠진 곳이 숨지 않게 전체로 시작해요.
-  const [picked, setPicked] = useState<string | null | undefined>(
-    fix ? null : undefined,
-  );
+  // 알약으로 고른 매장. 처음은 전체예요.
+  const { picked, setPicked } = usePickedStore();
 
   // 그날 적은 칸의 가격. 칸이 없으면 null이에요.
   const savedPrice = new Map(
@@ -85,13 +85,17 @@ export function DeliveryCards({
   }
 
   const showPills = !onlyAdd && stores.length > 0;
-  // 처음이거나, 고른 매장이 목록에서 사라지면(이름 바꾸기·지우기) 첫 매장을 보여요.
-  const active =
-    picked === null
-      ? null
-      : (stores.find((store) => store.name === picked)?.name ??
-        stores[0]?.name ??
-        null);
+  const active = activeStore(
+    picked,
+    onlyAdd ? [] : stores.map((store) => store.name),
+  );
+  // 회수·할인은 팩 종류가 있는 매장에만 적을 수 있어요.
+  const returnStores = stores
+    .filter((store) => store.sizes.length > 0)
+    .map((store) => ({
+      name: store.name,
+      sizes: store.sizes.map(({ grams }) => grams),
+    }));
   return (
     <section aria-label="그날 로컬 매장" className="flex flex-col gap-3 pb-3">
       {!onlyAdd && stores.length === 0 && (
@@ -118,9 +122,6 @@ export function DeliveryCards({
           <StoreCard
             day={day}
             store={store}
-            leftovers={
-              leftovers?.filter((item) => item.store === store.name) ?? null
-            }
             countOf={countOf}
             priceOf={priceOf}
             change={change}
@@ -140,6 +141,16 @@ export function DeliveryCards({
           />
         </div>
       ))}
+      {/* 기록이 없는 지난 날에도 회수만 하고 온 것을 적을 수 있어요. */}
+      {leftovers !== null && returnStores.length > 0 && (
+        <ReturnsCard
+          day={day}
+          stores={returnStores}
+          active={active}
+          saved={leftovers}
+          originals={originals}
+        />
+      )}
       {message && (
         <p role="alert" className="text-small text-error">
           {message}

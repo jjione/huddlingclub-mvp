@@ -1,20 +1,33 @@
 import { Icon } from "@/app/icons";
 import { LoadFailed } from "@/app/history/states";
-import { cutOf, returnedBetween, type Adjustment } from "@/lib/adjustments";
-import { monthOf, shiftDay } from "@/lib/days";
-import { OTHER_KINDS, wonLabel } from "@/lib/delivery-setup";
+import { ForStore } from "@/app/delivery/picked-store";
+import { returnedBetween, type Adjustment } from "@/lib/adjustments";
+import { monthOf, todayInKorea } from "@/lib/days";
+import { OTHER_KINDS } from "@/lib/delivery-setup";
 import { readAll } from "@/lib/read-all";
 import { createClient } from "@/lib/supabase/server";
 import { kgLabel } from "@/lib/totals";
 
-// 고른 날이 속한 달의 합계 (S27, D24): 수확·납품(kg)과 납품 매장별 kg·금액.
+// 고른 날이 속한 달의 합계 (S27, D24): 수확·납품·회수 무게. 금액은 통계에서만 봐요.
+// 전체와 매장별 것을 모두 만들어 두고, 알약으로 고른 것만 보여요.
 // 납품 탭이라서 택배는 넣지 않아요. 읽어서 더하기만 해요.
-export async function MonthSummary({ day }: { day: string }) {
+export async function MonthSummary({
+  day,
+  stores,
+}: {
+  day: string;
+  stores: string[];
+}) {
   const supabase = await createClient();
-  const { first, until, label } = monthOf(day);
+  const { first, until, label: full } = monthOf(day);
+  // 날짜 표시처럼 올해는 연도를 빼요.
+  const label =
+    day.slice(0, 4) === todayInKorea().slice(0, 4)
+      ? full.slice(full.indexOf(" ") + 1)
+      : full;
 
   // DB의 권한 규칙 때문에 로그인한 사람의 기록만 돌아와요.
-  const [harvests, deliveries, others, adjusted, priced] = await Promise.all([
+  const [harvests, deliveries, others, adjusted] = await Promise.all([
     readAll<{ grams: number }>((from, to) =>
       supabase
         .from("harvests")
@@ -28,11 +41,10 @@ export async function MonthSummary({ day }: { day: string }) {
       store_name: string;
       pack_grams: number;
       pack_count: number;
-      pack_price: number | null;
     }>((from, to) =>
       supabase
         .from("deliveries")
-        .select("store_name, pack_grams, pack_count, pack_price")
+        .select("store_name, pack_grams, pack_count")
         .gte("delivery_date", first)
         .lt("delivery_date", until)
         .order("id")
@@ -60,22 +72,9 @@ export async function MonthSummary({ day }: { day: string }) {
         .order("id")
         .range(from, to),
     ),
-    // 원래 가격을 찾으려고 2주 전 납품부터 읽어요.
-    readAll<Parameters<typeof cutOf>[0][number] & { pack_count: number }>(
-      (from, to) =>
-        supabase
-          .from("deliveries")
-          .select(
-            "delivery_date, store_name, pack_grams, pack_count, pack_price",
-          )
-          .gte("delivery_date", shiftDay(first, -14))
-          .lt("delivery_date", until)
-          .order("id")
-          .range(from, to),
-    ),
   ]);
 
-  if (!harvests || !deliveries || !others || !adjusted || !priced) {
+  if (!harvests || !deliveries || !others || !adjusted) {
     return (
       <LoadFailed
         message={`${label} 합계를 불러오지 못했어요.`}
@@ -84,95 +83,50 @@ export async function MonthSummary({ day }: { day: string }) {
     );
   }
 
-  if (
-    !harvests.length &&
-    !deliveries.length &&
-    !others.length &&
-    !adjusted.some((row) => row.adjust_date < until)
-  ) {
-    return (
-      <p className="py-3 text-center text-small text-sub">
-        {label}에 적은 기록이 없어요.
-      </p>
-    );
-  }
-
-  const harvestGrams = harvests.reduce((sum, row) => sum + row.grams, 0);
-
-  // 매장별 납품 g = 팩 무게 × 팩 수의 합
-  const byStore = new Map<string, number>();
-  for (const row of deliveries) {
-    byStore.set(
-      row.store_name,
-      (byStore.get(row.store_name) ?? 0) + row.pack_grams * row.pack_count,
-    );
-  }
-  // 매장별 금액 = 팩 수 × 팩 하나 가격 (가격을 적은 칸만, S29)
-  const moneyByStore = new Map<string, number>();
-  for (const row of deliveries) {
-    if (row.pack_price === null) continue;
-    moneyByStore.set(
-      row.store_name,
-      (moneyByStore.get(row.store_name) ?? 0) + row.pack_price * row.pack_count,
-    );
-  }
-  // 회수·할인한 만큼 빼서 카드·통계와 같은 금액을 보여요.
-  for (const row of adjusted.filter((item) => item.adjust_date < until)) {
-    const { lost, off } = cutOf(priced, row);
-    moneyByStore.set(
-      row.store_name,
-      (moneyByStore.get(row.store_name) ?? 0) - lost - off,
-    );
-    if (!byStore.has(row.store_name)) byStore.set(row.store_name, 0);
-  }
-  // 통계의 출고량과 같이, 회수한 무게는 정리한 날에서 빼요.
+  // 회수는 정리한 날 기준이에요. 납품에서는 빼지 않고 따로 보여요 (D31).
   const returns = returnedBetween(adjusted, first, until);
-  for (const row of returns) {
-    byStore.set(
-      row.store_name,
-      (byStore.get(row.store_name) ?? 0) - row.pack_grams * row.count,
-    );
-  }
-  const returnedGrams = returns.reduce(
-    (sum, row) => sum + row.pack_grams * row.count,
-    0,
-  );
-  // 회수를 빼기 전, 가져다 놓은 양
-  const placedGrams = deliveries.reduce(
-    (sum, row) => sum + row.pack_grams * row.pack_count,
-    0,
-  );
-  const moneyTotal = [...moneyByStore.values()].reduce((sum, n) => sum + n, 0);
-  const stores = [...byStore].sort((a, b) => b[1] - a[1]);
-  // 종류별 합계 (정해진 순서대로, 적은 것만)
-  const byKind = OTHER_KINDS.map((kind) => ({
-    kind,
-    grams: others
-      .filter((row) => row.kind === kind)
-      .reduce((sum, row) => sum + row.grams, 0),
-  })).filter((item) => item.grams > 0);
-  // 지난달에 놓은 것을 회수한 매장은 마이너스일 수 있고, 합계만 0에서 멈춰요.
-  const deliveryGrams = Math.max(
-    0,
-    stores.reduce((sum, [, grams]) => sum + grams, 0),
-  );
+  const sumGrams = <T extends { pack_grams: number }>(
+    rows: T[],
+    count: (row: T) => number,
+  ) => rows.reduce((sum, row) => sum + row.pack_grams * count(row), 0);
 
-  // 접어 두면 제목과 수확·납품 합계 한 줄만 보여요. 눌러서 펼치면 기타와 매장별이 나와요.
-  const hasDetails = byKind.length > 0 || stores.length > 0;
-  return (
-    <details
-      aria-label={`${label} 전체 합계`}
-      className="group rounded-xl border border-line bg-background px-4 py-3"
-    >
-      <summary
-        className={`flex list-none flex-col gap-1 [&::-webkit-details-marker]:hidden ${
-          hasDetails ? "cursor-pointer" : ""
-        }`}
-      >
+  function card(store: string | null) {
+    const mine = <T extends { store_name: string }>(rows: T[]) =>
+      store === null ? rows : rows.filter((row) => row.store_name === store);
+    const placed = mine(deliveries!);
+    const back = mine(returns);
+    const empty =
+      store === null
+        ? !harvests!.length &&
+          !deliveries!.length &&
+          !others!.length &&
+          !adjusted!.length
+        : !placed.length && !mine(adjusted!).length;
+    if (empty) {
+      return (
+        <p className="py-3 text-center text-small text-sub">
+          {label}
+          {store === null ? "" : ` ${store}`}에 적은 기록이 없어요.
+        </p>
+      );
+    }
+    // 종류별 합계 (정해진 순서대로, 적은 것만). 기타는 전체에서만 보여요.
+    const byKind =
+      store === null
+        ? OTHER_KINDS.map((kind) => ({
+            kind,
+            grams: others!
+              .filter((row) => row.kind === kind)
+              .reduce((sum, row) => sum + row.grams, 0),
+          })).filter((item) => item.grams > 0)
+        : [];
+    const title = `${label} ${store ?? "전체"} 합계`;
+    const figures = (
+      <>
         {/* 통계 카드처럼 제목 아래에 이름은 왼쪽, 숫자는 오른쪽 */}
         <span className="flex items-center justify-between gap-2">
-          <span className="text-strong font-bold">{label} 전체 합계</span>
-          {hasDetails && (
+          <span className="text-strong font-bold">{title}</span>
+          {byKind.length > 0 && (
             <span
               aria-hidden="true"
               className="text-sub transition-transform group-open:rotate-180"
@@ -181,23 +135,36 @@ export async function MonthSummary({ day }: { day: string }) {
             </span>
           )}
         </span>
-        <Figure name="수확" text={kgLabel(harvestGrams)} />
-        <Figure name="로컬 매장" text={kgLabel(deliveryGrams)} />
-        {/* 로컬 매장 양이 어떻게 나왔는지: 납품 − 회수. 통계의 매장별 내역과 같은 모양이에요. */}
-        {returnedGrams > 0 && (
-          <span className="flex flex-col pl-3 text-small text-sub">
-            <span className="flex items-center justify-between gap-2">
-              <span>납품</span>
-              <span>{kgLabel(placedGrams)}</span>
-            </span>
-            <span className="flex items-center justify-between gap-2">
-              <span>회수</span>
-              <span>−{kgLabel(returnedGrams)}</span>
-            </span>
-          </span>
+        {store === null && (
+          <Figure
+            name="수확"
+            text={kgLabel(harvests!.reduce((sum, row) => sum + row.grams, 0))}
+          />
         )}
-      </summary>
-      {byKind.length > 0 && (
+        <Figure
+          name="납품"
+          text={kgLabel(sumGrams(placed, (row) => row.pack_count))}
+        />
+        <Figure
+          name="회수"
+          text={kgLabel(sumGrams(back, (row) => row.count))}
+        />
+      </>
+    );
+    const box = "rounded-xl border border-line bg-background px-4 py-3";
+    // 접어 두면 제목과 합계만 보여요. 눌러서 펼치면 기타가 나와요.
+    if (!byKind.length) {
+      return (
+        <section aria-label={title} className={`${box} flex flex-col gap-1`}>
+          {figures}
+        </section>
+      );
+    }
+    return (
+      <details aria-label={title} className={`group ${box}`}>
+        <summary className="flex cursor-pointer list-none flex-col gap-1 [&::-webkit-details-marker]:hidden">
+          {figures}
+        </summary>
         <ul
           aria-label="기타"
           className="mt-3 flex flex-col gap-1 border-t border-line pt-2"
@@ -210,33 +177,15 @@ export async function MonthSummary({ day }: { day: string }) {
             </li>
           ))}
         </ul>
-      )}
-      {stores.length > 0 && (
-        <ul className="mt-3 flex flex-col gap-1 border-t border-line pt-2">
-          <li className="text-small text-sub">로컬 매장별</li>
-          {stores.map(([name, grams]) => (
-            <li
-              key={name}
-              className="flex justify-between text-small font-semibold"
-            >
-              <span>{name}</span>
-              <span>
-                {kgLabel(grams)}
-                {(moneyByStore.get(name) ?? 0) !== 0 &&
-                  ` · ${wonLabel(moneyByStore.get(name) ?? 0)}`}
-              </span>
-            </li>
-          ))}
-          {moneyTotal !== 0 && (
-            <li className="flex justify-between border-t border-line pt-2 font-semibold">
-              <span>로컬 매장 금액</span>
-              <span>{wonLabel(moneyTotal)}</span>
-            </li>
-          )}
-        </ul>
-      )}
-    </details>
-  );
+      </details>
+    );
+  }
+
+  return [null, ...stores].map((store) => (
+    <ForStore key={store ?? ""} store={store} names={stores}>
+      {card(store)}
+    </ForStore>
+  ));
 }
 
 function Figure({ name, text }: { name: string; text: string }) {

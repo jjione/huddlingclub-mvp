@@ -25,6 +25,8 @@ import { todayInKorea, dayLabel } from "@/lib/days";
 // 진짜 로컬 매장 화면(day-summary, delivery-cards)과 같은 모양이에요.
 const CHIP = "flex min-h-12 items-center justify-center rounded-lg border px-4";
 const PRICE = 15000;
+const RETURNS_HEAD =
+  "-my-2 flex min-h-12 w-full items-center justify-between gap-2 text-strong font-semibold";
 
 const GUIDES = [
   {
@@ -334,7 +336,10 @@ export function StorePractice({
       )}
 
       {step >= 3 && !(step === 4 && next) && (
-        <div ref={setTarget} className={`${CARD} flex flex-col gap-2`}>
+        <div
+          ref={step === 3 ? setTarget : undefined}
+          className={`${CARD} flex flex-col gap-2`}
+        >
           <div className="-mb-1 -mt-2 flex items-center justify-between gap-2">
             <p className="flex items-center gap-[8px] text-strong font-semibold">
               <StoreMark />
@@ -407,19 +412,37 @@ export function StorePractice({
               남은 양이 16kg이 됐어요
             </p>
           )}
+        </div>
+      )}
+
+      {step >= 3 && !(step === 4 && next) && (
+        <div
+          ref={step === 4 ? setTarget : undefined}
+          className={`${CARD} flex flex-col`}
+        >
           {step === 4 ? (
             <button
               type="button"
               onClick={() => setNext(true)}
-              className="-mb-2 flex min-h-11 cursor-pointer items-center justify-between gap-2 border-t border-line text-small text-sub"
+              className={`${RETURNS_HEAD} cursor-pointer`}
             >
-              회수·할인
-              <Icon name="right" className="size-5" />
+              <span className="flex items-center gap-[8px]">
+                <span className="flex w-[30px] justify-center">
+                  <Icon name="returns" />
+                </span>
+                회수·할인
+              </span>
+              <Icon name="right" className="-mr-1 size-5 text-sub" />
             </button>
           ) : (
-            <Shape className="-mb-2 flex min-h-11 items-center justify-between gap-2 border-t border-line text-small text-sub">
-              회수·할인
-              <Icon name="right" className="size-5" />
+            <Shape className={RETURNS_HEAD}>
+              <span className="flex items-center gap-[8px]">
+                <span className="flex w-[30px] justify-center">
+                  <Icon name="returns" />
+                </span>
+                회수·할인
+              </span>
+              <Icon name="right" className="-mr-1 size-5 text-sub" />
             </Shape>
           )}
         </div>
@@ -480,6 +503,15 @@ export function StorePractice({
               </button>
             </span>
           </div>
+          <div className="flex items-center gap-2">
+            <input
+              readOnly
+              value={PRICE.toLocaleString("ko-KR")}
+              aria-label="연습 원래 가격"
+              className={`${FIELD} min-h-12 w-0 min-w-0 flex-1 text-right`}
+            />
+            <span>원짜리</span>
+          </div>
           <button
             type="button"
             disabled={back === 0}
@@ -501,7 +533,7 @@ export function StorePractice({
         >
           <p className="flex items-center justify-between gap-2">
             <span className="text-strong font-bold">
-              {today.slice(0, 4)}년 {Number(today.slice(5, 7))}월 전체 합계
+              {Number(today.slice(5, 7))}월 전체 합계
             </span>
             <span className="text-sub">
               <Icon name="down" />
@@ -512,8 +544,12 @@ export function StorePractice({
             <span>30kg</span>
           </p>
           <p className="flex justify-between gap-2">
-            <span>로컬 매장</span>
+            <span>납품</span>
             <span>{delivery}kg</span>
+          </p>
+          <p className="flex justify-between gap-2">
+            <span>회수</span>
+            <span>0kg</span>
           </p>
         </div>
       )}
