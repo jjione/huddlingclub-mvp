@@ -8,6 +8,7 @@ import {
   setSizePrice,
   type SaveResult,
 } from "@/app/delivery/actions";
+import { Sheet } from "@/app/delivery/sheet";
 import { Alert, PackFields, useJob } from "@/app/delivery/store-fields";
 import { Icon } from "@/app/icons";
 import { DASHED, FIELD, PRIMARY, TEXT_BUTTON } from "@/app/ui";
@@ -130,125 +131,107 @@ export function AddStoreCard({
         {pill ? "매장" : "매장 추가하기"}
       </button>
       {open && (
-        <div
-          className="fixed inset-0 z-30 flex items-end justify-center bg-foreground/40"
-          onClick={() => {
-            if (!pending) close();
-          }}
+        <Sheet
+          label="매장 추가"
+          title="매장 추가"
+          busy={pending}
+          onClose={close}
+          onSubmit={() =>
+            run(save, () => {
+              close();
+              onAdded();
+            })
+          }
+          footer={
+            <>
+              <Alert text={message} />
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  className={TEXT_BUTTON}
+                  disabled={pending}
+                  onClick={close}
+                >
+                  취소
+                </button>
+                <button
+                  type="submit"
+                  className={PRIMARY}
+                  disabled={pending || name.trim() === ""}
+                >
+                  {pending ? <Saving /> : "저장"}
+                </button>
+              </div>
+            </>
+          }
         >
-          <form
-            role="dialog"
-            aria-modal="true"
-            aria-label="매장 추가"
-            className="sheet-up flex max-h-[90dvh] w-full max-w-xl flex-col gap-4 overflow-y-auto rounded-t-2xl bg-background p-5 pb-8"
-            onClick={(event) => event.stopPropagation()}
-            onSubmit={(event) => {
-              event.preventDefault();
-              run(save, () => {
-                close();
-                onAdded();
-              });
-            }}
-          >
-            <div className="flex items-center justify-between">
-              <h2 className="text-strong font-bold">매장 추가</h2>
-              <button
-                type="button"
-                aria-label="닫기"
-                className="-mr-2 flex size-12 cursor-pointer items-center justify-center rounded-lg disabled:text-disabled-text"
-                disabled={pending}
-                onClick={close}
-              >
-                <Icon name="close" />
-              </button>
-            </div>
-            <div className="flex flex-col gap-1">
-              <label htmlFor="new-store-name" className="text-small text-sub">
-                매장 이름
-              </label>
-              <input
-                id="new-store-name"
-                type="text"
-                autoComplete="off"
-                autoFocus
-                aria-label="매장 이름"
-                value={name}
-                onChange={(event) => {
+          <div className="flex flex-col gap-1">
+            <label htmlFor="new-store-name" className="text-small text-sub">
+              매장 이름
+            </label>
+            <input
+              id="new-store-name"
+              type="text"
+              autoComplete="off"
+              autoFocus
+              aria-label="매장 이름"
+              value={name}
+              onChange={(event) => {
+                setMessage("");
+                setName(event.target.value);
+              }}
+              disabled={pending}
+              className={`${FIELD} min-h-12 min-w-0`}
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <p className="text-small text-sub">
+              팩 종류 (나중에도 적을 수 있어요)
+            </p>
+            {sizes.map((size, index) => (
+              <PackFields
+                key={index}
+                removeLabel={`팩 종류 ${index + 1} 삭제`}
+                onRemove={
+                  sizes.length > 1
+                    ? () => setSizes((all) => all.filter((_, i) => i !== index))
+                    : undefined
+                }
+                name={`팩 종류 ${index + 1}`}
+                grams={size.text}
+                price={size.price}
+                onGrams={(value) => {
                   setMessage("");
-                  setName(event.target.value);
+                  setSizes((all) =>
+                    all.map((item, i) =>
+                      i === index ? { ...item, text: value } : item,
+                    ),
+                  );
+                }}
+                onPrice={(value) => {
+                  setMessage("");
+                  setSizes((all) =>
+                    all.map((item, i) =>
+                      i === index ? { ...item, price: value } : item,
+                    ),
+                  );
                 }}
                 disabled={pending}
-                className={`${FIELD} min-h-12 min-w-0`}
+                focusGrams={index > 0 && size.text === ""}
               />
-            </div>
-            <div className="flex flex-col gap-2">
-              <p className="text-small text-sub">
-                팩 종류 (나중에도 적을 수 있어요)
-              </p>
-              {sizes.map((size, index) => (
-                <PackFields
-                  key={index}
-                  removeLabel={`팩 종류 ${index + 1} 삭제`}
-                  onRemove={
-                    sizes.length > 1
-                      ? () =>
-                          setSizes((all) => all.filter((_, i) => i !== index))
-                      : undefined
-                  }
-                  name={`팩 종류 ${index + 1}`}
-                  grams={size.text}
-                  price={size.price}
-                  onGrams={(value) => {
-                    setMessage("");
-                    setSizes((all) =>
-                      all.map((item, i) =>
-                        i === index ? { ...item, text: value } : item,
-                      ),
-                    );
-                  }}
-                  onPrice={(value) => {
-                    setMessage("");
-                    setSizes((all) =>
-                      all.map((item, i) =>
-                        i === index ? { ...item, price: value } : item,
-                      ),
-                    );
-                  }}
-                  disabled={pending}
-                  focusGrams={index > 0 && size.text === ""}
-                />
-              ))}
-              <button
-                type="button"
-                className={`${DASHED} min-h-12`}
-                disabled={pending}
-                onClick={() =>
-                  setSizes((all) => [...all, { text: "", price: "" }])
-                }
-              >
-                <Icon name="plus" className="size-5" />팩 종류 추가
-              </button>
-            </div>
-            <Alert text={message} />
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                className={TEXT_BUTTON}
-                disabled={pending}
-                onClick={close}
-              >
-                취소
-              </button>
-              <button
-                type="submit"
-                className={PRIMARY}
-                disabled={pending || name.trim() === ""}
-              >
-                {pending ? <Saving /> : "저장"}
-              </button>
-            </div>
-          </form>
-        </div>
+            ))}
+            <button
+              type="button"
+              className={`${DASHED} min-h-12`}
+              disabled={pending}
+              onClick={() =>
+                setSizes((all) => [...all, { text: "", price: "" }])
+              }
+            >
+              <Icon name="plus" className="size-5" />팩 종류 추가
+            </button>
+          </div>
+        </Sheet>
       )}
     </>
   );

@@ -13,6 +13,7 @@ import {
   type SaveResult,
 } from "@/app/delivery/actions";
 import { type CardStore } from "@/app/delivery/delivery-cards";
+import { Sheet } from "@/app/delivery/sheet";
 import {
   Alert,
   PackFields,
@@ -154,79 +155,95 @@ export function CardEditor({
   }, [pending, onDone]);
 
   // "매장 추가"와 같은, 아래에서 올라오는 팝업이에요.
-  const sheet = (children: React.ReactNode) => (
-    <div
-      className="fixed inset-0 z-30 flex items-end justify-center bg-foreground/40"
-      onClick={() => {
-        if (!pending) onDone();
-      }}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={`${store.name} 수정`}
-        className="sheet-up flex max-h-[90dvh] w-full max-w-xl flex-col gap-4 overflow-y-auto rounded-t-2xl bg-background p-5 pb-8"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="flex items-center justify-between">
-          <h2 className="text-strong font-bold">매장 수정</h2>
-          <button
-            type="button"
-            aria-label="닫기"
-            className="-mr-2 flex size-12 cursor-pointer items-center justify-center rounded-lg disabled:text-disabled-text"
-            disabled={pending}
-            onClick={onDone}
-          >
-            <Icon name="close" />
-          </button>
-        </div>
-        {children}
-      </div>
-    </div>
-  );
+  const frame = {
+    label: `${store.name} 수정`,
+    title: "매장 수정",
+    busy: pending,
+    onClose: onDone,
+  };
 
   if (confirming) {
-    return sheet(
-      <div
-        className="flex flex-col gap-2"
-        role="alertdialog"
-        aria-label="삭제 확인"
+    return (
+      <Sheet
+        {...frame}
+        footer={
+          <>
+            <Alert text={message} />
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                className={TEXT_BUTTON}
+                disabled={pending}
+                onClick={() => setConfirming(false)}
+              >
+                취소
+              </button>
+              <button
+                type="button"
+                className={`${TEXT_BUTTON} text-error`}
+                disabled={pending}
+                onClick={() => run(() => deleteStore(store.name, day), onDone)}
+              >
+                삭제
+              </button>
+            </div>
+          </>
+        }
       >
-        <p>{store.name}을(를) 삭제할까요?</p>
-        <p className="text-small text-sub">
-          이 매장의 팩 종류와 이 날 적은 로컬 매장 기록이 함께 삭제돼요. 다른
-          날의 기록은 그대로 남아요.
-        </p>
-        <Alert text={message} />
-        <div className="flex justify-end gap-2">
-          <button
-            type="button"
-            className={TEXT_BUTTON}
-            disabled={pending}
-            onClick={() => setConfirming(false)}
-          >
-            취소
-          </button>
-          <button
-            type="button"
-            className={`${TEXT_BUTTON} text-error`}
-            disabled={pending}
-            onClick={() => run(() => deleteStore(store.name, day), onDone)}
-          >
-            삭제
-          </button>
+        <div
+          className="flex flex-col gap-2"
+          role="alertdialog"
+          aria-label="삭제 확인"
+        >
+          <p>{store.name}을(를) 삭제할까요?</p>
+          <p className="text-small text-sub">
+            이 매장의 팩 종류와 이 날 적은 로컬 매장 기록이 함께 삭제돼요. 다른
+            날의 기록은 그대로 남아요.
+          </p>
         </div>
-      </div>,
+      </Sheet>
     );
   }
 
-  return sheet(
-    <form
-      className="flex flex-col gap-3"
-      onSubmit={(event) => {
-        event.preventDefault();
-        run(saveAll, onDone);
-      }}
+  return (
+    <Sheet
+      {...frame}
+      onSubmit={() => run(saveAll, onDone)}
+      footer={
+        <>
+          <Alert text={message} />
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              className={`${TEXT_BUTTON} text-error`}
+              disabled={pending}
+              onClick={() => {
+                setMessage("");
+                setConfirming(true);
+              }}
+            >
+              매장 삭제
+            </button>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                className={TEXT_BUTTON}
+                disabled={pending}
+                onClick={onDone}
+              >
+                취소
+              </button>
+              <button
+                type="submit"
+                className={PRIMARY}
+                disabled={pending || name.trim() === ""}
+              >
+                {pending ? <Saving /> : "저장"}
+              </button>
+            </div>
+          </div>
+        </>
+      }
     >
       <input
         type="text"
@@ -329,37 +346,6 @@ export function CardEditor({
       >
         <Icon name="plus" className="size-5" />팩 종류 추가
       </button>
-      <Alert text={message} />
-      <div className="flex items-center justify-between gap-2">
-        <button
-          type="button"
-          className={`${TEXT_BUTTON} text-error`}
-          disabled={pending}
-          onClick={() => {
-            setMessage("");
-            setConfirming(true);
-          }}
-        >
-          매장 삭제
-        </button>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            className={TEXT_BUTTON}
-            disabled={pending}
-            onClick={onDone}
-          >
-            취소
-          </button>
-          <button
-            type="submit"
-            className={PRIMARY}
-            disabled={pending || name.trim() === ""}
-          >
-            {pending ? <Saving /> : "저장"}
-          </button>
-        </div>
-      </div>
-    </form>,
+    </Sheet>
   );
 }
