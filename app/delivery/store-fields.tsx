@@ -4,14 +4,14 @@
 import { useState, useTransition } from "react";
 import { type SaveResult } from "@/app/delivery/actions";
 import { Icon } from "@/app/icons";
-import { FIELD, STEP_BUTTON } from "@/app/ui";
+import { FIELD } from "@/app/ui";
 import { MAX_PACK_GRAMS, packGrams } from "@/lib/delivery-setup";
 import { SAVE_FAILED } from "@/lib/messages";
 
 const STEP = 100; // 팩 규격은 − + 로 100g씩 바꿔요
-// 보이는 크기는 28px이고, 누르는 칸은 44px이에요.
+// 한 줄에 다 놓으려고 보이는 크기는 36px, 누르는 칸은 44px이에요.
 const SMALL_STEP =
-  "relative after:absolute after:-inset-[9px] flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-line-strong text-base disabled:opacity-40";
+  "relative after:absolute after:-inset-1 flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-line-strong disabled:opacity-40";
 
 // 저장·지우기 같은 서버 일을 하고, 실패하면 안내 글을 남겨요.
 export function useJob() {
@@ -42,27 +42,22 @@ function TrashIcon() {
   return <Icon name="trash" className="size-6" />;
 }
 
-// 팩 하나 가격 칸 (수정 화면과 매장 추가 창에서 같이 써요). 숫자만, 세 자리마다 쉼표.
-export function PriceInput({
+// 팩 하나 가격 칸. 숫자만, 세 자리마다 쉼표.
+function PriceInput({
   value,
   onChange,
   disabled,
   label,
-  wide = false,
   autoFocus = false,
 }: {
   value: string;
   onChange: (value: string) => void;
   disabled: boolean;
   label: string;
-  // 넓게: 매장 이름 칸처럼 한 줄을 다 쓰는 입력칸 (매장 추가 창)
-  wide?: boolean;
   autoFocus?: boolean;
 }) {
   return (
-    <div
-      className={`flex min-w-0 items-center ${wide ? "gap-1" : "gap-0.5"} ${wide ? "relative w-full text-foreground" : "ml-0.5 min-w-0 flex-1 text-small text-sub"}`}
-    >
+    <div className="relative flex min-w-0 flex-1 items-center">
       <input
         type="text"
         inputMode="numeric"
@@ -77,42 +72,82 @@ export function PriceInput({
           const digits = event.target.value.replace(/\D/g, "").slice(0, 8);
           onChange(digits === "" ? "" : Number(digits).toLocaleString("ko-KR"));
         }}
-        className={
-          wide
-            ? `${FIELD} min-h-12 w-full min-w-0 pr-10 text-right`
-            : "h-9 w-full min-w-0 rounded-lg border border-line-strong px-0.5 text-right text-foreground"
-        }
+        className={`${FIELD} min-h-12 w-full min-w-0 pl-0.5 pr-6 text-right`}
       />
-      <span
-        className={wide ? "pointer-events-none absolute right-3 text-sub" : ""}
-      >
-        원
-      </span>
+      <span className="pointer-events-none absolute right-1 text-sub">원</span>
     </div>
   );
 }
 
-// 규격 줄 끝의 쓰레기통 버튼. 지울 수 없는 줄에는 같은 크기의 빈칸을 둬서 줄을 맞춰요.
+// 팩 한 종류는 한 줄: 무게(− +) → 가격 → 삭제. 매장 추가와 수정 창이 같이 써요.
+export function PackFields({
+  removeLabel,
+  onRemove,
+  name,
+  grams,
+  price,
+  onGrams,
+  onPrice,
+  disabled,
+  focusGrams = false,
+  focusPrice = false,
+}: {
+  removeLabel: string;
+  // 하나뿐이라 지울 수 없으면 없어요.
+  onRemove?: () => void;
+  // 입력칸을 읽어 줄 때의 이름
+  name: string;
+  grams: string;
+  price: string;
+  onGrams: (value: string) => void;
+  onPrice: (value: string) => void;
+  disabled: boolean;
+  focusGrams?: boolean;
+  focusPrice?: boolean;
+}) {
+  return (
+    <div className="flex items-center gap-1">
+      <GramsField
+        value={grams}
+        onChange={onGrams}
+        disabled={disabled}
+        label={`${name} 무게`}
+        placeholder="300"
+        autoFocus={focusGrams}
+      />
+      <PriceInput
+        value={price}
+        onChange={onPrice}
+        disabled={disabled}
+        label={`${name} 팩 하나 가격`}
+        autoFocus={focusPrice}
+      />
+      {onRemove && (
+        <TrashButton
+          label={removeLabel}
+          disabled={disabled}
+          onClick={onRemove}
+        />
+      )}
+    </div>
+  );
+}
+
+// 쓰레기통 버튼. 그림은 작게, 누르는 칸은 44px이에요.
 export function TrashButton({
   label,
   disabled,
   onClick,
-  small,
 }: {
-  label?: string;
+  label: string;
   disabled: boolean;
   onClick: () => void;
-  small?: boolean;
 }) {
-  const size = small ? "size-8" : "size-10";
-  // 보이는 크기보다 넓게, 44px까지 눌려요.
-  const reach = small ? "after:-inset-1.5" : "after:-inset-0.5";
-  if (!label) return <span className={`${size} shrink-0`} aria-hidden="true" />;
   return (
     <button
       type="button"
       aria-label={label}
-      className={`relative after:absolute ${reach} flex ${size} shrink-0 cursor-pointer items-center justify-center rounded-lg text-error disabled:opacity-40`}
+      className="relative flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-error after:absolute after:-inset-1.5 disabled:opacity-40"
       disabled={disabled}
       onClick={onClick}
     >
@@ -130,14 +165,13 @@ export function Alert({ text }: { text: string }) {
 }
 
 // 무게를 100g씩 − + 로 바꾸거나 직접 적는 칸
-export function GramsField({
+function GramsField({
   value,
   onChange,
   disabled,
   label,
   placeholder,
   autoFocus = false,
-  compact = false,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -145,8 +179,6 @@ export function GramsField({
   label: string;
   placeholder?: string;
   autoFocus?: boolean;
-  // 좁게: 가격 칸과 한 줄에 놓을 때
-  compact?: boolean;
 }) {
   // 적힌 무게(없으면 0)에 100을 더하거나 빼요. 1~10,000 안에서만 움직여요.
   function step(delta: number) {
@@ -154,13 +186,11 @@ export function GramsField({
     onChange(String(Math.min(MAX_PACK_GRAMS, Math.max(STEP, now + delta))));
   }
   return (
-    <div
-      className={`flex items-center ${compact ? "shrink-0 gap-1.5" : "gap-2"}`}
-    >
+    <div className="flex shrink-0 items-center gap-1">
       <button
         type="button"
         aria-label={`${STEP}g 줄이기`}
-        className={compact ? SMALL_STEP : STEP_BUTTON}
+        className={SMALL_STEP}
         disabled={disabled}
         onClick={() => step(-STEP)}
       >
@@ -176,17 +206,13 @@ export function GramsField({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         disabled={disabled}
-        className={
-          compact
-            ? "h-9 w-[3.75rem] min-w-0 shrink-0 rounded-lg border border-line-strong px-1 text-center text-small"
-            : `${FIELD} min-h-12 min-w-0 flex-1`
-        }
+        className={`${FIELD} min-h-12 w-13 min-w-0 px-0 text-center`}
       />
       <span>g</span>
       <button
         type="button"
         aria-label={`${STEP}g 늘리기`}
-        className={compact ? SMALL_STEP : STEP_BUTTON}
+        className={SMALL_STEP}
         disabled={disabled}
         onClick={() => step(STEP)}
       >

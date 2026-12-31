@@ -49,5 +49,6 @@ export function parsePrice(text: string): number | null | undefined {
 }
 
 export function wonLabel(price: number) {
-  return `${price.toLocaleString("ko-KR")}원`;
+  // 빼기는 화면의 다른 "−"와 같은 글자로 적어요.
+  return `${price.toLocaleString("ko-KR").replace("-", "−")}원`;
 }

@@ -23,12 +23,48 @@ const KINDS = {
   },
 } as const;
 
-// "12/23"처럼 짧게. 올해가 아니면 연도도 붙여요.
-function short(day: string, today: string) {
-  const text = `${Number(day.slice(5, 7))}/${Number(day.slice(8, 10))}`;
-  return day.slice(0, 4) === today.slice(0, 4)
-    ? text
-    : `${day.slice(0, 4)}/${text}`;
+// "2026.12.31" 모양
+const dotted = (day: string) => day.replaceAll("-", ".");
+
+// 휴대폰마다 다르게 보이는 날짜 칸 대신 글자를 보여 주고, 그 위에 투명한 날짜 칸을 덮어요.
+function DayField({
+  label,
+  value,
+  empty = "",
+  disabled,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  empty?: string;
+  disabled: boolean;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <span
+      className={`${FIELD} relative flex min-h-12 min-w-0 flex-1 items-center justify-between gap-1 px-2 text-small focus-within:outline-2`}
+    >
+      <span className={value ? "" : "text-sub"}>
+        {value ? dotted(value) : empty}
+      </span>
+      <Icon name="calendar" className="size-4 shrink-0 text-sub" />
+      <input
+        type="date"
+        aria-label={label}
+        value={value}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.value)}
+        onClick={(event) => {
+          try {
+            event.currentTarget.showPicker();
+          } catch {
+            // 지원하지 않는 브라우저는 기본 동작으로 열려요.
+          }
+        }}
+        className="absolute inset-0 w-full cursor-pointer opacity-0"
+      />
+    </span>
+  );
 }
 
 function dayBefore(day: string) {
@@ -241,22 +277,19 @@ export function NumberSetting({
       {ranged && (
         <>
           <div className="flex items-center gap-2">
-            <input
-              type="date"
-              aria-label="시작일"
+            <DayField
+              label="시작일"
               value={start}
               disabled={pending}
-              onChange={(event) => setStart(event.target.value)}
-              className={`${FIELD} min-w-0 flex-1 px-2 text-small`}
+              onChange={setStart}
             />
             <span aria-hidden="true">~</span>
-            <input
-              type="date"
-              aria-label="끝일 (비우면 계속)"
+            <DayField
+              label="끝일 (비우면 계속)"
               value={end}
+              empty="계속"
               disabled={pending}
-              onChange={(event) => setEnd(event.target.value)}
-              className={`${FIELD} min-w-0 flex-1 px-2 text-small`}
+              onChange={setEnd}
             />
           </div>
           <p className="text-small text-sub">끝일을 비우면 계속 적용돼요.</p>
@@ -290,12 +323,12 @@ export function NumberSetting({
           {[...changes].reverse().map((change, index, list) => {
             // 뒤집은 목록이라 바로 앞 항목이 다음 변경이에요.
             const next = index > 0 ? list[index - 1].start : null;
-            const period = `${short(change.start, today)}${
-              next ? ` ~ ${short(dayBefore(next), today)}` : "부터"
+            const period = `${dotted(change.start)}${
+              next ? ` ~ ${dotted(dayBefore(next))}` : "부터"
             }`;
             return (
               <li key={change.start}>
-                <div className="flex h-8 items-center">
+                <div className="flex min-h-8 items-center gap-2">
                   <span className="flex-1">{period}</span>
                   <span>{label(change.value)}</span>
                   <button
@@ -334,7 +367,7 @@ export function NumberSetting({
             );
           })}
           <li className="flex h-8 items-center justify-between pr-8">
-            <span>처음 ~ {short(dayBefore(changes[0].start), today)}</span>
+            <span>처음 ~ {dotted(dayBefore(changes[0].start))}</span>
             <span>{label(base)}</span>
           </li>
         </ul>

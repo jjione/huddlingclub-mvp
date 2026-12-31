@@ -15,8 +15,7 @@ import {
 import { type CardStore } from "@/app/delivery/delivery-cards";
 import {
   Alert,
-  GramsField,
-  PriceInput,
+  PackFields,
   TrashButton,
   useJob,
 } from "@/app/delivery/store-fields";
@@ -242,76 +241,73 @@ export function CardEditor({
         disabled={pending}
         className={`${FIELD} min-h-12 min-w-0`}
       />
-      {rows.map((row, index) =>
-        row.removed ? (
-          <div key={index} className="flex items-center justify-between gap-2">
-            <div className="flex flex-col">
-              <span className="text-sub line-through">{row.text}g</span>
-              {row.from !== null && countOf(store.name, row.from) > 0 && (
-                <span className="text-small text-sub">
-                  오늘 적은 {countOf(store.name, row.from)}팩도 함께 삭제돼요
-                </span>
-              )}
-            </div>
-            <button
-              type="button"
-              className={TEXT_BUTTON}
-              disabled={pending}
-              onClick={() => update(index, { removed: false })}
+      {rows.map((row, index) => {
+        const kind = row.from === null ? "새 팩 종류" : packLabel(row.from);
+        const remove = () =>
+          row.from === null
+            ? setRows((all) => all.filter((_, at) => at !== index))
+            : update(index, { removed: true });
+        if (row.removed) {
+          return (
+            <div
+              key={index}
+              className="flex items-center justify-between gap-2"
             >
-              되돌리기
-            </button>
-          </div>
-        ) : (
-          <div key={index} className="flex items-center justify-end gap-2">
-            {row.from !== null && !row.registered ? (
-              <div className="mr-auto flex flex-col">
-                <span>{packLabel(row.from)}</span>
+              <div className="flex flex-col">
+                <span className="text-sub line-through">{row.text}g</span>
+                {row.from !== null && countOf(store.name, row.from) > 0 && (
+                  <span className="text-small text-sub">
+                    오늘 적은 {countOf(store.name, row.from)}팩도 함께 삭제돼요
+                  </span>
+                )}
+              </div>
+              <button
+                type="button"
+                className={TEXT_BUTTON}
+                disabled={pending}
+                onClick={() => update(index, { removed: false })}
+              >
+                되돌리기
+              </button>
+            </div>
+          );
+        }
+        if (row.from !== null && !row.registered) {
+          return (
+            <div
+              key={index}
+              className="flex items-center justify-between gap-2"
+            >
+              <div className="flex flex-col">
+                <span>{kind}</span>
                 <span className="text-small text-sub">
                   목록에 없는 팩 종류 · 오늘 {countOf(store.name, row.from)}팩
                 </span>
               </div>
-            ) : (
-              <GramsField
-                value={row.text}
-                onChange={(value) => update(index, { text: value })}
+              <TrashButton
+                label={`${kind} 삭제`}
                 disabled={pending}
-                label={
-                  row.from === null
-                    ? "새 팩 종류 무게"
-                    : `${packLabel(row.from)} 무게 고치기`
-                }
-                placeholder="예: 300"
-                autoFocus={row.from === null}
-                compact
+                onClick={remove}
               />
-            )}
-            {row.registered && (
-              <PriceInput
-                autoFocus={priceGrams !== null && row.from === priceGrams}
-                value={row.priceText}
-                onChange={(value) => update(index, { priceText: value })}
-                disabled={pending}
-                label={`${row.from === null ? "새 팩 종류" : packLabel(row.from)} 팩 하나 가격`}
-              />
-            )}
-            <TrashButton
-              small
-              label={
-                row.from === null
-                  ? "새 팩 종류 빼기"
-                  : `${packLabel(row.from)} 삭제`
-              }
-              disabled={pending}
-              onClick={() =>
-                row.from === null
-                  ? setRows((all) => all.filter((_, at) => at !== index))
-                  : update(index, { removed: true })
-              }
-            />
-          </div>
-        ),
-      )}
+            </div>
+          );
+        }
+        return (
+          <PackFields
+            key={index}
+            removeLabel={row.from === null ? "새 팩 종류 빼기" : `${kind} 삭제`}
+            onRemove={remove}
+            name={kind}
+            grams={row.text}
+            price={row.priceText}
+            onGrams={(value) => update(index, { text: value })}
+            onPrice={(value) => update(index, { priceText: value })}
+            disabled={pending}
+            focusGrams={row.from === null}
+            focusPrice={priceGrams !== null && row.from === priceGrams}
+          />
+        );
+      })}
       <button
         type="button"
         aria-label="팩 종류 추가"

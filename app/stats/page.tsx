@@ -427,6 +427,22 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
     ),
   );
   const profit = sales - fee - shipping;
+  // 회수·할인이 납품보다 큰 기간에는 수수료가 음수예요 (덜 떼는 것).
+  const cost = fee + shipping;
+  const costLabel =
+    cost > 0
+      ? `−${wonLabel(cost)}`
+      : cost < 0
+        ? `+${wonLabel(-cost)}`
+        : wonLabel(0);
+  const hasCost = fee !== 0 || shipping > 0;
+  // 수수료를 줄인 것이 회수인지 할인인지
+  const lessFeeBy = [
+    leftovers.some((row) => row.lost > 0) ? "회수" : "",
+    leftovers.some((row) => row.off > 0) ? "할인" : "",
+  ]
+    .filter(Boolean)
+    .join("·");
 
   for (const row of orders) {
     book.add(dayInKorea(row.sent_at), {
@@ -647,7 +663,8 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
       : []),
   ];
   const showMoney =
-    sales > 0 ||
+    sales !== 0 ||
+    hasCost ||
     noAmountOrders > 0 ||
     unpricedPacks > 0 ||
     noAmountDirect.length > 0;
@@ -674,10 +691,10 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
         <div className="flex items-end justify-between gap-1">
           <div className="flex min-w-0 flex-col gap-1 pb-2">
             <p className="text-small text-sub">예상 정산 금액</p>
-            {sales > 0 && (
+            {sales !== 0 && (
               <p>
                 <strong className="text-number font-extrabold break-all">
-                  {profit.toLocaleString("ko-KR")}
+                  {profit.toLocaleString("ko-KR").replace("-", "−")}
                 </strong>{" "}
                 원
               </p>
@@ -693,7 +710,7 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
         {sales === 0 ? (
           <MissingAmount href={missingHref} />
         ) : (
-          fee + shipping > 0 && <ShowCost />
+          hasCost && <ShowCost />
         )}
       </section>
 
@@ -741,7 +758,7 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
             )}
           </ul>
           {/* 비용(수수료·택배비)은 매출 아래에 두고, 누르면 계산식이 펼쳐져요. */}
-          {fee + shipping > 0 && (
+          {hasCost && (
             <details
               id="cost"
               key={`${first}.${last}`}
@@ -750,7 +767,7 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
               <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 text-strong font-bold [&::-webkit-details-marker]:hidden">
                 <span>비용</span>
                 <span className="flex items-center gap-1">
-                  −{wonLabel(fee + shipping)}
+                  {costLabel}
                   <Icon
                     name="down"
                     className="size-5 shrink-0 text-sub transition-transform group-open:rotate-180"
@@ -776,6 +793,14 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
                       ([price, count]) =>
                         `무료배송 ${count}건 × ${wonLabel(price)}`,
                     )}
+                  />
+                )}
+                {/* 덜 뗀 수수료는 비용에서 빠지는 것이라 "+"로 적어요. */}
+                {fee < 0 && (
+                  <CostLine
+                    name={`${lessFeeBy || "회수"}${lessFeeBy.endsWith("할인") ? "으로" : "로"} 줄어든 수수료`}
+                    value={`+${wonLabel(-fee)}`}
+                    lines={[]}
                   />
                 )}
               </ul>

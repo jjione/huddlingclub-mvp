@@ -8,13 +8,7 @@ import {
   setSizePrice,
   type SaveResult,
 } from "@/app/delivery/actions";
-import {
-  Alert,
-  GramsField,
-  PriceInput,
-  TrashButton,
-  useJob,
-} from "@/app/delivery/store-fields";
+import { Alert, PackFields, useJob } from "@/app/delivery/store-fields";
 import { Icon } from "@/app/icons";
 import { DASHED, FIELD, PRIMARY, TEXT_BUTTON } from "@/app/ui";
 import {
@@ -192,54 +186,37 @@ export function AddStoreCard({
                 팩 종류 (나중에도 적을 수 있어요)
               </p>
               {sizes.map((size, index) => (
-                <div
+                <PackFields
                   key={index}
-                  className="flex flex-col gap-2 border-t border-line pt-3 first:border-t-0 first:pt-0"
-                >
-                  {sizes.length > 1 && (
-                    <div className="flex items-center justify-between">
-                      <span className="text-small text-sub">
-                        팩 {index + 1}
-                      </span>
-                      <TrashButton
-                        label={`팩 종류 ${index + 1} 삭제`}
-                        disabled={pending}
-                        onClick={() =>
+                  removeLabel={`팩 종류 ${index + 1} 삭제`}
+                  onRemove={
+                    sizes.length > 1
+                      ? () =>
                           setSizes((all) => all.filter((_, i) => i !== index))
-                        }
-                      />
-                    </div>
-                  )}
-                  <GramsField
-                    value={size.text}
-                    onChange={(value) => {
-                      setMessage("");
-                      setSizes((all) =>
-                        all.map((item, i) =>
-                          i === index ? { ...item, text: value } : item,
-                        ),
-                      );
-                    }}
-                    disabled={pending}
-                    label={`팩 종류 ${index + 1} 무게`}
-                    placeholder="예: 300"
-                    autoFocus={index > 0 && size.text === ""}
-                  />
-                  <PriceInput
-                    wide
-                    value={size.price}
-                    onChange={(value) => {
-                      setMessage("");
-                      setSizes((all) =>
-                        all.map((item, i) =>
-                          i === index ? { ...item, price: value } : item,
-                        ),
-                      );
-                    }}
-                    disabled={pending}
-                    label={`팩 종류 ${index + 1} 팩 하나 가격`}
-                  />
-                </div>
+                      : undefined
+                  }
+                  name={`팩 종류 ${index + 1}`}
+                  grams={size.text}
+                  price={size.price}
+                  onGrams={(value) => {
+                    setMessage("");
+                    setSizes((all) =>
+                      all.map((item, i) =>
+                        i === index ? { ...item, text: value } : item,
+                      ),
+                    );
+                  }}
+                  onPrice={(value) => {
+                    setMessage("");
+                    setSizes((all) =>
+                      all.map((item, i) =>
+                        i === index ? { ...item, price: value } : item,
+                      ),
+                    );
+                  }}
+                  disabled={pending}
+                  focusGrams={index > 0 && size.text === ""}
+                />
               ))}
               <button
                 type="button"
