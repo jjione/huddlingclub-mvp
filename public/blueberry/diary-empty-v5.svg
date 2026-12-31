@@ -5,8 +5,8 @@
 <path stroke="#B6ACDF" stroke-linecap="round" stroke-width="9" d="M30 60H31M50 60H51M70 60H71M30 80H31M50 80H51"/>
 <path fill="#87B79D" d="M90 64C90 51 104 44 118 46C115 58 104 65 90 64Z"/><g transform="translate(91.4 85.6) rotate(0) scale(0.98889) translate(-32 -32)"><path data-part="body" transform="translate(64 0) scale(-1 1)" fill="#B2A7E0" d="M34.9 5.1 C42.1 5 49.1 7.9 53.1 13.6 C56.5 18.4 58.4 26 58.7 32.9 C59.1 40.2 56.3 46.7 51.2 51.5 C45.8 56.6 39.6 59.5 31.6 59.1 C23.2 58.7 15.3 56.5 10.6 50.4 C6.5 45 4.5 38.5 5.6 31.1 C6.7 23.8 10.3 17.4 15.9 12.5 C21.1 8 28 5.2 34.9 5.1Z"/>
  <g transform="translate(31 32) scale(1.12) translate(-32 -32)"><g data-part="features" transform="translate(-1.6 2.1) rotate(3 32 32)">
- <g stroke="#3B3359" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
- <path data-part="brows" stroke-width="1.55" d="M20.8 24.2Q23.1 23.5 24.8 21.8M38.9 21.9Q40.9 23.6 43.1 24.1"/>
- <g data-part="eyes"><g fill="#3B3359" stroke="none"><ellipse cx="24" cy="28.6" rx="1.67" ry="1.82"/><ellipse cx="39.8" cy="28.3" rx="1.67" ry="1.82"/></g></g>
+ <g stroke="#3B3359" stroke-width="2.48" fill="none" stroke-linecap="round" stroke-linejoin="round">
+ <path data-part="brows" stroke-width="1.95" d="M20.8 24.2Q23.1 23.5 24.8 21.8M38.9 21.9Q40.9 23.6 43.1 24.1"/>
+ <g data-part="eyes"><g fill="#3B3359" stroke="none"><ellipse cx="24" cy="28.6" rx="2.23" ry="2.49"/><ellipse cx="39.8" cy="28.3" rx="2.23" ry="2.49"/></g></g>
  <path data-part="mouth" d="M28.1 37.3C29.6 35.5 33.4 34.9 36 37"/>
  </g></g></g></g></svg>

@@ -110,7 +110,7 @@ export function PracticeBoard({
             <>
               <h2 className="mt-2 text-strong font-bold">
                 <Art
-                  name="berry-plain"
+                  name="berry-count"
                   width={28}
                   height={28}
                   className="mr-1.5 inline-block align-middle"

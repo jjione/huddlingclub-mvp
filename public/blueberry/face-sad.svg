@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"><title>시무룩</title><path id="body" fill="#B2A7E0" d="M30 6C42 5 53 12 57 23C61 36 56 47 48 54C40 61 25 60 16 54C7 48 4 39 6 28C8 16 17 7 30 6Z"/>
  <g id="features" transform="translate(-1.6 2.1) rotate(3 32 32)">
- <g stroke="#3B3359" stroke-width="1.65" fill="none" stroke-linecap="round" stroke-linejoin="round">
- <path id="brows" stroke-width="1.55" d="M20.8 24.2Q23.1 23.5 24.8 21.8M38.9 21.9Q40.9 23.6 43.1 24.1"/>
- <g id="eyes"><g fill="#3B3359" stroke="none"><ellipse cx="24" cy="28.6" rx="1.48" ry="1.68"/><ellipse cx="39.8" cy="28.3" rx="1.46" ry="1.67"/></g></g>
+ <g stroke="#3B3359" stroke-width="2.48" fill="none" stroke-linecap="round" stroke-linejoin="round">
+ <path id="brows" stroke-width="1.95" d="M20.8 24.2Q23.1 23.5 24.8 21.8M38.9 21.9Q40.9 23.6 43.1 24.1"/>
+ <g id="eyes"><g fill="#3B3359" stroke="none"><ellipse cx="24" cy="28.6" rx="2.23" ry="2.49"/><ellipse cx="39.8" cy="28.3" rx="2.23" ry="2.49"/></g></g>
  <path id="mouth" d="M28.1 37.3C29.6 35.5 33.4 34.9 36 37"/>
  </g></g></svg>

@@ -40,5 +40,5 @@ export function Toast({
 
 // 잘 끝난 일을 알리는 토스트 앞의 블루베리 한 알
 export function Berry() {
-  return <Art name="berry-plain" width={24} height={24} />;
+  return <Art name="berry-count" width={28} height={28} />;
 }

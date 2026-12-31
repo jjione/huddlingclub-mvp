@@ -388,7 +388,7 @@ function History() {
       </div>
       <p className="flex items-center gap-1.5 text-[17px] font-bold">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/blueberry/berry-plain.svg" alt="" width={28} height={28} />
+        <img src="/blueberry/berry-count.svg" alt="" width={28} height={28} />
         택배 1건 · 2kg
       </p>
       <Row

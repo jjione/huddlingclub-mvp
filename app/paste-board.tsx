@@ -581,7 +581,7 @@ export function PasteBoard() {
           <h2 className="mt-2 text-strong font-bold">
             <Art
               key={hop}
-              name="berry-plain"
+              name="berry-count"
               width={28}
               height={28}
               className={`mr-1.5 inline-block align-middle ${hop > 0 ? "berry-hop" : ""}`}

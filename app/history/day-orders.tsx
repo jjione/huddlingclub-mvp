@@ -45,7 +45,7 @@ export function HistoryList({
       <h3 className="text-strong font-bold">
         {/* 주문 붙여넣기의 제목과 같은 블루베리 한 알 */}
         <Art
-          name="berry-plain"
+          name="berry-count"
           width={28}
           height={28}
           className="mr-1.5 inline-block align-middle"
