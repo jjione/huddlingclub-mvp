@@ -1,21 +1,14 @@
 "use client";
 
 import { Saving } from "@/app/berry";
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import {
   addAdjustment,
   deleteAdjustment,
   type SaveResult,
 } from "@/app/delivery/actions";
 import { Icon } from "@/app/icons";
-import {
-  CARD,
-  CARD_LINK,
-  FIELD,
-  PRIMARY,
-  STEP_BUTTON,
-  TEXT_BUTTON,
-} from "@/app/ui";
+import { CARD, CARD_LINK, FIELD, PILL, PRIMARY, STEP_BUTTON } from "@/app/ui";
 import { MAX_PACK_COUNT, packLabel, wonLabel } from "@/lib/delivery-setup";
 import { SAVE_FAILED } from "@/lib/messages";
 
@@ -56,9 +49,11 @@ function problemOf(item: LeftoverValue) {
   return null;
 }
 
-const CHIP = "min-h-12 cursor-pointer rounded-lg border px-4";
 const chip = (on: boolean) =>
-  `${CHIP} ${on ? "border-primary bg-primary-soft text-on-primary-soft font-semibold" : "border-line-strong bg-background"}`;
+  `min-h-12 min-w-0 cursor-pointer rounded-lg border px-2 ${on ? "border-primary bg-primary-soft text-on-primary-soft font-semibold" : "border-line-strong bg-background"}`;
+// 매장·팩 버튼은 모두 같은 너비예요.
+const CHOICES = "grid grid-cols-[repeat(auto-fit,minmax(6rem,1fr))] gap-2";
+const ROW = "flex min-h-12 items-center justify-between gap-2";
 
 // 회수·할인 (D31): 매장 카드 아래의 카드 하나에 모아 보여 주고, 팝업에서 한 건씩 적어요.
 // 무게와 금액은 적은 날 기준이에요.
@@ -82,14 +77,21 @@ export function ReturnsCard({
   const [shop, setShop] = useState<string | null>(null);
   const [kind, setKind] = useState<Kind>("회수");
   const [picked, setGrams] = useState<number | null>(null);
-  // 0에서 시작해요. 눌러 둔 것이 있으면 "추가" 전이라는 뜻이에요.
-  const [count, setCount] = useState(0);
+  const [count, setCount] = useState(1);
   const [price, setPrice] = useState("");
-  // "얼마짜리" 칸. 고치지 않았으면(null) 최근 가격이 적혀 있어요.
+  // "한 팩 가격". 고치지 않았으면(null) 최근 가격이에요.
   const [paid, setPaid] = useState<string | null>(null);
+  // 방금 저장할 때의 가격. 그대로면 적다 만 것으로 보지 않아요.
+  const [kept, setKept] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
   const [message, setMessage] = useState("");
+  // "회수 2팩을 기록했어요"
+  const [done, setDone] = useState("");
+  const [history, setHistory] = useState(false);
+  // 삭제를 한 번 더 확인 중인 기록
+  const [removing, setRemoving] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  // 적던 것을 "추가"하지 않고 닫으려 한 적이 있는지
+  // 저장하지 않고 닫으려 한 적이 있는지
   const [warned, setWarned] = useState(false);
 
   const only = active ?? (stores.length === 1 ? stores[0].name : null);
@@ -98,13 +100,67 @@ export function ReturnsCard({
   const grams = picked !== null && sizes.includes(picked) ? picked : sizes[0];
 
   const known = current ? originals[packKey(current, grams)] : undefined;
-  const original = paid ?? (known ? known.toLocaleString("ko-KR") : "");
-  // 할인가가 원래 가격 이상이면 저장하기 전에 막아요.
+  const knownText = known ? known.toLocaleString("ko-KR") : "";
+  const original = paid ?? knownText;
+  // 참고할 가격이 없으면 처음부터 적는 칸을 보여요.
+  const typing = editing || !known;
+  // 할인 후 가격이 원래 가격 이상이면 저장하기 전에 막아요.
   const tooHigh =
     kind === "할인" &&
     original !== "" &&
     price !== "" &&
     toNumber(price) >= toNumber(original);
+  // 처음 값(1팩, 자동으로 적힌 가격)은 적다 만 것이 아니에요.
+  const unsaved =
+    current !== null &&
+    (count !== 1 ||
+      price !== "" ||
+      (paid !== null && paid !== kept && paid !== knownText));
+
+  // 기록했다는 안내는 잠깐만 보여요.
+  useEffect(() => {
+    if (!done) return;
+    const timer = setTimeout(() => setDone(""), 2000);
+    return () => clearTimeout(timer);
+  }, [done]);
+
+  // 글자판이 올라오면 창을 그 위로 올려, 적는 칸과 버튼이 가리지 않게 해요.
+  useEffect(() => {
+    const view = window.visualViewport;
+    if (!view) return;
+    function fit() {
+      const sheet = dialog.current;
+      if (!sheet) return;
+      const hidden = window.innerHeight - view!.height - view!.offsetTop;
+      const keyboard = hidden > 80;
+      sheet.style.marginBottom = keyboard ? `${hidden}px` : "";
+      sheet.style.maxHeight = keyboard ? `${view!.height - 8}px` : "";
+      if (keyboard && sheet.contains(document.activeElement)) {
+        document.activeElement?.scrollIntoView({ block: "nearest" });
+      }
+    }
+    view.addEventListener("resize", fit);
+    view.addEventListener("scroll", fit);
+    return () => {
+      view.removeEventListener("resize", fit);
+      view.removeEventListener("scroll", fit);
+    };
+  }, []);
+
+  // 무엇이든 바꾸면 앞의 안내는 지워요.
+  function touched() {
+    setMessage("");
+    setDone("");
+    setWarned(false);
+  }
+  function reset() {
+    setCount(1);
+    setPrice("");
+    setPaid(null);
+    setKept(null);
+    setEditing(false);
+    touched();
+  }
 
   const shown = active ? saved.filter((item) => item.store === active) : saved;
   // 카드에는 회수·할인 한 줄씩만 보여요. 매장은 합치고, 알약으로 고르면 그 매장만 더해요.
@@ -129,10 +185,13 @@ export function ReturnsCard({
     ? saved.filter((item) => item.store === current)
     : saved;
 
-  function open(store: string | null = null) {
+  function open(store: string | null = null, showHistory = false) {
+    reset();
+    // 열 때는 늘 회수부터예요. 지난번의 할인이 남아 잘못 적지 않게요.
+    setKind("회수");
     setShop(store);
-    setPaid(null);
-    setMessage("");
+    setHistory(showHistory);
+    setRemoving(null);
     dialog.current?.showModal();
     // ✕가 눌린 것처럼 보이지 않게 상자에 초점을 둬요.
     dialog.current?.focus();
@@ -152,20 +211,24 @@ export function ReturnsCard({
     });
   }
 
-  // 적던 것이 있으면 한 번은 알리고, 다시 누르면 버리고 닫아요.
+  // 저장하지 않은 것이 있으면 한 번은 알리고, 다시 누르면 버리고 닫아요.
   function close() {
-    if ((count > 0 || price !== "") && !warned) {
+    if (unsaved && !pending && !warned) {
       setWarned(true);
-      setMessage('"추가"를 눌러야 저장돼요.');
+      setDone("");
+      setMessage("저장하지 않았어요. 한 번 더 누르면 닫혀요.");
       return;
     }
-    setPrice("");
-    setPaid(null);
-    setCount(0);
-    setMessage("");
-    setWarned(false);
+    reset();
     dialog.current?.close();
   }
+
+  // 글자판의 Enter로는 저장하지 않고 글자판만 닫아요.
+  const noSubmit = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    event.currentTarget.blur();
+  };
 
   return (
     <div className={`${CARD} flex flex-col gap-2`}>
@@ -201,7 +264,7 @@ export function ReturnsCard({
                     type="button"
                     aria-label={`${row.name} 금액 확인`}
                     className="-my-2 cursor-pointer py-2 text-small text-error underline"
-                    onClick={() => open(row.check!.store)}
+                    onClick={() => open(row.check!.store, true)}
                   >
                     금액 확인
                   </button>
@@ -254,6 +317,8 @@ export function ReturnsCard({
           className="flex flex-col gap-3"
           onSubmit={(event) => {
             event.preventDefault();
+            setDone("");
+            const note = `${kind} ${count}팩을 기록했어요`;
             run(
               () =>
                 addAdjustment(
@@ -262,219 +327,303 @@ export function ReturnsCard({
                   grams,
                   kind,
                   count,
-                  price,
+                  kind === "할인" ? price : "",
                   original,
                 ),
               () => {
-                setCount(0);
+                setCount(1);
                 setPrice("");
-                setPaid(null);
+                setKept(paid);
+                setEditing(false);
                 setWarned(false);
+                setDone(note);
               },
             );
           }}
         >
-          {!only && (
-            <div
-              className="flex flex-wrap gap-2"
-              role="group"
-              aria-label="매장"
-            >
-              {stores.map(({ name }) => (
-                <button
-                  key={name}
-                  type="button"
-                  aria-pressed={shop === name}
-                  className={chip(shop === name)}
-                  onClick={() => {
-                    setShop(name);
-                    setPaid(null);
-                    setMessage("");
-                  }}
-                >
-                  {name}
-                </button>
-              ))}
-            </div>
-          )}
-          <div className="flex gap-2" role="group" aria-label="종류">
-            {(["회수", "할인"] as const).map((item) => (
-              <button
-                key={item}
-                type="button"
-                aria-pressed={kind === item}
-                className={`${chip(kind === item)} flex-1`}
-                onClick={() => {
-                  setKind(item);
-                  setMessage("");
-                }}
-              >
-                {item}
-              </button>
-            ))}
-          </div>
-          <div className="flex flex-wrap gap-2" role="group" aria-label="팩">
-            {sizes.map((size) => (
-              <button
-                key={size}
-                type="button"
-                aria-pressed={grams === size}
-                className={chip(grams === size)}
-                onClick={() => {
-                  setGrams(size);
-                  setPaid(null);
-                }}
-              >
-                {packLabel(size)}
-              </button>
-            ))}
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <span>팩 수</span>
-            <span className="flex items-center gap-2">
-              <button
-                type="button"
-                aria-label="팩 수 줄이기"
-                className={STEP_BUTTON}
-                disabled={count <= 0}
-                onClick={() => {
-                  setCount(count - 1);
-                  setWarned(false);
-                  setMessage("");
-                }}
-              >
-                <Icon name="minus" />
-              </button>
-              <span className="w-12 text-center text-number font-extrabold">
-                {count}
-              </span>
-              <button
-                type="button"
-                aria-label="팩 수 늘리기"
-                className={STEP_BUTTON}
-                disabled={count >= MAX_PACK_COUNT}
-                onClick={() => {
-                  setCount(count + 1);
-                  setWarned(false);
-                  setMessage("");
-                }}
-              >
-                <Icon name="plus" />
-              </button>
-            </span>
-          </div>
-          {/* "15,000원짜리를 10,000원으로" */}
-          <div className="flex items-center gap-2">
-            <input
-              type="text"
-              inputMode="numeric"
-              autoComplete="off"
-              aria-label="원래 가격 (원)"
-              value={original}
-              onChange={(event) => {
-                setPaid(money(event.target.value));
-                setWarned(false);
-                setMessage("");
-              }}
-              className={`${FIELD} min-h-12 w-0 min-w-0 flex-1 text-right`}
-            />
-            <span className="shrink-0">
-              {kind === "할인" ? "원을" : "원짜리"}
-            </span>
-            {kind === "할인" && (
+          <fieldset disabled={pending} className="flex min-w-0 flex-col gap-3">
+            {!only && (
+              <div className={CHOICES} role="group" aria-label="매장">
+                {stores.map(({ name }) => (
+                  <button
+                    key={name}
+                    type="button"
+                    aria-pressed={shop === name}
+                    className={chip(shop === name)}
+                    onClick={() => {
+                      if (shop === name) return;
+                      reset();
+                      setShop(name);
+                    }}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
+            )}
+            {current && (
               <>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="off"
-                  aria-label="할인가 (원)"
-                  value={price}
-                  onChange={(event) => {
-                    setPrice(money(event.target.value));
-                    setWarned(false);
-                    setMessage("");
-                  }}
-                  className={`${FIELD} min-h-12 w-0 min-w-0 flex-1 text-right`}
-                />
-                <span className="shrink-0">원으로</span>
+                {/* 통계의 일간·주간·월간과 같은 모양 */}
+                <div
+                  className="flex rounded-xl bg-line p-1"
+                  role="group"
+                  aria-label="종류"
+                >
+                  {(["회수", "할인"] as const).map((item) => (
+                    <button
+                      key={item}
+                      type="button"
+                      aria-pressed={kind === item}
+                      className={`min-h-12 flex-1 cursor-pointer rounded-lg ${kind === item ? "bg-background font-bold" : "text-sub"}`}
+                      onClick={() => {
+                        setKind(item);
+                        setPrice("");
+                        touched();
+                      }}
+                    >
+                      {item}
+                    </button>
+                  ))}
+                </div>
+                <div className={CHOICES} role="group" aria-label="팩">
+                  {sizes.map((size) => (
+                    <button
+                      key={size}
+                      type="button"
+                      aria-pressed={grams === size}
+                      className={chip(grams === size)}
+                      onClick={() => {
+                        if (grams === size) return;
+                        setGrams(size);
+                        setPaid(null);
+                        setKept(null);
+                        setEditing(false);
+                        touched();
+                      }}
+                    >
+                      {packLabel(size)}
+                    </button>
+                  ))}
+                </div>
+                <div className={ROW}>
+                  <span className="shrink-0">한 팩 가격</span>
+                  {typing ? (
+                    <label className="flex min-w-0 items-center gap-2">
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="off"
+                        aria-label="한 팩 가격 (원)"
+                        autoFocus={editing}
+                        value={original}
+                        onKeyDown={noSubmit}
+                        onChange={(event) => {
+                          setPaid(money(event.target.value));
+                          setEditing(true);
+                          touched();
+                        }}
+                        className={`${FIELD} min-h-12 w-32 min-w-0 text-right`}
+                      />
+                      <span>원</span>
+                    </label>
+                  ) : (
+                    <span className="flex items-center gap-1">
+                      <span>{original}원</span>
+                      <button
+                        type="button"
+                        aria-label="한 팩 가격 수정"
+                        className={CARD_LINK}
+                        onClick={() => setEditing(true)}
+                      >
+                        <span className={PILL}>수정</span>
+                      </button>
+                    </span>
+                  )}
+                </div>
+                {kind === "할인" && (
+                  <label className={ROW}>
+                    <span className="shrink-0">할인 후 가격</span>
+                    <span className="flex min-w-0 items-center gap-2">
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="off"
+                        aria-label="할인 후 가격 (원)"
+                        value={price}
+                        onKeyDown={noSubmit}
+                        onChange={(event) => {
+                          setPrice(money(event.target.value));
+                          touched();
+                        }}
+                        className={`${FIELD} min-h-12 w-32 min-w-0 text-right`}
+                      />
+                      <span>원</span>
+                    </span>
+                  </label>
+                )}
+                {tooHigh && (
+                  <p className="text-small text-error" aria-live="polite">
+                    {original}원보다 낮아야 해요.
+                  </p>
+                )}
+                <div className={ROW}>
+                  <span>팩 수</span>
+                  <span className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      aria-label="팩 수 줄이기"
+                      className={STEP_BUTTON}
+                      disabled={count <= 1}
+                      onClick={() => {
+                        setCount(count - 1);
+                        touched();
+                      }}
+                    >
+                      <Icon name="minus" />
+                    </button>
+                    <span className="w-12 text-center text-number font-extrabold">
+                      {count}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label="팩 수 늘리기"
+                      className={STEP_BUTTON}
+                      disabled={count >= MAX_PACK_COUNT}
+                      onClick={() => {
+                        setCount(count + 1);
+                        touched();
+                      }}
+                    >
+                      <Icon name="plus" />
+                    </button>
+                  </span>
+                </div>
               </>
             )}
-          </div>
-          {tooHigh && (
-            <p className="text-small text-error" aria-live="polite">
-              {original}원보다 낮아야 해요.
-            </p>
+          </fieldset>
+          {current && (
+            // 내용이 길어도 누를 수 있게 상자 아래에 붙여 둬요.
+            <div className="sticky bottom-0 flex flex-col gap-2 bg-background">
+              {message && (
+                <p role="alert" className="text-small text-error">
+                  {message}
+                </p>
+              )}
+              <p
+                role="status"
+                className="text-center text-small text-sub empty:hidden"
+              >
+                {done}
+              </p>
+              <button
+                type="submit"
+                className={`${PRIMARY} cursor-pointer disabled:cursor-default`}
+                disabled={
+                  pending ||
+                  !toNumber(original) ||
+                  (kind === "할인" && !toNumber(price)) ||
+                  tooHigh
+                }
+              >
+                {pending ? <Saving /> : `${kind} 기록하기`}
+              </button>
+            </div>
           )}
-          {message && (
-            <p role="alert" className="text-small text-error">
-              {message}
-            </p>
-          )}
-          {/* 키보드가 열려도 누를 수 있게 상자 아래에 붙여 둬요. */}
-          <button
-            type="submit"
-            // 실제로 저장하는 버튼이 이 팝업의 핵심 버튼이에요.
-            className={`${PRIMARY} sticky bottom-0 cursor-pointer disabled:cursor-default`}
-            disabled={
-              pending ||
-              !current ||
-              count < 1 ||
-              !toNumber(original) ||
-              (kind === "할인" && price === "") ||
-              tooHigh
-            }
-          >
-            {pending ? <Saving /> : "추가"}
-          </button>
         </form>
 
         {listed.length > 0 && (
-          <div className="border-t border-line pt-3">
-            <h3 className="text-small text-sub">저장된 것</h3>
-            <ul aria-label="저장된 것">
-              {listed.map((item) => {
-                const name = item.discard > 0 ? "회수" : "할인";
-                // 첫 줄은 "할인 500g 1팩", 아랫줄은 "20,000원 → 15,000원"
-                const text = `${current ? "" : `${item.store} `}${name} ${packLabel(item.grams)} ${item.discard || item.discount}팩`;
-                const from = item.original ? wonLabel(item.original) : "";
-                const to =
-                  item.price === null ? "" : ` → ${wonLabel(item.price)}`;
-                const problem = problemOf(item);
-                return (
-                  <li key={item.id} className="border-b border-line">
-                    <div className="flex min-h-11 items-center justify-between gap-2">
-                      <span className="flex min-w-0 flex-col py-1">
-                        <span>{text}</span>
-                        {from && (
-                          <span className="text-small text-sub">
-                            {from}
-                            {to}
-                          </span>
+          <div className="border-t border-line">
+            <button
+              type="button"
+              aria-expanded={history}
+              className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-2 text-small text-sub"
+              onClick={() => setHistory(!history)}
+            >
+              기록 내역 {listed.length}건
+              <Icon
+                name="down"
+                className={`size-6 ${history ? "rotate-180" : ""}`}
+              />
+            </button>
+            {history && (
+              <ul aria-label="기록 내역">
+                {listed.map((item) => {
+                  const name = item.discard > 0 ? "회수" : "할인";
+                  // 첫 줄은 "할인 500g 1팩", 아랫줄은 "20,000원 → 15,000원"
+                  const text = `${current ? "" : `${item.store} `}${name} ${packLabel(item.grams)} ${item.discard || item.discount}팩`;
+                  const sub = !item.original ? null : item.price === null ? (
+                    `한 팩 ${wonLabel(item.original)}`
+                  ) : (
+                    <>
+                      {wonLabel(item.original)}{" "}
+                      {/* 앱 글꼴의 화살표는 ">"처럼 보여서, 이 글자만 기본 글꼴로 그려요. */}
+                      <span className="font-[system-ui]">→</span>{" "}
+                      {wonLabel(item.price)}
+                    </>
+                  );
+                  const problem = problemOf(item);
+                  return (
+                    <li key={item.id} className="border-t border-line">
+                      <div className="flex min-h-11 items-center justify-between gap-2">
+                        <span className="flex min-w-0 flex-col py-1">
+                          <span>{text}</span>
+                          {sub && (
+                            <span className="text-small text-sub">{sub}</span>
+                          )}
+                        </span>
+                        {removing !== item.id && (
+                          <button
+                            type="button"
+                            aria-label={`${text} 삭제`}
+                            className={`${CARD_LINK} shrink-0 whitespace-nowrap`}
+                            disabled={pending}
+                            onClick={() => setRemoving(item.id)}
+                          >
+                            삭제
+                          </button>
                         )}
-                      </span>
-                      <button
-                        type="button"
-                        aria-label={`${text} 삭제`}
-                        className={`${CARD_LINK} shrink-0 whitespace-nowrap`}
-                        disabled={pending}
-                        onClick={() => run(() => deleteAdjustment(item.id))}
-                      >
-                        삭제
-                      </button>
-                    </div>
-                    {problem && (
-                      <p className="pb-2 text-small text-error">{problem}</p>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
+                      </div>
+                      {problem && (
+                        <p className="pb-2 text-small text-error">{problem}</p>
+                      )}
+                      {removing === item.id && (
+                        <div className="flex items-center justify-end gap-2 pb-1">
+                          <span className="mr-auto text-small">
+                            삭제할까요?
+                          </span>
+                          <button
+                            type="button"
+                            className={CARD_LINK}
+                            disabled={pending}
+                            onClick={() => setRemoving(null)}
+                          >
+                            취소
+                          </button>
+                          <button
+                            type="button"
+                            className={`${CARD_LINK} font-semibold !text-error`}
+                            disabled={pending}
+                            onClick={() => {
+                              setDone("");
+                              run(() => deleteAdjustment(item.id));
+                            }}
+                          >
+                            삭제
+                          </button>
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </div>
         )}
-
-        <button type="button" className={TEXT_BUTTON} onClick={close}>
-          완료
-        </button>
+        {!current && message && (
+          <p role="alert" className="text-small text-error">
+            {message}
+          </p>
+        )}
       </dialog>
     </div>
   );

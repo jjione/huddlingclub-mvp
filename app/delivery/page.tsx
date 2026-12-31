@@ -257,8 +257,10 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
     })?.price ?? null;
   const originals: Record<string, number> = {};
   for (const card of cards) {
-    for (const { grams } of card.sizes) {
-      const price = originalOf(card.name, grams);
+    for (const size of card.sizes) {
+      const { grams } = size;
+      // 납품 기록이 없으면 매장에 정해 둔 한 팩 가격을 써요.
+      const price = originalOf(card.name, grams) ?? size.price;
       if (price !== null) originals[`${card.name}\n${grams}`] = price;
     }
   }

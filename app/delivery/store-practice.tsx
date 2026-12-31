@@ -23,7 +23,6 @@ import { todayInKorea, dayLabel } from "@/lib/days";
 
 // 로컬 매장 연습. 화면의 값은 모두 지어낸 것이고, 누른 것은 어디에도 저장하지 않아요.
 // 진짜 로컬 매장 화면(day-summary, delivery-cards)과 같은 모양이에요.
-const CHIP = "flex min-h-12 items-center justify-center rounded-lg border px-4";
 const PRICE = 15000;
 const RETURNS_HEAD =
   "-my-2 flex min-h-12 w-full items-center justify-between gap-2 text-strong font-semibold";
@@ -47,7 +46,7 @@ const GUIDES = [
   {
     title: "돌아온 팩이 있으면 남겨요",
     text: "‘회수·할인’을 눌러 보세요.",
-    after: "+를 눌러 1팩으로 만들고 ‘추가’를 눌러 주세요.",
+    after: "1팩이 적혀 있어요. ‘회수 기록하기’를 눌러 주세요.",
   },
 ];
 
@@ -103,7 +102,6 @@ export function StorePractice({
   // 단계 안에서 첫 버튼을 눌러 칸이 열렸는지
   const [next, setNext] = useState(false);
   const [packs, setPacks] = useState(0);
-  const [back, setBack] = useState(0);
   const [done, setDone] = useState(false);
   const [target, setTarget] = useState<HTMLElement | null>(null);
 
@@ -460,69 +458,52 @@ export function StorePractice({
               <Icon name="close" className="size-6" />
             </Shape>
           </div>
-          <div aria-hidden="true" className="flex gap-2">
-            <span
-              className={`${CHIP} flex-1 border-primary bg-primary-soft text-on-primary-soft font-semibold`}
-            >
+          <div aria-hidden="true" className="flex rounded-xl bg-line p-1">
+            <span className="flex min-h-12 flex-1 items-center justify-center rounded-lg bg-background font-bold">
               회수
             </span>
-            <span className={`${CHIP} flex-1 border-line-strong bg-background`}>
+            <span className="flex min-h-12 flex-1 items-center justify-center text-sub">
               할인
             </span>
           </div>
-          <div aria-hidden="true" className="flex">
-            <span
-              className={`${CHIP} border-primary bg-primary-soft text-on-primary-soft font-semibold`}
-            >
-              500g
+          <span
+            aria-hidden="true"
+            className="flex min-h-12 items-center justify-center rounded-lg border border-primary bg-primary-soft font-semibold text-on-primary-soft"
+          >
+            500g
+          </span>
+          <div className="flex min-h-12 items-center justify-between gap-2">
+            <span>한 팩 가격</span>
+            <span className="flex items-center gap-1">
+              {PRICE.toLocaleString("ko-KR")}원
+              <Shape className={`${CARD_LINK} flex items-center`}>
+                <span className={PILL}>수정</span>
+              </Shape>
             </span>
           </div>
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex min-h-12 items-center justify-between gap-2">
             <span>팩 수</span>
-            <span className="flex items-center gap-2">
-              <button
-                type="button"
-                aria-label="연습 회수 팩 줄이기"
-                disabled={back === 0}
-                onClick={() => setBack(0)}
-                className={STEP_BUTTON}
-              >
+            <span aria-hidden="true" className="flex items-center gap-2">
+              <button type="button" disabled className={STEP_BUTTON}>
                 <Icon name="minus" />
               </button>
               <span className="w-12 text-center text-number font-extrabold">
-                {back}
+                1
               </span>
-              <button
-                type="button"
-                aria-label="연습 회수 팩 늘리기"
-                disabled={back >= 1}
-                onClick={() => setBack(1)}
-                className={STEP_BUTTON}
+              <Shape
+                className={`${STEP_BUTTON} flex items-center justify-center`}
               >
                 <Icon name="plus" />
-              </button>
+              </Shape>
             </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <input
-              readOnly
-              value={PRICE.toLocaleString("ko-KR")}
-              aria-label="연습 원래 가격"
-              className={`${FIELD} min-h-12 w-0 min-w-0 flex-1 text-right`}
-            />
-            <span>원짜리</span>
           </div>
           <button
             type="button"
-            disabled={back === 0}
             onClick={() => setDone(true)}
-            className={`${PRIMARY} cursor-pointer disabled:cursor-default`}
+            className={`${PRIMARY} cursor-pointer`}
           >
-            추가
+            회수 기록하기
           </button>
-          <Shape className={`${TEXT_BUTTON} flex items-center justify-center`}>
-            완료
-          </Shape>
         </div>
       )}
 
