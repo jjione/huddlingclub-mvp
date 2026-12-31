@@ -493,10 +493,25 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
     sales === 0 &&
     leftovers.length === 0
   ) {
+    // 지난 기간이 비었으면 돌아가는 버튼을 둬요. 오늘이 든 기간은 이미 와 있어요.
+    const now = period.first <= today && today <= period.last;
+    const unit =
+      period.range === "day" || period.range === "week"
+        ? period.range
+        : "month";
     return (
       <>
         {picker}
-        <p className="py-6 text-center text-sub">
+        {/* 로컬 매장·주문 기록의 "오늘 보기"와 같은 글자 링크, 같은 자리 */}
+        {!now && (
+          <Link
+            href={hrefOf(unitPeriod(unit, today, today), today)}
+            className="flex min-h-11 items-center self-center text-small font-semibold"
+          >
+            {{ day: "오늘", week: "이번 주", month: "이번 달" }[unit]} 보기
+          </Link>
+        )}
+        <p className="py-6 text-center break-keep text-sub">
           <DiaryArt />이 기간에는 택배와 로컬 매장 기록이 없어요.
         </p>
       </>
