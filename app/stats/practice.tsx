@@ -98,13 +98,10 @@ export function StatsPractice({
   // 누른 결과(월간, 펼친 내용)를 잠깐 보여 주고 다음 단계로
   useEffect(() => {
     if ((step !== 1 && step !== 3) || !next) return;
-    const timer = setTimeout(
-      () => {
-        setNext(false);
-        setStep(step + 1);
-      },
-      step === 1 ? 1200 : 1800,
-    );
+    const timer = setTimeout(() => {
+      setNext(false);
+      setStep(step + 1);
+    }, 1800);
     return () => clearTimeout(timer);
   }, [step, next]);
 
@@ -232,7 +229,7 @@ export function StatsPractice({
         // 진짜 "기간 선택" 창과 같은 칸들
         <div
           ref={setTarget}
-          className="flex flex-col gap-2 rounded-2xl border border-line bg-background px-5 py-3"
+          className="flex flex-col gap-2 rounded-2xl border border-line bg-background px-5 py-2"
         >
           <p className="text-strong font-bold">기간 선택</p>
           <div className="grid grid-cols-3 gap-2">
@@ -259,22 +256,37 @@ export function StatsPractice({
               );
             })}
           </div>
-          <div aria-hidden="true" className="-mx-3 grid grid-cols-7 gap-y-1">
+          <div aria-hidden="true" className="-mx-4 grid grid-cols-7 gap-y-1">
             {WEEK.map((name) => (
               <span key={name} className="text-center text-small text-sub">
                 {name}
               </span>
             ))}
             {days.map((day) => {
+              // 동그라미와 회색 띠는 진짜 "기간 선택" 달력(period-bar)과 같은 모양이에요.
               const edge = week && (day === from || day === today);
-              const inside = week && day > from && day < today;
+              const band = !week
+                ? ""
+                : day === from
+                  ? "rounded-l-full bg-[#ececec]"
+                  : day === today
+                    ? "rounded-r-full bg-[#ececec]"
+                    : day > from && day < today
+                      ? "bg-[#ececec]"
+                      : "";
               return (
                 <span
                   key={day}
-                  className={`flex h-11 items-center justify-center ${inside ? "bg-[#ececec]" : ""}`}
+                  className={`flex h-11 items-center justify-center ${band}`}
                 >
                   <span
-                    className={`flex size-10 items-center justify-center rounded-full ${edge ? "bg-foreground font-bold text-background" : ""}`}
+                    className={`flex size-11 items-center justify-center rounded-full text-[length:calc(var(--strong)-1px)] leading-none ${
+                      edge
+                        ? "bg-foreground font-bold text-background"
+                        : day === today
+                          ? "border border-foreground"
+                          : ""
+                    }`}
                   >
                     {Number(day.slice(8))}
                   </span>
