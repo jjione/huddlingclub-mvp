@@ -8,6 +8,7 @@ import { LoadFailed } from "@/app/history/states";
 import { Icon } from "@/app/icons";
 import { PageHeader } from "@/app/page-header";
 import { KeepPlace } from "@/app/stats/keep-place";
+import { StatsHelp } from "@/app/stats/help";
 import { PeriodBar } from "@/app/stats/period-bar";
 import { StatsExportButton } from "@/app/stats/export-button";
 import { GROUP, GroupTitle, Row, type Line } from "@/app/stats/rows";
@@ -207,7 +208,7 @@ export default function StatsPage({
       <Suspense
         fallback={
           <>
-            <PageHeader title="통계" />
+            <PageHeader title="통계" help={<StatsHelp />} />
             <p role="status" className="text-center text-small text-sub">
               확인 중 <Berries />
             </p>

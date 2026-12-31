@@ -6,6 +6,7 @@ import { PageHeader } from "@/app/page-header";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/app/icons";
 import { recordDays } from "@/app/stats/actions";
+import { StatsHelp } from "@/app/stats/help";
 import { PRIMARY } from "@/app/ui";
 import { dayLabel, monthOf, shiftDay } from "@/lib/days";
 import {
@@ -148,7 +149,7 @@ export function PeriodBar({
 
   return (
     <>
-      <PageHeader title="통계" aside={aside} />
+      <PageHeader title="통계" help={<StatsHelp />} aside={aside} />
 
       <nav aria-label="조회 단위" className="flex rounded-xl bg-line p-1">
         {TABS.map(({ tab, name }) => {

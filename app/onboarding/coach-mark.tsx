@@ -8,6 +8,8 @@ const PAD = 7; // 밝은 칸이 대상보다 넓은 만큼
 const GAP = 22; // 밝은 칸과 말풍선 사이
 const EDGE = 20; // 화면 가장자리 여백
 const WIDEST = 420;
+// 말풍선의 양옆은 넓은 밝은 칸의 양옆과 맞춰, 어느 단계에서나 폭이 같아요.
+const SIDE = EDGE - PAD;
 
 function titleOf(step: 1 | 2 | 3, next: boolean) {
   if (step === 1) return "받은 문자를 그대로 넣어요";
@@ -103,8 +105,11 @@ export function CoachMark({
     const sizes = () => {
       const view = window.visualViewport;
       const screen = view?.height ?? window.innerHeight;
-      const across = document.documentElement.clientWidth;
-      const usual = Math.min(across - EDGE * 2, WIDEST);
+      // 화면에 떠 있는 것이 실제로 쓰는 폭 (PC의 스크롤 막대 자리를 뺀 것)
+      const across =
+        origin.current?.getBoundingClientRect().width ??
+        document.documentElement.clientWidth;
+      const usual = Math.min(across - SIDE * 2, WIDEST);
       // 밝은 칸이 말풍선만큼 넓으면, 말풍선의 양옆을 밝은 칸에 딱 맞춰요.
       const spot = target.getBoundingClientRect().width;
       const wide = spot >= usual * 0.8;
@@ -134,7 +139,7 @@ export function CoachMark({
       const center = rect.left - zero + rect.width / 2;
       const left = wide
         ? box.left
-        : Math.min(Math.max(center - width / 2, EDGE), across - EDGE - width);
+        : Math.min(Math.max(center - width / 2, SIDE), across - SIDE - width);
       setPlace({
         box,
         above,
@@ -214,7 +219,7 @@ export function CoachMark({
 
   return (
     <div className={styles.layer}>
-      <div ref={origin} aria-hidden="true" className="fixed left-0 top-0" />
+      <div ref={origin} aria-hidden="true" className="fixed inset-x-0 top-0" />
       {box && (
         <>
           {/* 밝은 칸 바깥은 네 조각으로 눌리지 않게 막아요. */}
