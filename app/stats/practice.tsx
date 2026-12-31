@@ -8,6 +8,7 @@ import { DoneModal } from "@/app/onboarding/done-modal";
 import styles from "@/app/onboarding/onboarding.module.css";
 import { PageHeader } from "@/app/page-header";
 import { GROUP, GroupTitle, Row } from "@/app/stats/rows";
+import { UnitPill } from "@/app/stats/unit-pill";
 import { PRIMARY, TEXT_BUTTON } from "@/app/ui";
 import { dayLabel, shiftDay, todayInKorea } from "@/lib/days";
 
@@ -167,12 +168,13 @@ export function StatsPractice({
 
       <div
         ref={step === 1 ? setTarget : undefined}
-        className="flex rounded-xl bg-line p-1"
+        className="relative flex rounded-xl bg-line p-1"
       >
+        <UnitPill index={step > 2 ? -1 : monthly ? 2 : 0} />
         {TABS.map((name) => {
           const active = name === (monthly || step > 2 ? "월간" : "일간");
-          const look = `flex min-h-12 flex-1 items-center justify-center rounded-lg ${
-            step < 3 && active ? "bg-background font-bold" : "text-sub"
+          const look = `relative flex min-h-12 flex-1 items-center justify-center rounded-lg ${
+            step < 3 && active ? "font-bold" : "text-sub"
           }`;
           return step === 1 && !next && name === "월간" ? (
             <button

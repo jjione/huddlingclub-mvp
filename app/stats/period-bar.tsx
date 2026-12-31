@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/app/icons";
 import { recordDays } from "@/app/stats/actions";
 import { StatsHelp } from "@/app/stats/help";
+import { UnitPill } from "@/app/stats/unit-pill";
 import { PRIMARY } from "@/app/ui";
 import { dayLabel, monthOf, shiftDay } from "@/lib/days";
 import {
@@ -74,6 +75,14 @@ export function PeriodBar({
 
   // 다른 탭에 다녀와도 보던 기간을 그대로 보여 줘요 (브라우저를 닫을 때까지).
   const saved = savedValue(period, today);
+  // 누르자마자 흰 칸이 움직이게, 화면이 바뀌기 전에는 누른 칸을 보여 줘요.
+  const [picked, setPicked] = useState<Tab | null>(null);
+  const [shownFor, setShownFor] = useState(saved);
+  if (shownFor !== saved) {
+    setShownFor(saved);
+    setPicked(null);
+  }
+  const unit = picked ?? period.range;
   useEffect(() => {
     document.cookie = `stats-period=${saved}; path=/stats; SameSite=Lax`;
   }, [saved]);
@@ -151,7 +160,11 @@ export function PeriodBar({
     <>
       <PageHeader title="통계" help={<StatsHelp />} aside={aside} />
 
-      <nav aria-label="조회 단위" className="flex rounded-xl bg-line p-1">
+      <nav
+        aria-label="조회 단위"
+        className="relative flex rounded-xl bg-line p-1"
+      >
+        <UnitPill index={TABS.findIndex(({ tab }) => tab === unit)} />
         {TABS.map(({ tab, name }) => {
           const active = period.range === tab;
           return (
@@ -159,8 +172,9 @@ export function PeriodBar({
               key={tab}
               href={hrefOf(unitPeriod(tab, anchor, today), today)}
               aria-current={active ? "page" : undefined}
-              className={`flex min-h-12 flex-1 items-center justify-center rounded-lg ${
-                active ? "bg-background font-bold" : "text-sub"
+              onClick={() => setPicked(tab)}
+              className={`relative flex min-h-12 flex-1 items-center justify-center rounded-lg ${
+                unit === tab ? "font-bold" : "text-sub"
               }`}
             >
               {name}
