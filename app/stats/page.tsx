@@ -104,20 +104,20 @@ function shipmentOf(
   const parcelLines =
     parcel.unknown > 0 ? [`무게 못 읽음 ${parcel.unknown}건`] : [];
   // 종류를 누르면 그 종류를 가장 최근에 적은 날로 가요.
-  const otherLines: Line[] = ["후숙", "기타"].flatMap((kind) => {
+  const otherKinds = ["후숙", "기타"].flatMap((kind) => {
     const rows = rest.filter((row) => row.kind === kind);
     if (rows.length === 0) return [];
     const day = rows
       .map((row) => row.amount_date)
       .sort()
       .at(-1);
+    const grams = rows.reduce((sum, row) => sum + row.grams, 0);
     return {
-      name: kind,
-      value: kgLabel(rows.reduce((sum, row) => sum + row.grams, 0)),
-      details: [],
+      text: `${kind} ${kgLabel(grams)}`,
       href: `/delivery?date=${day}&other=1&pick=${encodeURIComponent(kind)}${back}`,
     };
   });
+  const otherLines: Line[] = otherKinds.length ? [{ side: otherKinds }] : [];
   // 매장별로 나눠요. 같은 규격·가격은 팩 수를 더해요.
   const stores = new Map<
     string,

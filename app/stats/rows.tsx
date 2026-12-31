@@ -8,6 +8,8 @@ export type Line =
   // 매장 한 곳: 이름은 왼쪽, 합은 오른쪽. 아래 내역도 [계산식, 금액] 두 칸이에요.
   // "1건 ›"처럼 글자 바로 옆에 화살표가 있는 링크
   | { label: string; href: string }
+  // 화살표가 글자 바로 옆에 붙는 짧은 줄들: "후숙 3kg ›" (기타)
+  | { side: { text: string; href: string }[] }
   // href가 있으면 줄 전체를 눌러 그날로 가요.
   | {
       name: string;
@@ -82,6 +84,20 @@ export function Row({
               // 읽는 줄도 누르는 줄(44px)과 같은 간격이에요.
               <p key={line} className="py-2.5">
                 {line}
+              </p>
+            ) : "side" in line ? (
+              <p key="side" className="flex flex-col items-start">
+                {line.side.map((item) => (
+                  <Link
+                    key={item.text}
+                    href={item.href}
+                    aria-label={`${item.text}, 적은 날 보기`}
+                    className="flex min-h-10 items-center gap-0.5 pr-3"
+                  >
+                    {item.text}
+                    <Icon name="right" className="size-4 text-primary" />
+                  </Link>
+                ))}
               </p>
             ) : "label" in line ? (
               <Link
