@@ -61,6 +61,11 @@ export function ShipmentCard({ all, bars }: { all: Shipment; bars: Bar[] }) {
   const bar = picked === null ? null : bars[picked];
   const active = hover ?? picked;
   const max = Math.max(...bars.map((item) => item.data.total), 0);
+  // 아무것도 안 골랐을 때는 가장 많이 나간 막대(같으면 최근 것)에만 숫자를 적어,
+  // 막대를 누를 수 있다는 것을 알려요. 고른 것은 아니라서 아래 버튼은 없어요.
+  const top =
+    max > 0 ? bars.map((item) => item.data.total).lastIndexOf(max) : null;
+  const marked = active ?? top;
   // 막대가 많으면 이름은 처음과 끝만 적어요.
   const sparse = bars.length > 8 && bars[0].unit !== "month";
 
@@ -116,7 +121,7 @@ export function ShipmentCard({ all, bars }: { all: Shipment; bars: Bar[] }) {
                     {!item.future && (
                       <span
                         className={`relative w-full max-w-7 rounded-t-md ${
-                          active === index
+                          marked === index
                             ? "bg-primary"
                             : item.data.total === 0
                               ? "bg-line-strong"
@@ -129,9 +134,9 @@ export function ShipmentCard({ all, bars }: { all: Shipment; bars: Bar[] }) {
                               : 2,
                         }}
                       >
-                        {/* 고르거나 지나간 막대의 무게만 그 막대 바로 위에 적어요.
+                        {/* 고르거나 지나간 막대(처음에는 가장 높은 막대)의 무게만 그 막대 바로 위에 적어요.
                             카드의 숫자는 그대로예요. */}
-                        {active === index && (
+                        {marked === index && (
                           <span className="absolute bottom-full left-1/2 -translate-x-1/2 pb-1 text-small font-bold whitespace-nowrap text-primary">
                             {kgLabel(item.data.total)}
                           </span>
@@ -141,7 +146,7 @@ export function ShipmentCard({ all, bars }: { all: Shipment; bars: Bar[] }) {
                   </span>
                   <span
                     className={`flex h-7 items-center text-badge whitespace-nowrap ${
-                      active === index
+                      marked === index && (active !== null || !sparse)
                         ? "font-bold text-foreground"
                         : item.future
                           ? "text-disabled-text"

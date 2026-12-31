@@ -585,7 +585,7 @@ export function StoreScene() {
             />
             <p className="flex items-center justify-between border-t border-line pt-2">
               <span className="text-[14px] text-sub">
-                합계 <Swap before="2.1kg" after="2.6kg" />
+                납품 <Swap before="2.1kg" after="2.6kg" />
               </span>
               <b className="text-[17px] font-semibold">
                 <Swap before="63,000원" after="78,000원" />

@@ -156,7 +156,7 @@ export async function MonthSummary({ day }: { day: string }) {
   const hasDetails = byKind.length > 0 || stores.length > 0;
   return (
     <details
-      aria-label={`${label} 합계`}
+      aria-label={`${label} 전체 합계`}
       className="group rounded-xl border border-line bg-background px-4 py-3"
     >
       <summary
@@ -166,7 +166,7 @@ export async function MonthSummary({ day }: { day: string }) {
       >
         {/* 통계 카드처럼 제목 아래에 이름은 왼쪽, 숫자는 오른쪽 */}
         <span className="flex items-center justify-between gap-2">
-          <span className="text-strong font-bold">{label} 합계</span>
+          <span className="text-strong font-bold">{label} 전체 합계</span>
           {hasDetails && (
             <span
               aria-hidden="true"
@@ -210,7 +210,10 @@ export async function MonthSummary({ day }: { day: string }) {
         <ul className="mt-3 flex flex-col gap-1 border-t border-line pt-2">
           <li className="text-small text-sub">로컬 매장별</li>
           {stores.map(([name, grams]) => (
-            <li key={name} className="flex justify-between text-small font-semibold">
+            <li
+              key={name}
+              className="flex justify-between text-small font-semibold"
+            >
               <span>{name}</span>
               <span>
                 {kgLabel(grams)}

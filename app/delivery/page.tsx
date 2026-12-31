@@ -1,7 +1,7 @@
 import { Berries, DiaryArt } from "@/app/berry";
 import { PageHeader } from "@/app/page-header";
 import { StoreGuide } from "@/app/delivery/store-guide";
-import { cutOf, type Adjustment, returnedBetween } from "@/lib/adjustments";
+import { returnedBetween } from "@/lib/adjustments";
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -20,11 +20,6 @@ import { keepBack, statsHref } from "@/lib/stats-return";
 import { sumWeights } from "@/lib/totals";
 import { createClient } from "@/lib/supabase/server";
 import { PAGE } from "@/app/ui";
-
-function cutAmount(deliveries: Parameters<typeof cutOf>[0], item: Adjustment) {
-  const { lost, off } = cutOf(deliveries, item);
-  return lost + off;
-}
 
 // fix=1은 통계에서 "가격 안 적은 칸"을 눌러 온 경우예요.
 type SearchParams = Promise<{
@@ -134,7 +129,7 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
       )
       .eq("adjust_date", day)
       .order("created_at"),
-    // 회수·할인의 원래 가격을 찾으려고 2주 전까지의 납품을 읽어요 (통계와 같은 기준).
+    // 회수한 무게를 가져다 놓았던 날에서 빼려고 앞뒤 2주의 납품을 읽어요.
     supabase
       .from("deliveries")
       .select("delivery_date, store_name, pack_grams, pack_count, pack_price")
@@ -311,10 +306,6 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
                       discard: row.discard_count,
                       discount: row.discount_count,
                       price: row.discount_price,
-                      cut: cutAmount(recent.data ?? [], {
-                        ...row,
-                        adjust_date: day,
-                      }),
                     }))
               }
               // 지난 날 중 기록이 없는 날만 매장 카드를 숨겨요. 오늘은 바로 적을 수 있어야 해요.

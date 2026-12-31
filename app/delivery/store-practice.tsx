@@ -377,7 +377,7 @@ export function StorePractice({
           </div>
           {packs > 0 && (
             <p className="mt-1 flex items-baseline justify-between border-t border-line pt-3">
-              <span className="text-small text-sub">합계 {delivery}kg</span>
+              <span className="text-small text-sub">납품 {delivery}kg</span>
               <span className="font-semibold">
                 {(packs * PRICE).toLocaleString("ko-KR")}원
               </span>
@@ -501,7 +501,7 @@ export function StorePractice({
         >
           <p className="flex items-center justify-between gap-2">
             <span className="text-strong font-bold">
-              {today.slice(0, 4)}년 {Number(today.slice(5, 7))}월 합계
+              {today.slice(0, 4)}년 {Number(today.slice(5, 7))}월 전체 합계
             </span>
             <span className="text-sub">
               <Icon name="down" />

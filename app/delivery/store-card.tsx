@@ -90,7 +90,8 @@ export function StoreCard({
   const total = storeTotal(
     store.sizes.map(({ grams }) => ({ grams, count: countOf(name, grams) })),
   );
-  // 금액 합계 = 팩 수 × 팩 하나 가격. 가격을 안 적은 칸은 뺍니다.
+  // 납품 금액 = 팩 수 × 팩 하나 가격. 가격을 안 적은 칸은 뺍니다.
+  // 회수·할인은 지난 팩의 것이라 여기서 빼지 않고 통계에서만 빼요 (D31).
   // 팩을 적은 날은 그날 기록의 가격, 아직 기록이 없으면 규격의 기본 가격을 써요.
   // 0원도 "가격 없음"으로 봐요 (팩에 값이 없는 경우는 없으니까요).
   const priceFor = (grams: number, base: number | null) =>
@@ -102,8 +103,6 @@ export function StoreCard({
     const price = priceFor(grams, base);
     if (price !== null) money += price * count;
   }
-  // 회수·할인한 만큼은 빼서 통계의 매출과 같은 숫자를 보여요.
-  const cut = leftovers?.reduce((sum, item) => sum + item.cut, 0) ?? 0;
   return (
     <>
       {editing && (
@@ -181,11 +180,9 @@ export function StoreCard({
         {total > 0 && (
           <div className="mt-1 flex flex-col gap-1 border-t border-line pt-3">
             <p className="flex items-baseline justify-between">
-              <span className="text-small text-sub">합계 {kgLabel(total)}</span>
+              <span className="text-small text-sub">납품 {kgLabel(total)}</span>
               {money > 0 && (
-                <span className="font-semibold">
-                  {wonLabel(Math.max(0, money - cut))}
-                </span>
+                <span className="font-semibold">{wonLabel(money)}</span>
               )}
             </p>
           </div>

@@ -19,7 +19,6 @@ export type LeftoverValue = {
   discard: number;
   discount: number;
   price: number | null;
-  cut: number; // 이 한 건으로 매출에서 빠지는 금액
 };
 
 type Kind = "회수" | "할인";
