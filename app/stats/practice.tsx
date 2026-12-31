@@ -124,7 +124,18 @@ export function StatsPractice({
   const span = `${fromMonth}월 ${Number(from.slice(8))}일~${fromMonth === toMonth ? "" : `${toMonth}월 `}${Number(today.slice(8))}일`;
   const period =
     step >= 3 ? span : monthly ? `${month}월` : dayLabel(today, today);
-  const amounts = step === 1 && !next;
+  // 기간을 바꾸면 무엇이 달라지는지 보이게, 일간·월간·최근 7일의 숫자를 다르게 둬요.
+  const shown =
+    step >= 3
+      ? { total: "36kg", parcel: "30kg", store: "6kg", packs: "500g × 12팩" }
+      : monthly
+        ? {
+            total: "120kg",
+            parcel: "100kg",
+            store: "20kg",
+            packs: "500g × 40팩",
+          }
+        : { total: "6kg", parcel: "5kg", store: "1kg", packs: "500g × 2팩" };
   const picking = step === 2 && next;
   const { title, text, after } = GUIDES[step - 1];
 
@@ -317,25 +328,18 @@ export function StatsPractice({
           }}
           className={GROUP}
         >
-          <GroupTitle name="출고량" value={amounts ? "6kg" : "36kg"} />
+          <GroupTitle name="출고량" value={shown.total} />
           <ul className="flex flex-col">
-            <Row
-              icon="box"
-              name="택배"
-              value={amounts ? "5kg" : "30kg"}
-              lines={[]}
-            />
+            <Row icon="box" name="택배" value={shown.parcel} lines={[]} />
             <Row
               icon="store"
               name="로컬 매장"
-              value={amounts ? "1kg" : "6kg"}
+              value={shown.store}
               lines={[
                 {
                   name: "연습 매장",
-                  value: amounts ? "1kg" : "6kg",
-                  details: [
-                    amounts ? ["500g × 2팩", "1kg"] : ["500g × 12팩", "6kg"],
-                  ],
+                  value: shown.store,
+                  details: [[shown.packs, shown.store]],
                   store: true,
                 },
               ]}
