@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { Landing } from "./landing";
 
-const TITLE = "basket";
+const TITLE = "바스켓 · 농장 기록 앱";
 const DESCRIPTION =
-  "주문 문자부터 수확량, 매장 납품과 정산까지. 복잡했던 농장 기록을 간편하게 관리해요.";
+  "주문 정리부터 수확량, 매장 납품과 정산까지 한곳에서 관리해요.";
 
 // 로그인하지 않은 사람이 "/"를 열면 proxy.ts가 이 화면을 보여 줘요. 주소는 "/"로 남아요.
 // 링크를 공유할 때 보이는 미리보기 이미지 (public/og-v2.png)
