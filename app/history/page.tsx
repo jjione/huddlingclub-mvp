@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { DayNav } from "@/app/day-nav";
 import { HistoryList } from "@/app/history/day-orders";
 import { NextMissing } from "@/app/next-missing";
-import { ExportButton } from "@/app/history/export-button";
+import { ExportButton, ExportFallback } from "@/app/history/export-button";
 import { ListLoading, LoadFailed, TotalsLoading } from "@/app/history/states";
 import { BackToCalendar, HideFromCalendar } from "@/app/from-calendar";
 import { TabBar } from "@/app/tab-bar";
@@ -72,7 +72,9 @@ export default function HistoryPage({
           <h1 className="text-title font-bold">주문 기록</h1>
         </div>
         <span className="flex items-center gap-3">
-          <ExportButton />
+          <Suspense fallback={<ExportFallback />}>
+            <ExportButton />
+          </Suspense>
         </span>
       </header>
       <Suspense fallback={<ListLoading />}>

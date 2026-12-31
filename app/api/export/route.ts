@@ -1,6 +1,7 @@
 // 보낸 기록 내려받기 (S18). 로그인한 사람의 정리된 기록만 CSV로 만들어요.
 // 원문은 넣지 않고, 어디에도 저장하거나 보내지 않아요. 받는 곳은 요청한 기기뿐이에요.
 
+import { monthOf } from "@/lib/days";
 import { formatPhone, formatWeight } from "@/lib/parse-orders";
 import { readAll } from "@/lib/read-all";
 import { createClient } from "@/lib/supabase/server";
@@ -29,22 +30,34 @@ function postcodeCell(value: string) {
   return /^\d+$/.test(value) ? `="${value}"` : cell(value);
 }
 
-export async function GET() {
+// ?month=2026-12 처럼 주면 그 달만, 없으면 전체를 내려줘요.
+export async function GET(request: Request) {
+  const month = new URL(request.url).searchParams.get("month");
+  if (month !== null && !/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+    return new Response(null, { status: 400 });
+  }
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   if (!data?.claims) return new Response(null, { status: 401 });
 
   // DB의 권한 규칙 때문에 로그인한 사람의 기록만 돌아와요.
-  const rows = await readAll<Row>((from, to) =>
-    supabase
+  const range = month ? monthOf(`${month}-01`) : null;
+  const rows = await readAll<Row>((from, to) => {
+    let query = supabase
       .from("sent_orders")
       .select(
         "id, recipient_name, phone, address, postcode, weight, sender_name, sent_at",
-      )
+      );
+    if (range) {
+      query = query
+        .gte("sent_at", `${range.first}T00:00:00+09:00`)
+        .lt("sent_at", `${range.until}T00:00:00+09:00`);
+    }
+    return query
       .order("sent_at", { ascending: false })
       .order("id")
-      .range(from, to),
-  );
+      .range(from, to);
+  });
   if (!rows) return new Response(null, { status: 500 });
 
   const lines = [
