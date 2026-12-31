@@ -580,15 +580,17 @@ export function ReturnsCard({
               <ul aria-label="기록 내역">
                 {listed.map((item) => {
                   const name = item.discard > 0 ? "회수" : "할인";
-                  // 첫 줄은 "할인 500g 1팩", 아랫줄은 "20,000원 → 15,000원"
+                  // 첫 줄은 "할인 500g 1팩", 아랫줄은 취소선 그은 원래 가격과 할인한 가격
                   const text = `${current ? "" : `${item.store} `}${name} ${packLabel(item.grams)} ${item.discard || item.discount}팩`;
                   const sub = !item.original ? null : item.price === null ? (
                     `한 팩 ${wonLabel(item.original)}`
                   ) : (
                     <>
-                      {wonLabel(item.original)}{" "}
-                      {/* 앱 글꼴의 화살표는 ">"처럼 보여서, 이 글자만 기본 글꼴로 그려요. */}
-                      <span className="font-[system-ui]">→</span>{" "}
+                      <s>
+                        <span className="sr-only">원래 </span>
+                        {wonLabel(item.original)}
+                      </s>{" "}
+                      <span className="sr-only">할인 </span>
                       {wonLabel(item.price)}
                     </>
                   );
