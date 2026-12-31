@@ -23,7 +23,7 @@ import { PastOrders } from "@/app/past-orders";
 import { ReloadIcon } from "@/app/reload-icon";
 import { SendConfirm } from "@/app/send-confirm";
 import { SendDone } from "@/app/send-done";
-import { Toast } from "@/app/toast";
+import { Berry, Toast } from "@/app/toast";
 import { ToTop } from "@/app/to-top";
 import { ERROR_BOX, PRIMARY, SOFT, TEXT_BUTTON } from "@/app/ui";
 import {
@@ -40,6 +40,9 @@ import {
   formatHeader,
   hasUnit,
   judgeOrders,
+  mergeWeights,
+  orderKey,
+  orderLines,
   splitBlocks,
   toOrderText,
   type Judged,
@@ -133,6 +136,7 @@ export function PasteBoard() {
         text: item.current,
         accepted: item.accepted,
         sentKey: item.sentKey,
+        sameAs: item.sameAs,
         // 우편번호를 찾을 때 함께 알게 된 공동주택 여부를 써요.
         noUnit:
           !order.postcode &&
@@ -292,6 +296,32 @@ export function PasteBoard() {
       items: previous.items.toSpliced(removed.index, 0, removed.item),
     }));
     setRemoved(null);
+  }
+
+  // 같은 주문을 두 번 보내는 것이 맞으면, 앞 주문의 상자 수를 늘리고 뒤의 것은 없애요.
+  // 다른 확인할 것이 있는 주문은 글을 다시 쓰면 잃는 말이 있어 합치지 않아요.
+  function mergeOf(item: Item, result: Judged) {
+    if (result.same === undefined || result.asIs || result.noUnit) return;
+    const first = ready.find((row) => row.result.number === result.same);
+    if (!first || first.result.asIs || first.item.editing !== undefined) return;
+    const weight = mergeWeights(first.result.order.weight, result.order.weight);
+    if (!weight) return;
+    const sameAs = first.item.sameAs ?? orderKey(result.order) ?? undefined;
+    const current = orderLines({ ...first.result.order, weight }).join("\n");
+    return {
+      weight,
+      run: () => {
+        setRemoved(null);
+        updateDraft((previous) => ({
+          ...previous,
+          items: previous.items
+            .filter(({ id }) => id !== item.id)
+            .map((old) =>
+              old.id === first.item.id ? { ...old, current, sameAs } : old,
+            ),
+        }));
+      },
+    };
   }
 
   // 주문 한 건만 전달 문자 모양으로 복사해요. 기록에는 남기지 않아요 (D13, D32).
@@ -570,6 +600,7 @@ export function PasteBoard() {
               item={item}
               result={result}
               label={`빠진 주문 ${index + 1}번`}
+              merge={mergeOf(item, result)}
               onRemove={() => remove(item.id)}
             />
           ))}
@@ -684,7 +715,8 @@ export function PasteBoard() {
         </div>
       )}
 
-      {!typing && <ToTop raised={ready.length > 0} />}
+      {/* 삭제 알림과 같은 자리라, 알림이 떠 있는 동안은 숨겨요. */}
+      {!typing && !removed && <ToTop raised={ready.length > 0} />}
 
       <Toast
         raised={ready.length > 0}
@@ -702,13 +734,23 @@ export function PasteBoard() {
       {removed && (
         <div
           role="status"
-          className={`fixed inset-x-5 z-10 mx-auto flex max-w-[536px] items-center justify-between gap-3 rounded-xl bg-foreground/80 backdrop-blur-sm py-2 pl-5 pr-2 font-bold text-background ${ready.length > 0 && !typing ? "bottom-[128px]" : "bottom-[76px]"}`}
+          className={`fixed inset-x-5 z-10 mx-auto flex max-w-[536px] items-center justify-between gap-3 rounded-xl bg-foreground/80 backdrop-blur-sm py-2 pl-5 pr-2 font-bold text-background ${
+            // 다른 알림처럼 탭 바 높이를 따라가, "보내기" 줄을 덮지 않아요.
+            ready.length === 0 || typing
+              ? "bottom-[calc(var(--tab-h)+24px)]"
+              : askingSkip && toCheck > 0
+                ? "bottom-[calc(var(--tab-h)+132px)]"
+                : "bottom-[calc(var(--tab-h)+84px)]"
+          }`}
         >
-          주문을 삭제했어요.
+          <span className="flex items-center gap-3">
+            <Berry />
+            주문을 삭제했어요.
+          </span>
           <button
             type="button"
             onClick={undoRemove}
-            className="min-h-11 shrink-0 cursor-pointer px-3 underline underline-offset-4"
+            className="min-h-11 shrink-0 cursor-pointer px-3 text-small underline underline-offset-4"
           >
             실행 취소
           </button>
