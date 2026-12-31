@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"><title>눈 감기</title><path id="body" transform="translate(32 0) scale(.92 1) translate(-32 0)" fill="#B2A7E0" d="M32 8C44 7 54 13 58 24C62 35 57 46 49 52C41 59 27 59 17 54C7 49 3 41 6 30C9 19 19 9 32 8Z"/>
- <g id="features" transform="rotate(-4 32 32)">
- <g stroke="#3B3359" stroke-width="1.65" fill="none" stroke-linecap="round" stroke-linejoin="round">
- <g id="eyes"><path d="M21.8 28.4Q24.1 29.4 26.2 28.5M37.5 28.3Q39.7 29.2 42 28.1"/></g>
- <path id="mouth" d="M26.8 34.2C28.3 37.3 33.6 39.1 37.1 33.9"/>
- </g></g></svg>

@@ -135,15 +135,10 @@ a:active {
 }
 
 /* 블루베리의 움직임 (블루베리 디자인 1.2). 움직임 줄이기를 켜면 모두 멈춰요. */
-.login-art svg,
 .message-art svg {
   display: block;
   width: 100%;
   height: auto;
-}
-
-.login-art .closed {
-  opacity: 0;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -168,12 +163,6 @@ a:active {
   }
   .message-art #berry {
     animation: letter-peek 3s cubic-bezier(0.2, 0.65, 0.3, 1) infinite;
-  }
-  .login-art .open {
-    animation: blink-open 3s step-end infinite;
-  }
-  .login-art .closed {
-    animation: blink-closed 3s step-end infinite;
   }
 }
 
@@ -241,31 +230,6 @@ a:active {
   14%,
   90% {
     transform: translateY(0);
-  }
-}
-
-/* 3초 중 0.22초만 눈을 감아요 */
-@keyframes blink-open {
-  0% {
-    opacity: 1;
-  }
-  94% {
-    opacity: 0;
-  }
-  97% {
-    opacity: 1;
-  }
-}
-
-@keyframes blink-closed {
-  0% {
-    opacity: 0;
-  }
-  94% {
-    opacity: 1;
-  }
-  97% {
-    opacity: 0;
   }
 }
 
