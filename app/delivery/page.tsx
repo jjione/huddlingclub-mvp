@@ -202,10 +202,13 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
   // 통계에서 기타를 눌러 왔으면, 그 전에 기타를 적은 날로 이어서 갈 수 있게 해요.
   let olderOther: string | null = null;
   if (fromOther) {
-    const { data } = await supabase
+    // 직접 배송처럼 한 종류를 눌러 왔으면, 그 종류를 적은 날만 이어서 가요.
+    let older = supabase
       .from("other_amounts")
       .select("amount_date")
-      .lt("amount_date", day)
+      .lt("amount_date", day);
+    if (pick) older = older.eq("kind", pick);
+    const { data } = await older
       .order("amount_date", { ascending: false })
       .limit(1);
     olderOther = data?.[0]?.amount_date ?? null;
@@ -345,11 +348,14 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
           {fromOther &&
             (olderOther ? (
               <NextDay
-                href={`/delivery?date=${olderOther}&other=1${keep}`}
-                label="다음 기타 보기"
+                href={`/delivery?date=${olderOther}&other=1${pick ? `&pick=${encodeURIComponent(pick)}` : ""}${keep}`}
+                label={`다음 ${pick ?? "기타"} 보기`}
               />
             ) : (
-              <BackToStats message="기타를 모두 봤어요." href={backHref} />
+              <BackToStats
+                message={`${pick ?? "기타"} 기록을 모두 봤어요.`}
+                href={backHref}
+              />
             ))}
         </>
       )}
