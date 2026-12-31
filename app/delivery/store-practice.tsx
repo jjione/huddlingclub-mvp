@@ -5,6 +5,7 @@ import { Art, Basket } from "@/app/berry";
 import { PageHeader } from "@/app/page-header";
 import { StoreMark } from "@/app/brand";
 import { Icon } from "@/app/icons";
+import { PackFields } from "@/app/delivery/store-fields";
 import { CoachMark } from "@/app/onboarding/coach-mark";
 import { DoneModal } from "@/app/onboarding/done-modal";
 import styles from "@/app/onboarding/onboarding.module.css";
@@ -27,26 +28,63 @@ const PRICE = 15000;
 const RETURNS_HEAD =
   "-my-2 flex min-h-12 w-full items-center justify-between gap-2 text-strong font-semibold";
 
+// 택배 연습처럼 눌러야 할 것은 보라색 굵은 글씨로 적어요.
+const Strong = ({ children }: { children: React.ReactNode }) => (
+  <b className={styles.strong}>{children}</b>
+);
+
 const GUIDES = [
   {
     title: "그날 수확한 양을 적어요",
-    text: "‘수확량 적기’를 눌러 보세요.",
-    after: "연습이라 30을 넣어 뒀어요. ‘저장’을 눌러 주세요.",
+    text: (
+      <>
+        <Strong>‘수확량 적기’</Strong>를 눌러 보세요.
+      </>
+    ),
+    after: (
+      <>
+        연습이라 <Strong>30</Strong>을 넣어 뒀어요. <Strong>‘저장’</Strong>을
+        눌러 주세요.
+      </>
+    ),
   },
   {
     title: "매장을 등록해 볼까요?",
-    text: "‘+ 매장 추가하기’를 눌러 보세요. 처음 한 번만 하면 돼요.",
-    after: "이름과 팩 종류, 가격을 넣어 뒀어요. ‘저장’을 눌러 주세요.",
+    text: (
+      <>
+        <Strong>‘+ 매장 추가하기’</Strong>를 눌러 보세요. 처음 한 번만 하면
+        돼요.
+      </>
+    ),
+    after: (
+      <>
+        이름과 팩 종류, 가격을 넣어 뒀어요. <Strong>‘저장’</Strong>을 눌러
+        주세요.
+      </>
+    ),
   },
   {
     title: "보낸 팩 수를 눌러요",
-    text: "500g 팩의 +를 두 번 누르면 남은 양이 17kg에서 16kg으로 줄어요.",
-    after: "",
+    text: (
+      <>
+        500g 팩의 <Strong>+를 두 번</Strong> 누르면 남은 양이 17kg에서 16kg으로
+        줄어요.
+      </>
+    ),
+    after: null,
   },
   {
     title: "돌아온 팩이 있으면 남겨요",
-    text: "‘회수·할인’을 눌러 보세요.",
-    after: "1팩이 적혀 있어요. ‘회수 기록하기’를 눌러 주세요.",
+    text: (
+      <>
+        <Strong>‘회수·할인’</Strong>을 눌러 보세요.
+      </>
+    ),
+    after: (
+      <>
+        1팩이 적혀 있어요. <Strong>‘회수 기록하기’</Strong>를 눌러 주세요.
+      </>
+    ),
   },
 ];
 
@@ -276,23 +314,17 @@ export function StorePractice({
               <p className="text-small text-sub">
                 팩 종류 (나중에도 적을 수 있어요)
               </p>
-              <div className="flex items-center gap-2">
-                <input
-                  readOnly
-                  value="500"
-                  aria-label="연습 팩 무게"
-                  className={`${FIELD} min-h-12 min-w-0 flex-1`}
+              {/* 진짜 창과 같은 칸을 그대로 쓰고, 눌리지 않게만 해요. */}
+              <div inert>
+                <PackFields
+                  removeLabel=""
+                  name="연습 팩"
+                  grams="500"
+                  price={PRICE.toLocaleString("ko-KR")}
+                  onGrams={() => {}}
+                  onPrice={() => {}}
+                  disabled={false}
                 />
-                <span>g</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <input
-                  readOnly
-                  value={PRICE.toLocaleString("ko-KR")}
-                  aria-label="연습 팩 하나 가격"
-                  className={`${FIELD} min-h-12 min-w-0 flex-1 text-right`}
-                />
-                <span>원</span>
               </div>
               <Shape className={`${DASHED} min-h-12`}>
                 <Icon name="plus" className="size-5" />팩 종류 추가
