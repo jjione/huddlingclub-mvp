@@ -31,7 +31,10 @@ export function LoginForm() {
         aria-hidden="true"
         className="sr-only"
       />
-      <label htmlFor="password">비밀번호 6자리를 입력하세요</label>
+      {/* 이 화면의 제목이에요. 번호칸과 한 묶음으로 보이게 가깝게 둬요. */}
+      <h1 className="-mb-1 text-center text-strong font-bold">
+        <label htmlFor="password">비밀번호 6자리를 입력하세요</label>
+      </h1>
       {/* 진짜 입력칸은 하나이고, 네모 6칸은 그 위에 보이는 모양이에요. 폰의 번호 저장·붙여넣기도 그대로 돼요. */}
       <div className="relative">
         <div className="flex gap-2" aria-hidden="true">
@@ -70,12 +73,16 @@ export function LoginForm() {
         />
       </div>
       {state.error && !pending && (
-        <p role="alert" className="flex items-center gap-2 text-error">
+        <p
+          role="alert"
+          className="flex items-center justify-center gap-2 text-error"
+        >
           <Art name="face-sad" width={32} height={32} className="shrink-0" />
           {state.error}
         </p>
       )}
-      <button type="submit" disabled={pending} className={PRIMARY}>
+      {/* 입력과 버튼은 조금 띄워요. */}
+      <button type="submit" disabled={pending} className={`${PRIMARY} mt-2`}>
         {pending ? (
           <>
             로그인 중 <Berries />
@@ -84,7 +91,7 @@ export function LoginForm() {
           "로그인"
         )}
       </button>
-      <p className="text-small text-sub">
+      <p className="text-center text-small text-sub">
         번호가 기억나지 않으면 가족에게 물어보세요.
       </p>
     </form>

@@ -47,7 +47,6 @@ export function LoginScreen() {
         ref={area}
         className="mt-[50px] flex flex-col gap-3 landscape:mt-[31px]"
       >
-        <h1 className="text-title font-bold">로그인</h1>
         <LoginForm />
       </div>
     </>
