@@ -3,12 +3,12 @@ import { Landing } from "./landing";
 
 const TITLE = "basket";
 const DESCRIPTION =
-  "문자로 직접 주문받는 농장과 소상공인을 위한 서비스. 일일이 정리하던 주문 문자, 붙여넣기로 한 번에.";
+  "주문 문자부터 수확량, 매장 납품과 정산까지. 복잡했던 농장 기록을 간편하게 관리해요.";
 
 // 로그인하지 않은 사람이 "/"를 열면 proxy.ts가 이 화면을 보여 줘요. 주소는 "/"로 남아요.
-// 링크를 공유할 때 보이는 미리보기 이미지 (public/og.png)
-const IMAGE = "/og.png";
-const ALT = "basket — 일일이 정리하던 주문 문자, 붙여넣기로 한 번에.";
+// 링크를 공유할 때 보이는 미리보기 이미지 (public/og-v2.png)
+const IMAGE = "/og-v2.png";
+const ALT = "basket — 농장의 하루를 한 바구니에";
 
 export const metadata: Metadata = {
   title: TITLE,
