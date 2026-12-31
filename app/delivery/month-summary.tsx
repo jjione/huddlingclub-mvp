@@ -56,20 +56,22 @@ export async function MonthSummary({ day }: { day: string }) {
           "adjust_date, store_name, pack_grams, discard_count, discount_count, discount_price",
         )
         .gte("adjust_date", first)
-        // 이 달에 놓은 것을 다음 달 초에 회수했을 수 있어요.
-        .lt("adjust_date", shiftDay(until, 14))
+        .lt("adjust_date", until)
         .order("id")
         .range(from, to),
     ),
-    // 원래 가격과 놓은 날을 찾으려고 앞뒤 2주의 납품까지 읽어요.
-    readAll<Parameters<typeof returnedBetween>[0][number]>((from, to) =>
-      supabase
-        .from("deliveries")
-        .select("delivery_date, store_name, pack_grams, pack_count, pack_price")
-        .gte("delivery_date", shiftDay(first, -14))
-        .lt("delivery_date", shiftDay(until, 14))
-        .order("id")
-        .range(from, to),
+    // 원래 가격을 찾으려고 2주 전 납품부터 읽어요.
+    readAll<Parameters<typeof cutOf>[0][number] & { pack_count: number }>(
+      (from, to) =>
+        supabase
+          .from("deliveries")
+          .select(
+            "delivery_date, store_name, pack_grams, pack_count, pack_price",
+          )
+          .gte("delivery_date", shiftDay(first, -14))
+          .lt("delivery_date", until)
+          .order("id")
+          .range(from, to),
     ),
   ]);
 
@@ -123,15 +125,14 @@ export async function MonthSummary({ day }: { day: string }) {
     );
     if (!byStore.has(row.store_name)) byStore.set(row.store_name, 0);
   }
-  // 통계의 출고량과 같이, 회수한 무게는 가져다 놓았던 날에서 빼요.
-  const returns = returnedBetween(priced, adjusted, first, until);
+  // 통계의 출고량과 같이, 회수한 무게는 정리한 날에서 빼요.
+  const returns = returnedBetween(adjusted, first, until);
   for (const row of returns) {
     byStore.set(
       row.store_name,
       (byStore.get(row.store_name) ?? 0) - row.pack_grams * row.count,
     );
   }
-  for (const [name, grams] of byStore) byStore.set(name, Math.max(0, grams));
   const returnedGrams = returns.reduce(
     (sum, row) => sum + row.pack_grams * row.count,
     0,
@@ -150,7 +151,11 @@ export async function MonthSummary({ day }: { day: string }) {
       .filter((row) => row.kind === kind)
       .reduce((sum, row) => sum + row.grams, 0),
   })).filter((item) => item.grams > 0);
-  const deliveryGrams = stores.reduce((sum, [, grams]) => sum + grams, 0);
+  // 지난달에 놓은 것을 회수한 매장은 마이너스일 수 있고, 합계만 0에서 멈춰요.
+  const deliveryGrams = Math.max(
+    0,
+    stores.reduce((sum, [, grams]) => sum + grams, 0),
+  );
 
   // 접어 두면 제목과 수확·납품 합계 한 줄만 보여요. 눌러서 펼치면 기타와 매장별이 나와요.
   const hasDetails = byKind.length > 0 || stores.length > 0;

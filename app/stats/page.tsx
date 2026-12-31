@@ -74,8 +74,8 @@ function shipmentOf(
 ) {
   const parcel = sumWeights(orders.map((row) => row.weight));
   // 회수한 것은 팔린 양이 아니에요.
-  // 매장별로 가져다 놓은 양에서 회수를 빼요. 가져다 놓은 것이 이 기간 밖이면
-  // 마이너스가 되므로 0에서 멈추고, 합계는 매장별 값을 더해 서로 맞춰요.
+  // 매장별로 가져다 놓은 양에서 회수를 빼요. 회수만 한 날은 로컬 매장이 마이너스예요.
+  // 그대로 더해야 막대들의 합과 기간 합계가 맞고, 맨 위 출고량만 0에서 멈춰요.
   const netGrams = new Map<string, number>();
   for (const row of deliveries) {
     netGrams.set(
@@ -90,7 +90,7 @@ function shipmentOf(
     );
   }
   const deliveryGrams = [...netGrams.values()].reduce(
-    (sum, grams) => sum + Math.max(0, grams),
+    (sum, grams) => sum + grams,
     0,
   );
   // 직접 배송은 돈을 받으니 판매예요. 후숙·기타는 판매에 넣지 않아요.
@@ -165,7 +165,7 @@ function shipmentOf(
         : [];
     return {
       name,
-      value: kgLabel(Math.max(0, netGrams.get(name) ?? store.grams)),
+      value: kgLabel(netGrams.get(name) ?? store.grams),
       details,
       store: true,
     };
@@ -175,7 +175,7 @@ function shipmentOf(
     .sort()
     .at(-1);
   const data: Shipment = {
-    total: parcel.grams + deliveryGrams + directGrams,
+    total: Math.max(0, parcel.grams + deliveryGrams + directGrams),
     parcelCount: orders.length,
     parcelGrams: parcel.grams,
     parcelLines,
@@ -260,8 +260,7 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
         .select("delivery_date, store_name, pack_grams, pack_count, pack_price")
         // 회수·할인의 원래 가격을 찾으려고 2주 전 것부터 읽어요.
         .gte("delivery_date", shiftDay(first, -14))
-        // 이 기간에 놓은 것을 나중에 회수했을 수 있어 2주 뒤까지 읽어요.
-        .lt("delivery_date", shiftDay(until, 14))
+        .lt("delivery_date", until)
         .order("id")
         .range(from, to),
     ),
@@ -282,7 +281,7 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
           "adjust_date, store_name, pack_grams, discard_count, discount_count, discount_price",
         )
         .gte("adjust_date", first)
-        .lt("adjust_date", shiftDay(until, 14))
+        .lt("adjust_date", until)
         .order("id")
         .range(from, to),
     ),
@@ -312,8 +311,8 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
   const deliveries = delivered.filter(
     (row) => row.delivery_date >= first && row.delivery_date < until,
   );
-  // 출고량은 가져다 놓았던 날에서 빼고, 금액은 정리한 날에 빼요 (D31).
-  const returns = returnedBetween(delivered, adjustments, first, until);
+  // 회수는 출고량도 금액도 정리한 날에 빼요 (D31).
+  const returns = returnedBetween(adjustments, first, until);
   // 회수·할인 (D31): 원래 가격은 그 전에 가져다 놓은 기록에서 찾아요.
   const leftovers = adjustments
     .filter((row) => row.adjust_date < until)
@@ -334,7 +333,7 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
   const unpricedDiscounts = leftovers.filter(
     (row) => row.discount_count > 0 && row.discount_price === null,
   );
-  // 그래프 막대 하나하나. 합계와 같이 회수한 만큼은 가져다 놓았던 날에서 빼요.
+  // 그래프 막대 하나하나. 합계와 같이 회수한 만큼은 정리한 날에서 빼요.
   const bars = bucketsOf(period, today).map((bucket) => {
     const inside = (day: string) => day >= bucket.first && day <= bucket.last;
     const unit =
@@ -360,7 +359,7 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
       data: shipmentOf(
         orders.filter((row) => inside(dayInKorea(row.sent_at))),
         deliveries.filter((row) => inside(row.delivery_date)),
-        returns.filter((row) => inside(row.soldDate)),
+        returns.filter((row) => inside(row.date)),
         others.filter((row) => inside(row.amount_date)),
         back,
       ).data,
@@ -449,9 +448,9 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
       missing: row.pack_price ? 0 : 1,
     });
   }
-  // 회수 무게는 가져다 놓았던 날에서, 금액은 정리한 날에서 빼요 (D31).
+  // 회수는 무게도 금액도 정리한 날에서 빼요 (D31).
   for (const row of returns) {
-    book.add(row.soldDate, { storeGrams: -row.pack_grams * row.count });
+    book.add(row.date, { storeGrams: -row.pack_grams * row.count });
   }
   for (const row of leftovers) {
     const amount = row.lost + row.off;

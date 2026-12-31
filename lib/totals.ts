@@ -28,5 +28,6 @@ export function sumWeights(weights: (string | null)[]) {
 
 // 14000 → "14kg", 300 → "0.3kg"
 export function kgLabel(grams: number) {
-  return `${(grams / 1000).toLocaleString("ko-KR", { maximumFractionDigits: 3 })}kg`;
+  // 빼기는 화면의 다른 "−"와 같은 글자로 적어요.
+  return `${(grams / 1000).toLocaleString("ko-KR", { maximumFractionDigits: 3 }).replace("-", "−")}kg`;
 }

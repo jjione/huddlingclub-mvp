@@ -110,10 +110,10 @@ export function DaySummary({
           pick={pick}
         />
       </div>
-      {/* 남은 양은 가져간 그대로 계산하고, 통계의 출고량은 회수를 빼요. */}
+      {/* 남은 양은 가져간 그대로 계산하고, 이날 회수한 양은 따로 알려요. */}
       {returnedGrams > 0 && (
         <p className="pb-1 text-small text-sub">
-          로컬 중 회수 {kgLabel(returnedGrams)}
+          이날 회수 {kgLabel(returnedGrams)}
         </p>
       )}
       {parcelUnknown > 0 && (

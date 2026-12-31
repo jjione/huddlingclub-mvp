@@ -92,8 +92,6 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
     parcels,
     others,
     adjusted,
-    recent,
-    later,
   ] = await Promise.all([
     supabase
       .from("harvests")
@@ -129,20 +127,6 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
       )
       .eq("adjust_date", day)
       .order("created_at"),
-    // 회수한 무게를 가져다 놓았던 날에서 빼려고 앞뒤 2주의 납품을 읽어요.
-    supabase
-      .from("deliveries")
-      .select("delivery_date, store_name, pack_grams, pack_count, pack_price")
-      .gte("delivery_date", shiftDay(day, -14))
-      .lte("delivery_date", shiftDay(day, 14)),
-    // 이 날 가져다 놓은 것을 나중에 회수했는지 (D31)
-    supabase
-      .from("delivery_adjustments")
-      .select(
-        "adjust_date, store_name, pack_grams, discard_count, discount_count, discount_price",
-      )
-      .gte("adjust_date", day)
-      .lte("adjust_date", shiftDay(day, 14)),
   ]);
   const { data, error: harvestError } = harvest;
   const error =
@@ -155,8 +139,7 @@ async function DeliveryDay({ searchParams }: { searchParams: SearchParams }) {
     })),
   );
   const returnedGrams = returnedBetween(
-    recent.data ?? [],
-    later.data ?? [],
+    (adjusted.data ?? []).map((row) => ({ ...row, adjust_date: day })),
     day,
     shiftDay(day, 1),
   ).reduce((sum, row) => sum + row.pack_grams * row.count, 0);
