@@ -11,7 +11,6 @@ import {
   CARD_CHECK,
   CARD_LINK,
   FIELD,
-  SOFT,
 } from "@/app/ui";
 import { type Item } from "@/lib/draft-store";
 import { orderLines, problemNote, type Judged } from "@/lib/parse-orders";
@@ -27,7 +26,6 @@ export function OrderCard({
   onCopy,
   copyDisabled = false,
   onRemove,
-  merge,
   first = false,
   newest,
 }: {
@@ -38,8 +36,6 @@ export function OrderCard({
   checkbox?: React.ReactNode;
   // 전달할 수 있는 주문에만 복사 아이콘을 둬요.
   onCopy?: () => void;
-  // 같은 주문일 때 상자 수를 합치는 버튼
-  merge?: { weight: string; run: () => void };
   copyDisabled?: boolean;
   onRemove: () => void;
   // 전달할 목록의 첫 카드는 펼친 채로 시작해요.
@@ -257,17 +253,6 @@ export function OrderCard({
                   원문
                 </button>
               )}
-              {merge && (
-                <button
-                  type="button"
-                  onClick={merge.run}
-                  aria-label={`${label} ${merge.weight}로 합치기`}
-                  // 한 줄을 다 써서, 큰 글씨에서도 아래 버튼들이 어긋나지 않게 해요.
-                  className={`${SOFT} basis-full cursor-pointer`}
-                >
-                  {merge.weight.split(" ")[1]}로 합치기
-                </button>
-              )}
               {excluded && (
                 <button
                   type="button"
@@ -280,10 +265,10 @@ export function OrderCard({
                       },
                     }))
                   }
-                  aria-label={`${label} ${merge ? "따로" : doubtful ? "이대로" : "다시"} 넣기`}
+                  aria-label={`${label} ${doubtful ? "이대로" : "다시"} 넣기`}
                   className={CARD_BUTTON}
                 >
-                  {merge ? "따로 넣기" : doubtful ? "이대로 넣기" : "다시 넣기"}
+                  {doubtful ? "이대로 넣기" : "다시 넣기"}
                 </button>
               )}
               <button

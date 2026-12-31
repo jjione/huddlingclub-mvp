@@ -51,24 +51,16 @@ export function postcodeNeeded({ number, order }: Judged) {
 // 남은 주문 중 보낸 것과 같은 것은 표시해서 저절로 들어가지 않게 해요.
 export function finishSending(pending: Pending) {
   const sentIds = new Set(pending.orders.map((order) => order.id));
-  updateDraft((previous) => {
-    // 상자를 합쳐 보낸 주문은 합치기 전의 키도 보낸 것으로 봐요.
-    const sentKeys = new Set([
-      ...pending.orders.map(orderKey),
-      ...previous.items
-        .filter((item) => sentIds.has(item.id))
-        .map((item) => item.sameAs),
-    ]);
-    return {
-      text: previous.text,
-      items: previous.items
-        .filter((item) => !sentIds.has(item.id))
-        .map((item) => {
-          const key = orderKey(analyze(item.current).order);
-          return key && sentKeys.has(key) ? { ...item, sentKey: key } : item;
-        }),
-    };
-  });
+  const sentKeys = new Set(pending.orders.map(orderKey));
+  updateDraft((previous) => ({
+    text: previous.text,
+    items: previous.items
+      .filter((item) => !sentIds.has(item.id))
+      .map((item) => {
+        const key = orderKey(analyze(item.current).order);
+        return key && sentKeys.has(key) ? { ...item, sentKey: key } : item;
+      }),
+  }));
 }
 
 // "이대로 넣은" 글은 주소 앞에만 우편번호를 붙이고, 못 찾으면 한 줄 더해요.

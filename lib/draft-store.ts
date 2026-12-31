@@ -17,8 +17,6 @@ export type Item = {
   editing?: string;
   // 방금 보낸 주문과 같았던 주문. 다시 고르지 않으면 넣지 않아요.
   sentKey?: string;
-  // 상자를 합친 주문이면, 합치기 전 주문의 키. 글을 고치면 사라져요.
-  sameAs?: string;
   // 지난 주문에서 가져왔으면 true. 붙여넣은 원문이 없어요 (D16).
   fromHistory?: boolean;
 };

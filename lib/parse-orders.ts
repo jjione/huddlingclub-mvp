@@ -163,25 +163,6 @@ export function formatWeight(weight: string) {
   return weight.replace(/(\d)\s*(?:kg|㎏|키로|킬로)/gi, "$1kg");
 }
 
-const BOX_WORDS: Record<string, number> = { 한: 1, 두: 2, 세: 3, 네: 4 };
-
-// "3kg"은 3kg 한 상자, "2kg씩 두 박스"는 2kg 두 상자로 읽어요.
-function boxesOf(weight: string) {
-  const found = formatWeight(weight).match(
-    /^([\d.]+)kg(?:\s*씩)?(?:\s*[x×*]?\s*(\d+|한|두|세|네)\s*(?:박스|상자|개|통))?$/i,
-  );
-  if (!found) return null;
-  const count = found[2] ? (BOX_WORDS[found[2]] ?? Number(found[2])) : 1;
-  return { kg: found[1], count };
-}
-
-// 같은 주문 둘을 한 상자 수로 합친 무게: "3kg" + "3kg" → "3kg 2박스"
-export function mergeWeights(first: string, second: string) {
-  const [a, b] = [boxesOf(first), boxesOf(second)];
-  if (!a || !b || a.kg !== b.kg) return null;
-  return `${a.kg}kg ${a.count + b.count}박스`;
-}
-
 // 도로명 주소의 건물번호 뒤(상세 주소)에 "호"가 있는지 봐요.
 // "101-1203"처럼 적은 것도 호가 있는 것으로 봐요.
 export function hasUnit(address: string) {
@@ -371,32 +352,66 @@ export function analyze(block: string): Analysis {
   };
 }
 
-// 문제가 딱 이 둘뿐인 반쪽짜리 묶음: 이름·전화번호만 / 주소·무게만
-const TOP_HALF = "주소를 입력해 주세요.|무게를 입력해 주세요.";
-const BOTTOM_HALF = "이름을 입력해 주세요.|전화번호를 입력해 주세요.";
+// 필수 항목이 빠졌다는 것 말고는 문제가 없는, 주문의 한 조각인지
+function isPiece(problems: string[]) {
+  return (
+    problems.length > 0 &&
+    problems.every((problem) =>
+      /^(?:이름|전화번호|주소|무게)[을를] 입력해 주세요\.$/.test(problem),
+    )
+  );
+}
+
+// 온전한 주문 뒤에 떨어져 온 덧붙임(동·호수, 보내는 사람, 배송 요청, 상자 수)을 붙여요.
+// 덧붙임이 아니거나, 붙였을 때 확인할 것이 생기면 null이에요.
+function attach(order: string, extra: string) {
+  const { address, weight } = analyze(order).order;
+  const lines = extra.split("\n").map((line) => line.trim());
+  const boxes = lines.filter((line) =>
+    /^(?:\d+|한|두|세|네)\s*(?:박스|상자)$/.test(line),
+  );
+  const others = lines.filter((line) => !boxes.includes(line));
+  const isExtra = (line: string) =>
+    SENDER.test(line) ||
+    (!STREET.test(line) && isRequest(line)) ||
+    (DETAIL.test(line) && !hasUnit(address));
+  if (!others.every(isExtra) || boxes.length > 1) return null;
+  if (boxes.length === 1 && /박스|상자|개|통/.test(weight)) return null;
+  const counted = boxes.length
+    ? order.replace(
+        new RegExp(WEIGHT.source, "i"),
+        (found) => `${found} ${boxes[0]}`,
+      )
+    : order;
+  const whole = [counted, ...others].join("\n");
+  return analyze(whole).problems.length === 0 ? whole : null;
+}
 
 // 빈 줄로 나눈 묶음 하나를 주문 한 건으로 봐요.
-// 다만 윗부분 바로 뒤에 아랫부분이 오면, 한 주문 안에 빈 줄이 들어간 것으로 보고 이어요.
+// 다만 모자란 조각들을 이었을 때 빠진 것 없는 한 건이 되면, 주문 안에 빈 줄이 들어간 것으로 봐요.
 export function splitBlocks(text: string) {
   const blocks = text
     .replace(/\r\n?/g, "\n")
     .split(/\n\s*\n/)
     .map((block) => block.trim())
     .filter(Boolean);
-  const missing = (block: string) => analyze(block).problems.join("|");
   const joined: string[] = [];
   for (let i = 0; i < blocks.length; i += 1) {
-    const next = blocks[i + 1];
-    if (
-      next &&
-      missing(blocks[i]) === TOP_HALF &&
-      missing(next) === BOTTOM_HALF
-    ) {
-      joined.push(`${blocks[i]}\n${next}`);
-      i += 1;
-    } else {
-      joined.push(blocks[i]);
+    let whole = blocks[i];
+    let end = i;
+    while (end + 1 < blocks.length && isPiece(analyze(whole).problems)) {
+      end += 1;
+      whole = `${whole}\n${blocks[end]}`;
     }
+    if (end > i && analyze(whole).problems.length === 0) i = end;
+    else whole = blocks[i];
+    while (i + 1 < blocks.length && analyze(whole).problems.length === 0) {
+      const more = attach(whole, blocks[i + 1]);
+      if (!more) break;
+      whole = more;
+      i += 1;
+    }
+    joined.push(whole);
   }
   return joined;
 }
@@ -426,8 +441,6 @@ export type Entry = {
   sentKey?: string;
   // 공동주택인데 주소에 "호"가 없는지
   noUnit?: boolean;
-  // 상자를 합친 주문이면, 합치기 전 주문의 orderKey
-  sameAs?: string;
 };
 
 export type Judged = {
@@ -439,8 +452,6 @@ export type Judged = {
   noUnit: boolean;
   // 방금 보낸 것 말고는 문제가 없어서, 확인을 묻지 않고 빼 두는 주문
   sentOnly: boolean;
-  // 목록 안의 같은 주문이면 그 주문의 순번
-  same?: number;
   // 전달 문자에 들어간 순번. 빠진 주문은 null이에요.
   number: number | null;
 };
@@ -497,8 +508,7 @@ export function problemNote(problems: string[]): string {
 export function judgeOrders(entries: Entry[]): Judged[] {
   const seen = new Map<string, number>();
   let count = 0;
-  return entries.map((entry) => {
-    const { text, accepted, sentKey, noUnit: apartment, sameAs } = entry;
+  return entries.map(({ text, accepted, sentKey, noUnit: apartment }) => {
     const { order, problems } = analyze(text);
     const noUnit = Boolean(apartment) || missingUnit(order.address);
     const asIs = problems.length > 0;
@@ -528,15 +538,12 @@ export function judgeOrders(entries: Entry[]): Judged[] {
         duplicate,
         noUnit,
         sentOnly,
-        same: first,
         number: null,
       };
     }
 
     count += 1;
     if (key && first === undefined) seen.set(key, count);
-    // 합친 뒤에 같은 글을 또 붙여넣어도 같은 주문으로 알아봐요.
-    if (sameAs && !seen.has(sameAs)) seen.set(sameAs, count);
     return {
       order,
       problems,
