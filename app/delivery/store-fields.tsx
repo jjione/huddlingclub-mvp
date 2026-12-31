@@ -9,9 +9,9 @@ import { MAX_PACK_GRAMS, packGrams } from "@/lib/delivery-setup";
 import { SAVE_FAILED } from "@/lib/messages";
 
 const STEP = 100; // 팩 규격은 − + 로 100g씩 바꿔요
-// 한 줄에 다 놓으려고 보이는 크기는 36px, 누르는 칸은 44px이에요.
+// − +는 44px. 아주 좁은 화면(360px 미만)에서만 36px로 줄이고 누르는 칸은 44px이에요.
 const SMALL_STEP =
-  "relative after:absolute after:-inset-1 flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-line-strong disabled:opacity-40";
+  "relative after:absolute after:-inset-1 min-[360px]:after:inset-0 flex size-9 min-[360px]:size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-line-strong disabled:opacity-40";
 
 // 저장·지우기 같은 서버 일을 하고, 실패하면 안내 글을 남겨요.
 export function useJob() {
