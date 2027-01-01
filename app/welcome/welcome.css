@@ -841,6 +841,67 @@ html:has(.basket-welcome) {
   }
 }
 
+/* 휴대폰: 한 번 넘기면 한 칸씩 맨 위에서 멈춰요 (2027-01-02 사용자 요청).
+   높이가 낮은 화면(눕힌 휴대폰 등)은 글이 잘릴 수 있어 자유롭게 넘겨요. */
+@media (max-width: 799px) and (min-height: 560px) {
+  html:has(.basket-welcome) {
+    scroll-snap-type: y mandatory;
+  }
+  .bw-intro,
+  .bw-step,
+  .basket-welcome footer {
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+  .bw-intro,
+  .bw-intro .bw-wrap,
+  .bw-step,
+  .bw-step .bw-wrap,
+  .basket-welcome footer {
+    display: flex;
+    flex-direction: column;
+  }
+  .bw-intro {
+    min-height: 100svh;
+  }
+  .bw-intro .bw-wrap {
+    flex: 1;
+    width: 100%;
+  }
+  .bw-garden {
+    margin-top: auto;
+  }
+  .bw-step {
+    height: 100svh;
+    overflow: hidden;
+  }
+  .bw-step .bw-wrap {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    align-items: center;
+    padding-top: 28px;
+  }
+  .bw-info {
+    padding-bottom: 18px;
+  }
+  /* 그림은 글 아래 남은 높이에 맞춰 줄여요. */
+  .bm-illustration {
+    flex: 1;
+    min-height: 0;
+    padding-bottom: 0;
+    align-content: start;
+    container-type: size;
+  }
+  .bm-frame {
+    width: min(100cqw, 330px, max(240px, 100cqh * 390 / 562));
+  }
+  .basket-welcome footer {
+    min-height: 100svh;
+    justify-content: center;
+  }
+}
+
 /* The SVGs stay still unless motion is allowed and their observer has fired. */
 @media (prefers-reduced-motion: no-preference) {
   .bw-art {
