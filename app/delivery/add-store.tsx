@@ -72,7 +72,7 @@ export function AddStoreCard({
       }
       const grams = packGrams(size.text);
       if (grams === null) {
-        return { ok: false, message: "무게는 숫자로 적어 주세요. 예: 300" };
+        return { ok: false, message: "무게는 숫자로 적어 주세요. 예: 100" };
       }
       if (list.includes(grams)) {
         return {

@@ -85,7 +85,7 @@ export function CardEditor({
       if (packGrams(row.text) === null) {
         return {
           ok: false,
-          message: "1~10,000 사이의 숫자(g)로 적어 주세요. 예: 300",
+          message: "1~10,000 사이의 숫자(g)로 적어 주세요. 예: 100",
         };
       }
     }

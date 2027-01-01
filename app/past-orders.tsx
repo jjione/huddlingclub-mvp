@@ -91,7 +91,7 @@ export function PastOrders({
             onSearching(Boolean(event.target.value.trim()));
           }}
           aria-label="지난 주문 검색"
-          placeholder="지난 주문 검색"
+          placeholder="지난 주문 검색 (예: 김하나)"
           autoComplete="off"
           // 브라우저의 파란 X는 숨기고, 아래에 같은 모양의 X를 둬요.
           className="min-w-0 flex-1 bg-transparent py-3 outline-none placeholder:text-sub [&::-webkit-search-cancel-button]:appearance-none"

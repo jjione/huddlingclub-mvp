@@ -56,7 +56,11 @@ export function LargeText() {
   return null;
 }
 
-// 글 없이 점 세 개(○─○─○). 왼쪽부터 기본, 크게, 더 크게예요. 끌지 않고 눌러서 골라요.
+// 긴 스위치 모양의 3단계예요. 왼쪽부터 기본, 크게, 더 크게이고, 끌지 않고 눌러서 골라요.
+// 바탕은 고른 크기에 따라 연한 보라, 진한 보라, 주색(더 크게)의 단색이에요.
+const SLIDE = ["", "translate-x-10", "translate-x-20"];
+const TRACK = ["bg-primary/35", "bg-primary/70", "bg-primary"];
+
 export function TextSizePicker() {
   const size = useTextSize();
 
@@ -64,11 +68,16 @@ export function TextSizePicker() {
     <div
       role="radiogroup"
       aria-label="글씨 크기"
-      className="relative flex w-36 shrink-0 justify-between"
+      className="relative flex shrink-0"
     >
       <span
         aria-hidden="true"
-        className="absolute inset-x-[22px] top-1/2 h-0.5 -translate-y-1/2 bg-line-strong"
+        className={`absolute inset-x-0 inset-y-0.5 rounded-full transition-colors motion-reduce:transition-none ${TRACK[size]}`}
+      />
+      {/* 고른 칸으로 미끄러지는 흰 손잡이 */}
+      <span
+        aria-hidden="true"
+        className={`absolute left-1 top-1.5 size-8 rounded-full bg-background shadow-sm transition-transform motion-reduce:transition-none ${SLIDE[size]}`}
       />
       {SIZES.map((name, value) => (
         <button
@@ -78,11 +87,15 @@ export function TextSizePicker() {
           aria-checked={size === value}
           aria-label={name}
           onClick={() => write(value)}
-          className="relative flex size-11 cursor-pointer items-center justify-center rounded-full"
+          className="relative flex h-11 w-10 cursor-pointer items-center justify-center rounded-full"
         >
-          <span
-            className={`rounded-full transition-all motion-reduce:transition-none ${size === value ? "size-7 bg-primary" : "size-4 border-2 border-line-strong bg-background"}`}
-          />
+          {/* 비어 있는 칸은 약한 점으로 몇 단계인지 알려 줘요. 고른 칸은 손잡이가 덮어요. */}
+          {size !== value && (
+            <span
+              aria-hidden="true"
+              className="size-1.5 rounded-full bg-background/70"
+            />
+          )}
         </button>
       ))}
     </div>

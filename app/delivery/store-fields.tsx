@@ -112,7 +112,7 @@ export function PackFields({
         onChange={onGrams}
         disabled={disabled}
         label={`${name} 무게`}
-        placeholder="300"
+        placeholder="100"
         autoFocus={focusGrams}
       />
       <PriceInput
