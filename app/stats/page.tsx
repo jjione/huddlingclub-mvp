@@ -521,7 +521,7 @@ async function Stats({ searchParams }: { searchParams: SearchParams }) {
           </Link>
         )}
         <p className="py-6 text-center break-keep text-sub">
-          <DiaryArt />이 기간에는 택배와 로컬 매장 기록이 없어요.
+          <DiaryArt />이 기간에는 기록이 없어요.
         </p>
       </>
     );

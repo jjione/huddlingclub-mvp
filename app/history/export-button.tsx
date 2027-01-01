@@ -88,7 +88,7 @@ export function ExportButton() {
       link.click();
       URL.revokeObjectURL(url);
     } catch {
-      setNotice("내려받지 못했어요. 잠시 후 다시 시도해 주세요.");
+      setNotice("내려받지 못했어요.");
     }
     setBusy(false);
   }

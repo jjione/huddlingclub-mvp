@@ -719,7 +719,7 @@ export function PasteBoard() {
         >
           <span className="flex items-center gap-3">
             <Berry />
-            주문을 삭제했어요.
+            삭제했어요.
           </span>
           <button
             type="button"

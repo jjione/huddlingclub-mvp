@@ -229,7 +229,7 @@ export function Diary({
           ) : (
             <p className="border-t border-line py-3 text-small text-sub">
               <DiaryArt />
-              이날은 택배와 로컬 매장 기록이 없어요.
+              이날은 기록이 없어요.
             </p>
           )}
         </div>
