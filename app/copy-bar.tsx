@@ -37,7 +37,7 @@ export function OrderCheckbox({
   label: string;
 }) {
   return (
-    <label className="-m-2 flex shrink-0 cursor-pointer self-start p-2">
+    <label className="-m-3 flex shrink-0 cursor-pointer self-start p-3">
       {/* 카드 첫 줄(이름)과 같은 높이 안에서 가운데에 둬요. 큰글에서도 따라가요. */}
       <span className="flex h-[calc(var(--strong)*1.625)] items-center">
         <input

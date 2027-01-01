@@ -29,7 +29,7 @@ function canvas(){
 }
 function makeCaption(lineSize){
   const line=document.createElementNS(NS,'text');
-  line.textContent='흩어진 주문을 한 바구니에';
+  line.textContent='농장의 하루를 한 바구니에';
   line.setAttribute('text-anchor','middle');
   line.style.cssText='font-family:"LINE Seed Sans KR","SUIT Variable",SUIT,"Apple SD Gothic Neo",sans-serif;font-size:'+lineSize+'px;font-weight:400;letter-spacing:-.04em;word-spacing:.08em;fill:#586172';
   return line;
