@@ -60,7 +60,9 @@ export function TabBar({
                   />
                 )}
                 {/* 고른 탭은 색을 채운 그림이라 색을 못 봐도 알 수 있어요. */}
-                <Icon name={active ? on : icon} />
+                <span className={active ? "tab-hop flex" : "flex"}>
+                  <Icon name={active ? on : icon} />
+                </span>
                 {name}
               </Link>
             );

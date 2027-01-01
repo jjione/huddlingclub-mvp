@@ -166,6 +166,19 @@ a:active {
   }
 }
 
+/* 탭을 옮기면 고른 탭의 그림이 한 번 살짝 뛰어요. */
+@media (prefers-reduced-motion: no-preference) {
+  .tab-hop {
+    animation: tab-hop 360ms ease-out;
+  }
+}
+
+@keyframes tab-hop {
+  40% {
+    translate: 0 -4px;
+  }
+}
+
 /* 블루베리의 움직임 (블루베리 디자인 1.2). 움직임 줄이기를 켜면 모두 멈춰요. */
 .message-art svg {
   display: block;
