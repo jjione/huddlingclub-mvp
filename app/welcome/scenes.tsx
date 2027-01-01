@@ -380,9 +380,9 @@ function Delivery() {
           <div className="bm-counter">
             <i>−</i>
             <span>
-              <b data-cue="0,1300">3팩</b>
+              <b data-cue="0,1300">3</b>
               <b data-cue="1300" data-rest="">
-                4팩
+                4
               </b>
             </span>
             <i>
@@ -434,7 +434,7 @@ function Delivery() {
           팩 수
           <div className="bm-counter">
             <i>−</i>
-            <b>1팩</b>
+            <b>1</b>
             <i>＋</i>
           </div>
         </div>

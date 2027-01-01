@@ -93,6 +93,9 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans);
   font-size: var(--body);
+  /* 한글은 낱말 단위로 줄을 바꿔, 끝 글자만 아랫줄에 남지 않게 해요. */
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 
 input[type="checkbox"] {

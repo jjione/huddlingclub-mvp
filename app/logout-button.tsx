@@ -3,22 +3,20 @@
 import { useState } from "react";
 import { logout } from "@/app/actions";
 import { TEXT_BUTTON } from "@/app/ui";
-import { clearDraft, getDraft } from "@/lib/draft-store";
+import { clearDraft } from "@/lib/draft-store";
 
 // 로그아웃할 때 휴대폰에 임시 저장한 주문도 함께 지워요.
-// 아직 저장하지 않은 보낸 기록이 있으면 먼저 물어봐요. 없으면 묻지 않아요.
+// 실수로 눌러 비밀번호를 다시 찾지 않게, 늘 한 번 물어봐요.
 export function LogoutButton({ className = "" }: { className?: string }) {
-  // 물어보는 중이면 저장 안 한 기록의 건수
-  const [unsaved, setUnsaved] = useState(0);
+  const [asking, setAsking] = useState(false);
 
   return (
     <form
       action={logout}
       onSubmit={(event) => {
-        const count = getDraft().pending?.orders.length ?? 0;
-        if (count && !unsaved) {
+        if (!asking) {
           event.preventDefault();
-          setUnsaved(count);
+          setAsking(true);
           return;
         }
         clearDraft();
@@ -26,25 +24,23 @@ export function LogoutButton({ className = "" }: { className?: string }) {
     >
       <button
         type="submit"
-        disabled={unsaved > 0}
+        disabled={asking}
         className={className || `${TEXT_BUTTON} text-small text-sub`}
       >
         로그아웃
       </button>
-      {unsaved > 0 && (
+      {asking && (
         <div
           role="alertdialog"
           aria-label="로그아웃 확인"
           className="fixed inset-x-5 bottom-6 z-20 mx-auto flex max-w-[536px] flex-col gap-2 rounded-xl border border-foreground bg-background p-4"
         >
-          <p className="text-strong font-bold">
-            저장하지 않은 기록이 있어요. 그래도 로그아웃할까요?
-          </p>
+          <p className="text-title font-bold">로그아웃할까요?</p>
           <div className="flex justify-end gap-2">
             <button
               type="button"
               autoFocus
-              onClick={() => setUnsaved(0)}
+              onClick={() => setAsking(false)}
               className={`${TEXT_BUTTON} font-normal`}
             >
               취소

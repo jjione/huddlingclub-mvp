@@ -731,8 +731,9 @@ html:has(.basket-welcome) {
 .bm-counter > i {
   position: relative;
   font-size: 22px;
-  background: var(--bw-soft);
-  color: var(--bw-onsoft);
+  background: var(--bw-paper);
+  border: 1px solid var(--line-strong, #d9d5e8);
+  color: var(--bw-ink);
   width: 40px;
   line-height: 40px;
   text-align: center;
@@ -768,7 +769,7 @@ html:has(.basket-welcome) {
 }
 .bm-tabs {
   margin-bottom: 14px;
-  background: var(--bw-page);
+  background: var(--bw-line);
   border-radius: 10px;
   padding: 4px;
 }
@@ -779,9 +780,17 @@ html:has(.basket-welcome) {
   border-radius: 8px;
 }
 .bm-tabs strong {
+  background: var(--bw-paper);
+}
+.bm-pack strong {
   background: var(--bw-soft);
   border: 1px solid var(--bw-purple);
   color: var(--bw-onsoft);
+}
+.bm-dialog small {
+  margin-left: 6px;
+  background: var(--bw-paper);
+  border: 1px solid var(--line-strong, #d9d5e8);
 }
 .bm-pack {
   background: none;
