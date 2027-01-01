@@ -1,6 +1,7 @@
 import { Berries, DiaryArt } from "@/app/berry";
 import { PageHeader } from "@/app/page-header";
 import { StoreGuide } from "@/app/delivery/store-guide";
+import { NewUserGuide } from "@/app/onboarding/new-user-guide";
 import { cutOf, originalPrice } from "@/lib/adjustments";
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
@@ -46,6 +47,9 @@ export default function DeliveryPage({
   return (
     <main className={PAGE}>
       <PageHeader title="로컬 매장" help={<StoreGuide />} />
+      <Suspense>
+        <NewUserGuide screen="store" />
+      </Suspense>
       {/* 달력에서 들어왔을 때의 뒤로 가기. 머리말 아래에 둬야 제목이 밀리지 않아요. */}
       <Suspense>
         <BackToCalendar />

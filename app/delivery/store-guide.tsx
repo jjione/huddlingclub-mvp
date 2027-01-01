@@ -9,7 +9,7 @@ import { HELP_BUTTON } from "@/app/ui";
 // "?"가 무엇인지 처음 한 번만 알려 줘요. 봤다는 표시만 이 휴대폰에 남겨요.
 const TIP_KEY = "store-guide-tip-seen";
 
-// "?"를 누르면 로컬 매장 연습을 열어요. 저절로 뜨지는 않아요.
+// "?"를 누르면 로컬 매장 연습을 열어요. 새 계정에는 처음 한 번 저절로 열려요.
 // 연습하는 동안 진짜 화면은 숨기기만 해요 (app/globals.css의 data-practice).
 export function StoreGuide() {
   const opener = useRef<HTMLButtonElement>(null);
@@ -50,6 +50,11 @@ export function StoreGuide() {
     const main = opener.current?.closest("main");
     if (!main) return;
     main.setAttribute("data-practice", "");
+    // 연습을 열었으면 "?" 말풍선은 더 필요 없어요.
+    setTip(false);
+    try {
+      localStorage.setItem(TIP_KEY, "1");
+    } catch {}
     setPage(main);
     window.scrollTo(0, 0);
   }

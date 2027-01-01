@@ -9,6 +9,7 @@ import { Icon } from "@/app/icons";
 import { PageHeader } from "@/app/page-header";
 import { KeepPlace } from "@/app/stats/keep-place";
 import { StatsHelp } from "@/app/stats/help";
+import { NewUserGuide } from "@/app/onboarding/new-user-guide";
 import { PeriodBar } from "@/app/stats/period-bar";
 import { StatsExportButton } from "@/app/stats/export-button";
 import { GROUP, GroupTitle, Row, type Line } from "@/app/stats/rows";
@@ -216,6 +217,9 @@ export default function StatsPage({
         }
       >
         <Stats searchParams={searchParams} />
+      </Suspense>
+      <Suspense>
+        <NewUserGuide screen="stats" />
       </Suspense>
       <TabBar current="stats" />
     </main>
