@@ -88,6 +88,19 @@ html {
   scrollbar-gutter: stable both-edges;
 }
 
+/* 누르거나 Tab으로 고른 칸의 테두리. 정하지 않으면 브라우저 기본색(주황 등)이 나와요.
+   base 층이라, 칸마다 따로 정한 모양(outline-none 등)이 있으면 그것을 따라요. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--primary);
+  }
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline-offset: -1px;
+  }
+}
+
 body {
   background: var(--page);
   color: var(--foreground);

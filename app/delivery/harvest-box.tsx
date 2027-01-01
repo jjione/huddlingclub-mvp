@@ -79,7 +79,7 @@ export function HarvestBox({
           onFocus={(event) => event.target.select()}
           disabled={pending}
           autoFocus
-          className="h-11 w-14 rounded-lg border border-line-strong bg-background text-center font-bold focus:border-primary focus:outline-none"
+          className="h-11 w-14 rounded-lg border border-line-strong bg-background text-center font-bold"
         />
         <span className="text-sub">kg</span>
         <button
