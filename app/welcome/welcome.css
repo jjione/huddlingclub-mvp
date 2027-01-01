@@ -136,9 +136,9 @@ html:has(.basket-welcome) {
 }
 .bw-garden {
   position: absolute;
-  width: min(55vw, 760px);
-  bottom: -1px;
-  left: 45%;
+  width: min(49vw, 572.224px);
+  bottom: 80px;
+  left: 48%;
 }
 .bw-art {
   pointer-events: none;
@@ -252,6 +252,7 @@ html:has(.basket-welcome) {
     display: block;
     position: relative;
     left: 50%;
+    bottom: -1px;
     transform: translateX(-50%);
     width: 100vw;
     margin-top: 45px;
@@ -873,7 +874,7 @@ html:has(.basket-welcome) {
     transform-origin: 0 0;
     animation: bw-breeze 5.7s ease-in-out infinite var(--bw-running);
   }
-  .bw-art[data-seen] .bw-leaf[fill="#5C9478"] {
+  .bw-art[data-seen] .bw-leaf[data-reverse] {
     animation-direction: reverse;
   }
   .bw-art[data-seen] [data-blink] ellipse {
@@ -890,6 +891,9 @@ html:has(.basket-welcome) {
   }
   .bw-art [data-blink="4"] {
     --bw-delay: 5.1s;
+  }
+  .bw-wide [data-blink="5"] {
+    --bw-delay: 3.35s;
   }
   .bw-art[data-seen] .bw-hop {
     animation: bw-greet 510ms ease-in-out var(--bw-running);
