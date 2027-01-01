@@ -31,6 +31,7 @@
   --surface: #efecf7;
   --line: #e8e5f2;
   --line-strong: #d9d5e8;
+  --primary-mid: #9587d0; /* 시무룩한 달력의 윗색 */
   --error: #b42318;
   --error-bg: #fff0f0;
   --disabled: #e4e7ec;
@@ -83,6 +84,7 @@
   --color-surface: var(--surface);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
+  --color-primary-mid: var(--primary-mid);
   --color-error: var(--error);
   --color-error-bg: var(--error-bg);
   --color-disabled: var(--disabled);

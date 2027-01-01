@@ -57,9 +57,9 @@ export function LargeText() {
 }
 
 // 긴 스위치 모양의 3단계예요. 왼쪽부터 기본, 크게, 더 크게이고, 끌지 않고 눌러서 골라요.
-// 바탕은 고른 크기에 따라 연한 보라, 진한 보라, 주색(더 크게)의 단색이에요.
+// 바탕은 디자인 규칙의 색만 써요. 기본은 line-strong, 크게는 primary-mid(달력 윗색), 더 크게는 주색이에요.
 const SLIDE = ["", "translate-x-10", "translate-x-20"];
-const TRACK = ["bg-primary/35", "bg-primary/70", "bg-primary"];
+const TRACK = ["bg-line-strong", "bg-primary-mid", "bg-primary"];
 
 export function TextSizePicker() {
   const size = useTextSize();
@@ -93,7 +93,7 @@ export function TextSizePicker() {
           {size !== value && (
             <span
               aria-hidden="true"
-              className="size-1.5 rounded-full bg-background/70"
+              className={`size-1.5 rounded-full ${size === 0 ? "bg-disabled-text" : "bg-line-strong"}`}
             />
           )}
         </button>
