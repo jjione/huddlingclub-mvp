@@ -135,7 +135,7 @@ export function PastOrders({
               확인 중 <Berries />
             </p>
           ) : found.length === 0 ? (
-            <p role="status" className="mt-2 text-center text-small">
+            <p role="status" className="mt-4 text-center text-sub">
               <Art
                 name="search-empty"
                 width={88}
