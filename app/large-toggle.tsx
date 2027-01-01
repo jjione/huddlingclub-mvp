@@ -3,26 +3,28 @@
 import { useEffect, useSyncExternalStore } from "react";
 
 // 고른 글자 크기는 이 휴대폰에만 기억해요. 고객 정보가 아니에요.
-// 한 번도 고르지 않았으면 큰글이 켜져 있어요. 끈 사람만 "0"으로 남아요.
+// "0" 기본, "1" 큰 글씨(처음 값), "2" 더 큰 글씨.
 const KEY = "large-text";
+const SIZES = ["기본", "크게", "더 크게"];
 const listeners = new Set<() => void>();
-let current: boolean | null = null;
+let current: number | null = null;
 
 function read() {
   if (current === null) {
     try {
-      current = window.localStorage.getItem(KEY) !== "0";
+      const saved = window.localStorage.getItem(KEY);
+      current = saved === "0" ? 0 : saved === "2" ? 2 : 1;
     } catch {
-      current = true;
+      current = 1;
     }
   }
   return current;
 }
 
-function write(large: boolean) {
-  current = large;
+function write(size: number) {
+  current = size;
   try {
-    window.localStorage.setItem(KEY, large ? "1" : "0");
+    window.localStorage.setItem(KEY, String(size));
   } catch {
     // 저장이 안 돼도 이번에는 바뀌어요.
   }
@@ -36,43 +38,53 @@ function subscribe(listener: () => void) {
   };
 }
 
-function useLarge() {
-  const large = useSyncExternalStore(subscribe, read, () => false);
+function useTextSize() {
+  const size = useSyncExternalStore(subscribe, read, () => 0);
 
   useEffect(() => {
-    // 서버에서 그린 첫 화면(false)으로 덮어쓰지 않게 저장된 값을 써요.
-    document.documentElement.toggleAttribute("data-large", read());
-  }, [large]);
+    // 서버에서 그린 첫 화면(0)으로 덮어쓰지 않게 저장된 값을 써요.
+    document.documentElement.toggleAttribute("data-large", read() > 0);
+    document.documentElement.toggleAttribute("data-larger", read() === 2);
+  }, [size]);
 
-  return large;
+  return size;
 }
 
-// 토글이 없는 화면(로그인 등)에서도 고른 글자 크기를 써요.
+// 설정이 없는 화면(로그인 등)에서도 고른 글자 크기를 써요.
 export function LargeText() {
-  useLarge();
+  useTextSize();
   return null;
 }
 
-export function LargeToggle() {
-  const large = useLarge();
+// 글 없이 점 세 개(○─○─○). 왼쪽부터 기본, 크게, 더 크게예요. 끌지 않고 눌러서 골라요.
+export function TextSizePicker() {
+  const size = useTextSize();
 
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={large}
-      aria-label="큰 글씨 사용"
-      onClick={() => write(!large)}
-      className="flex min-h-11 shrink-0 cursor-pointer items-center"
+    <div
+      role="radiogroup"
+      aria-label="글씨 크기"
+      className="relative flex w-36 shrink-0 justify-between"
     >
-      {/* 글자 없는 스위치. 켜면 보라색이 되고 동그라미가 오른쪽으로 가요. */}
       <span
-        className={`flex h-8 w-14 items-center rounded-full p-1 transition-colors motion-reduce:transition-none ${large ? "bg-primary" : "bg-line-strong"}`}
-      >
-        <span
-          className={`size-6 rounded-full bg-background transition-transform motion-reduce:transition-none ${large ? "translate-x-6" : ""}`}
-        />
-      </span>
-    </button>
+        aria-hidden="true"
+        className="absolute inset-x-[22px] top-1/2 h-0.5 -translate-y-1/2 bg-line-strong"
+      />
+      {SIZES.map((name, value) => (
+        <button
+          key={name}
+          type="button"
+          role="radio"
+          aria-checked={size === value}
+          aria-label={name}
+          onClick={() => write(value)}
+          className="relative flex size-11 cursor-pointer items-center justify-center rounded-full"
+        >
+          <span
+            className={`rounded-full transition-all motion-reduce:transition-none ${size === value ? "size-7 bg-primary" : "size-4 border-2 border-line-strong bg-background"}`}
+          />
+        </button>
+      ))}
+    </div>
   );
 }

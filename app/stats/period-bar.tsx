@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PageHeader } from "@/app/page-header";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { Icon } from "@/app/icons";
 import { recordDays } from "@/app/stats/actions";
 import { StatsHelp } from "@/app/stats/help";
@@ -201,7 +201,20 @@ export function PeriodBar({
           aria-label={`기간 바꾸기, 지금 ${periodLabel(period, today)}`}
           className="flex min-h-11 min-w-0 cursor-pointer items-center justify-center gap-2 text-strong font-bold"
         >
-          {periodLabel(period, today)}
+          {/* 좁으면 "~" 뒤에서만 줄을 바꿔요. 앞뒤 날짜가 각각 한 덩어리예요. */}
+          <span className="text-center">
+            {periodLabel(period, today)
+              .split(" ~ ")
+              .map((part, index, parts) => (
+                <Fragment key={part}>
+                  {index > 0 && " "}
+                  <span className="inline-block">
+                    {part}
+                    {index < parts.length - 1 && " ~"}
+                  </span>
+                </Fragment>
+              ))}
+          </span>
           <Icon name="calendar" className="size-5 shrink-0" />
         </button>
         {arrows ? (

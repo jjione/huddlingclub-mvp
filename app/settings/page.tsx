@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Art } from "@/app/berry";
 import { PageHeader } from "@/app/page-header";
-import { LargeToggle } from "@/app/large-toggle";
+import { TextSizePicker } from "@/app/large-toggle";
 import { LogoutButton } from "@/app/logout-button";
 import { NumberSetting } from "@/app/settings/number-setting";
 import { TabBar } from "@/app/tab-bar";
@@ -47,8 +47,8 @@ function Rows({
       {/* 다른 화면처럼 항목을 흰 카드 한 장에 담아요. */}
       <div className="rounded-xl border border-line bg-background px-4">
         <div className={ROW}>
-          <span>큰 글씨 사용</span>
-          <LargeToggle />
+          <span>글씨 크기</span>
+          <TextSizePicker />
         </div>
         {rates &&
           (["fee", "shipping"] as const).map((kind) => (

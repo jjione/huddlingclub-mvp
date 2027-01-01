@@ -57,6 +57,20 @@
   --tab-h: 72px;
 }
 
+/* "더 크게". data-large도 함께 켜져 있어요. */
+:root[data-larger] {
+  --title: 30px;
+  --strong: 25px;
+  --body: 23px;
+  --small: 21px;
+  --badge: 19px;
+  --number: 38px;
+  --tab-h: 78px;
+}
+
+/* "더 크게"에서만 쓰는 모양: larger:invisible 처럼 적어요. */
+@custom-variant larger (&:where([data-larger] *));
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

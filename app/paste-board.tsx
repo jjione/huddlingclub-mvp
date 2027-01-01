@@ -196,6 +196,7 @@ export function PasteBoard() {
   const rows = items.map((item, index) => ({ item, result: judged[index] }));
   const ready = rows.filter(({ result }) => result.number !== null);
   const total = sumWeights(ready.map(({ result }) => result.order.weight));
+  const names = ready.map(({ result }) => result.order.name);
   // 전달 문자에서 빠진 주문. 이미 보낸 것뿐인 주문은 뒤에 두고, 확인 필요로 세지 않아요.
   const doubtful = rows
     .filter(({ result }) => result.number === null)
@@ -615,6 +616,10 @@ export function PasteBoard() {
               key={item.id}
               first={index === 0}
               newest={items.at(-1)?.id}
+              sameName={
+                names.indexOf(result.order.name) !==
+                names.lastIndexOf(result.order.name)
+              }
               item={item}
               result={result}
               label={`${result.number}번 주문`}

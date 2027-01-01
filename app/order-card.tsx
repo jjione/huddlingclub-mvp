@@ -28,6 +28,7 @@ export function OrderCard({
   onRemove,
   first = false,
   newest,
+  sameName = false,
 }: {
   item: Item;
   result: Judged;
@@ -42,6 +43,8 @@ export function OrderCard({
   first?: boolean;
   // 가장 최근에 담은 주문. 이것이 바뀌면 직접 펼친 카드도 처음 상태로 접어요.
   newest?: string;
+  // 목록에 같은 이름이 또 있으면 "더 크게"에서도 주소를 보여 줘요.
+  sameName?: boolean;
 }) {
   // 펼친 카드인지, 원문을 보는 중인지
   // 누르기 전(null)이나 그 뒤에 새 주문이 담기면, 첫 카드만 펼쳐 둬요.
@@ -122,9 +125,15 @@ export function OrderCard({
               <span className="shrink-0 text-strong font-bold">
                 {result.order.name}
               </span>
-              <span className="min-w-0 flex-1 truncate text-small text-sub">
+              {/* "더 크게"에서는 잘리는 주소를 숨기고, 이름이 겹칠 때만 아랫줄에 둬요. */}
+              <span
+                className={`min-w-0 flex-1 truncate text-small text-sub ${sameName && !open ? "larger:order-last larger:basis-full" : "larger:invisible"}`}
+              >
                 {open ? "" : area}
               </span>
+              {sameName && !open && (
+                <span className="hidden flex-1 larger:block" />
+              )}
               <span className="shrink-0">{result.order.weight}</span>
             </button>
             {onCopy && (

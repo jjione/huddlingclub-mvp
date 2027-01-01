@@ -19,7 +19,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* 저장된 "큰글"을 첫 화면부터 적용해요. 늦으면 작은 글자가 잠깐 보였다가 커져요. */}
         <Script id="large-text" strategy="beforeInteractive">
           {
-            'try{if(localStorage.getItem("large-text")!=="0")document.documentElement.setAttribute("data-large","")}catch(e){}'
+            'try{var s=localStorage.getItem("large-text"),d=document.documentElement;if(s!=="0")d.setAttribute("data-large","");if(s==="2")d.setAttribute("data-larger","")}catch(e){}'
           }
         </Script>
         {/* 로그인 화면이 먼저 번쩍 보이지 않게, 시작 화면이 붙기 전까지 바탕색으로 덮어요. */}
