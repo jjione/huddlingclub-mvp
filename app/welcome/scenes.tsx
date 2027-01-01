@@ -1,553 +1,479 @@
+"use client";
+
 /* eslint-disable @next/next/no-img-element */
-import type { ReactNode } from "react";
-import s from "./mockup.module.css";
-import { Brand, StoreMark } from "@/app/brand";
-import { Icon } from "@/app/icons";
-import {
-  CARD,
-  CARD_CHECK,
-  PRIMARY,
-  SHORT_DIVIDER,
-  SOFT,
-  STEP_BUTTON,
-} from "@/app/ui";
 
-// 아이폰 안에 들어가는 화면 그림이에요. 실제 화면과 같은 모양을 작게 흉내 낸 것이라
-// 누를 수 있는 것은 없고, 화면 읽기 프로그램도 읽지 않아요.
-// 글자 크기는 docs/design.md의 기본 값(제목 22, 본문 16, 도움말 14, 배지 13)을 써요.
-// 이름·매장·전화번호·주소는 모두 지어낸 예시예요.
-// data-tap은 커서가 누르는 곳이에요. 옮기면 mockup.module.css의 커서 좌표도 맞춰요.
+import { useEffect, useRef } from "react";
+import { playDemos } from "./motion";
 
-const A = `${s.anim}`;
-const sendBase = "flex h-14 items-center justify-center rounded-lg font-bold";
-const primary = `${PRIMARY} flex items-center justify-center`;
-const PLACEHOLDER =
-  "받은 주문 문자를 여기에 붙여넣어 주세요.\n여러 주문은 한 줄씩 비워 주세요.";
+// Decorative examples only. No customer data, clipboard, messaging or form controls.
+const orders = [
+  {
+    name: "나보라",
+    phone: "010-0000-0001",
+    area: "구름시",
+    street: "보랏빛길 10",
+    kg: 2,
+  },
+  {
+    name: "유새봄",
+    phone: "010-0000-0002",
+    area: "열매시",
+    street: "한알로 22",
+    kg: 1,
+  },
+  {
+    name: "한가을",
+    phone: "010-0000-0003",
+    area: "이슬시",
+    street: "달빛길 7",
+    kg: 2,
+  },
+];
 
-function Canvas({ children }: { children: ReactNode }) {
-  return (
-    <div className="relative h-[610px] w-[390px] overflow-hidden bg-[var(--page)] text-[16px] leading-normal text-foreground">
-      {children}
-    </div>
-  );
-}
-
-// 위쪽 75px은 아이폰 카메라 자리를 비워 둬요.
-function Screen({
-  children,
-  className = "",
+function Pic({
+  file,
+  w = 22,
+  h = w,
 }: {
-  children: ReactNode;
-  className?: string;
+  file: string;
+  w?: number;
+  h?: number;
+}) {
+  return <img alt="" src={"/welcome/" + file + ".svg"} width={w} height={h} />;
+}
+function Tap({ at }: { at: number }) {
+  return <i className="bm-touch" data-cue={at} data-effect="tap" />;
+}
+function Top({
+  history = false,
+  local = false,
+}: {
+  history?: boolean;
+  local?: boolean;
 }) {
   return (
-    <div
-      className={`absolute inset-0 flex flex-col gap-2 bg-[var(--page)] px-5 pt-[75px] ${className}`}
-    >
-      {children}
-    </div>
-  );
-}
-
-// 화면 제목 줄: 제목 + 오른쪽에 글자 버튼
-function Header({ history = false }: { history?: boolean }) {
-  return (
-    <div className="relative flex h-11 items-center justify-between">
-      {/* 카메라 자리 아래에 올려서 다른 것의 위치는 그대로예요. */}
-      {!history && <Brand className="absolute -top-6 left-0 !text-[16px]" />}
-      <b className="text-[22px] font-bold">
-        {history && (
-          <span className="mr-1 inline-block w-8 text-[24px]">‹</span>
-        )}
-        {history ? "주문 기록" : "주문 붙여넣기"}
-      </b>
-      <span className="flex items-center gap-3 text-[14px] text-sub">
-        <span className="relative">
-          {history ? (
-            <span className="flex items-center gap-1">
-              내려받기
-              <Icon name="download" className="size-4" />
-            </span>
-          ) : (
-            <span className="flex items-center gap-1">
+    <>
+      {!history && (
+        <div className="bm-row bm-brand">
+          <Pic file="wordmark" w={90} h={21} />
+          <Pic file="help" />
+        </div>
+      )}
+      <div className="bm-row bm-title">
+        {history ? (
+          <>
+            <b>
+              <Pic file="chevron-left" />
               주문 기록
-              <Icon name="right" className="size-4" />
+            </b>
+            <span>
+              내려받기 <Pic file="download" w={17} />
             </span>
-          )}
-        </span>
-      </span>
+          </>
+        ) : local ? (
+          <b>로컬 매장</b>
+        ) : (
+          <>
+            <b>주문 붙여넣기</b>
+            <span>
+              주문 기록 <Pic file="chevron-right" w={17} />
+            </span>
+          </>
+        )}
+      </div>
+    </>
+  );
+}
+function DateLine() {
+  return (
+    <div className="bm-date">
+      <Pic file="chevron-left" />
+      6월 18일 (목)
+      <Pic file="calendar" w={20} />
+      <Pic file="chevron-right" />
+    </div>
+  );
+}
+function Bar() {
+  return (
+    <div className="bm-status">
+      <b>9:41</b>
+      <i />
+      <svg width="69" height="15" viewBox="0 0 69 15" fill="currentColor">
+        <path d="M1 13V9h3v4zm5 0V7h3v6zm5 0V4h3v9zm5 0V1h3v12zM23 5q8-8 17 0l-2 2q-6-6-13 0zm3 3q6-5 11 0l-2 2q-3-3-7 0zm3 3q3-2 5 0l-2.5 3z" />
+        <rect
+          x="44"
+          y="2"
+          width="22"
+          height="11"
+          rx="3"
+          fill="none"
+          stroke="currentColor"
+        />
+        <rect x="46" y="4" width="18" height="7" rx="1.5" />
+        <path d="M67 6h1.5v3H67z" />
+      </svg>
     </div>
   );
 }
 
-function Checkbox() {
-  return (
-    <span className="block size-[18px] shrink-0 rounded border-2 border-sub" />
-  );
-}
-
-// 작은 검정 마우스 커서. 움직임은 mockup.module.css에 있어요.
-function Cursor({ name }: { name: string }) {
-  return (
-    <svg viewBox="0 0 26 34" className={`${A} ${s.cursor} ${name}`}>
-      <path
-        d="M2 2v26l7-6.5 4.5 10 4.5-2-4.5-9.5H22z"
-        fill="#001114"
-        stroke="#fff"
-        strokeWidth="2"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-// 접힌 입력창 자리의 "주문 추가하기"
-function AddMore() {
-  return (
-    <div className={`${SOFT} flex shrink-0 items-center justify-center`}>
-      + 주문 추가하기
-    </div>
-  );
-}
-
-// 제목(건수·무게)과 "전체 선택" 줄
-function ListHead({ title }: { title: string }) {
+function Paste() {
   return (
     <>
-      <p className="text-[17px] font-bold">{title}</p>
-      <div className="flex items-center gap-4">
-        <span className="flex min-h-8 items-center gap-2">
-          <Checkbox />
-          전체 선택
-        </span>
-        <span className="text-[14px] text-sub">모두 삭제</span>
+      <Top />
+      <div className="bm-stage" data-transition="screen" data-cue="0,3600">
+        <div className="bm-peek-slot" data-cue="1300" data-effect="collapse">
+          <div className="bm-peek" data-cue="1300" data-effect="hide">
+            <Pic file="order-paste" w={54} />
+          </div>
+        </div>
+        <div className="bm-input">
+          <div data-cue="0,1240" className="bm-placeholder">
+            주문 문자를 여기에 붙여넣으세요.
+          </div>
+          <Tap at={1000} />
+          <div data-cue="1300,3600" data-effect="fade" className="bm-raw">
+            <p>
+              2kg 부탁해요! 나보라
+              <br />
+              구름시 보랏빛길 10
+              <br />
+              010-0000-0001
+            </p>
+            <p>
+              유새봄 010-0000-0002
+              <br />
+              열매시 한알로 22로 보내 주세요
+            </p>
+          </div>
+        </div>
+        <div className="bm-add">
+          <div className="bm-button bm-soft" data-cue="0,1300">
+            주문 추가
+          </div>
+          <div className="bm-button" data-cue="1300,3600" data-effect="fade">
+            주문 추가
+            <Tap at={3300} />
+          </div>
+        </div>
+        <div className="bm-search">
+          <Pic file="search" w={19} />
+          지난 주문 검색
+        </div>
+      </div>
+      <div
+        className="bm-stage"
+        data-transition="screen"
+        data-cue="3600"
+        data-rest=""
+      >
+        <div className="bm-button bm-soft">＋ 주문 추가하기</div>
+        <div className="bm-row bm-meta">
+          <span>
+            <i className="bm-tick" />
+            전체 선택
+          </span>
+          모두 삭제
+        </div>
+        {orders.slice(0, 2).map((o, i) => (
+          <div
+            key={o.name}
+            className={"bm-card bm-order" + (i ? " bm-review" : "")}
+            data-transition="card"
+            data-cue={i ? 4200 : 3750}
+            data-rest=""
+          >
+            {!!i && (
+              <div className="bm-notice">
+                <Pic file="face-tilt" w={32} />
+                <strong>확인 필요</strong>무게를 입력해 주세요.
+              </div>
+            )}
+            <div className="bm-row">
+              <span>
+                {!i && <i className="bm-tick" />}
+                <b>{o.name}</b>
+                {!i && "2kg"}
+              </span>
+              {!i && <Pic file="copy" w={19} />}
+            </div>
+            <p>
+              {o.phone}
+              <br />
+              {o.area} {o.street}
+            </p>
+            <div className="bm-tools">
+              수정 <Pic file="trash" w={17} />
+            </div>
+          </div>
+        ))}
       </div>
     </>
   );
 }
 
-// 아래 탭 바 (실제 화면의 app/tab-bar.tsx와 같은 모양)
-function Tabs({ current = 0 }: { current?: number }) {
+function Shipping() {
   return (
-    <div className="absolute inset-x-0 bottom-0 grid h-16 grid-cols-4 border-t border-line bg-background text-[14px] text-sub">
-      {(
-        [
-          ["box", "boxFill", "택배"],
-          ["store", "storeFill", "로컬 매장"],
-          ["chart", "chartFill", "통계"],
-          ["gear", "gearFill", "설정"],
-        ] as const
-      ).map(([icon, on, name], index) => (
-        <span
-          key={name}
-          className={`relative flex flex-col items-center justify-center gap-0.5 pt-1.5 ${index === current ? "font-semibold text-primary" : ""}`}
-        >
-          {index === current && (
-            <span className="absolute inset-x-6 top-0 h-0.5 rounded-b bg-primary" />
-          )}
-          <Icon name={index === current ? on : icon} />
-          {name}
-        </span>
-      ))}
-    </div>
-  );
-}
-
-function Textarea({
-  height,
-  children,
-}: {
-  height: string;
-  children: ReactNode;
-}) {
-  return (
-    <div
-      className="relative shrink-0 whitespace-pre-line rounded-lg border-2 border-primary p-3 text-[14px] leading-5 text-sub"
-      style={{ height }}
-    >
-      {children}
-    </div>
-  );
-}
-
-// 전체 주문 예시 (모두 지어낸 것)
-const ORDERS = [
-  {
-    name: "김하나",
-    weight: "2kg",
-    area: "서울 중구",
-    lines: "010-0000-1234\n(04524) 서울 중구 세종대로 110",
-  },
-  {
-    name: "박두리",
-    weight: "1kg",
-    area: "부산 해운대구",
-    lines: "010-0000-5678\n(48058) 부산 해운대구 센텀중앙로 79",
-  },
-  {
-    name: "이세나",
-    weight: "1kg",
-    area: "서울 성동구",
-    lines: "010-0000-9012\n서울 성동구 왕십리로 222 101동",
-  },
-];
-
-// 받은 그대로의 문자: 순서도 쓰는 법도 제각각이에요.
-const MESSY = `2키로 김하나 010 0000 1234 서울 중구 세종대로 110
-
-박두리 / 부산 해운대구 센텀중앙로 79 / 1kg / 01000005678
-
-01000009012 성동구 왕십리로 222 101동 이세나 1키로요`;
-
-function OrderPreview({
-  name,
-  weight,
-  lines,
-  check = false,
-  className = "",
-}: {
-  name: string;
-  weight: string;
-  lines: string;
-  check?: boolean;
-  className?: string;
-}) {
-  return (
-    <div
-      className={`${check ? CARD_CHECK : CARD} flex flex-col gap-1 !py-2.5 ${className}`}
-    >
-      <div className="flex min-h-8 items-center gap-3">
-        <Checkbox />
-        <b className="text-[17px] font-bold">{name}</b>
-        {check && (
-          <span className="rounded-full border border-error/40 bg-background px-2.5 py-0.5 text-[13px] font-semibold text-error">
-            확인 필요
+    <>
+      <div className="bm-page" data-transition="screen" data-cue="0,1300">
+        <Top />
+        <div className="bm-row bm-meta">
+          <span>
+            <i className="bm-tick" />
+            전체 선택
           </span>
-        )}
-        <span className="ml-auto">{weight}</span>
-      </div>
-      {check && (
-        <p className="text-[14px] text-error">주소에 “호”를 입력해 주세요.</p>
-      )}
-      <p className="whitespace-pre-line text-[14px] leading-5">{lines}</p>
-    </div>
-  );
-}
-
-/* ① 뒤죽박죽 문자 붙여넣기 → 주문 추가 → 정리된 카드가 하나씩 */
-export function PasteScene() {
-  return (
-    <Canvas>
-      <Screen>
-        <Header />
-        <div className="relative h-[420px] shrink-0">
-          <div
-            className={`${A} ${s.aInput} absolute inset-0 flex flex-col gap-2`}
-          >
-            <Textarea height="210px">
-              <span className={`${A} ${s.aPlaceholder}`}>{PLACEHOLDER}</span>
-              <span
-                data-tap="a1"
-                className={`${A} ${s.aPasted} absolute inset-x-3 top-3 text-foreground`}
-              >
-                {MESSY}
+          모두 삭제
+        </div>
+        {orders.map((o) => (
+          <div className="bm-card bm-to-send" key={o.name}>
+            <div className="bm-row">
+              <span>
+                <i className="bm-tick" />
+                <b>{o.name}</b>
+                {o.kg}kg
               </span>
-            </Textarea>
-            <div
-              data-tap="a2"
-              className={`${A} ${s.aAdd} ${sendBase} bg-primary-soft text-on-primary-soft`}
-            >
-              주문 추가
+              <Pic file="copy" w={19} />
+            </div>
+            <p>
+              {o.phone} · {o.area} {o.street}
+            </p>
+          </div>
+        ))}
+        <div className="bm-button">
+          3건 보내기
+          <Tap at={1000} />
+        </div>
+      </div>
+      <div
+        className="bm-page bm-confirm"
+        data-transition="screen"
+        data-cue="1300,4950"
+      >
+        <div className="bm-card">
+          <Pic file="message-check" w={82} h={76} />
+          <b>기사님께 문자를 보내셨나요?</b>
+          <p>3건 · 나보라 외 2명</p>
+          <div className="bm-price">블루베리 1kg 가격 (택배비 제외)</div>
+          <div className="bm-field">15,000원</div>
+          <div className="bm-row">
+            <div className="bm-button bm-soft">아직이요</div>
+            <div className="bm-button">
+              보냈어요
+              <Tap at={4650} />
             </div>
           </div>
-          <div className="absolute inset-x-0 top-0 flex flex-col gap-2">
-            <p className={`${A} ${s.aHead} text-[17px] font-bold`}>
-              주문 3건 · 확인 필요 1건
-            </p>
-            <OrderPreview {...ORDERS[0]} className={`${A} ${s.aCard1}`} />
-            <OrderPreview {...ORDERS[1]} className={`${A} ${s.aCard2}`} />
-            <OrderPreview {...ORDERS[2]} check className={`${A} ${s.aCard3}`} />
+        </div>
+      </div>
+      <div
+        className="bm-page bm-success"
+        data-transition="screen"
+        data-cue="4950,6250"
+        data-effect="fade"
+      >
+        <div className="bm-box">
+          <Pic file="box-back" w={132} h={118} />
+          <div data-cue="5180,6250">
+            <Pic file="box-berries" w={132} h={118} />
+          </div>
+          <Pic file="box-front" w={132} h={118} />
+          <div data-cue="5550,6250" data-effect="pop">
+            <Pic file="box-seal" w={132} h={118} />
           </div>
         </div>
-      </Screen>
-      <Tabs />
-      <Cursor name={s.aCursor} />
-    </Canvas>
-  );
-}
-
-function Row({
-  name,
-  area,
-  weight,
-  className = "",
-}: {
-  name: string;
-  area: string;
-  weight: string;
-  className?: string;
-}) {
-  return (
-    <div
-      className={`flex min-h-12 items-center gap-3 rounded-xl border border-line bg-background px-4 ${className}`}
-    >
-      <Checkbox />
-      <b className="text-[17px] font-semibold">{name}</b>
-      <span className="min-w-0 flex-1 truncate text-[14px] text-sub">
-        {area}
-      </span>
-      <span>{weight}</span>
-    </div>
-  );
-}
-
-function History() {
-  return (
-    <Screen className={`${A} ${s.bHist}`}>
-      <Header history />
-      <div className="rounded-xl border border-line bg-background px-4 py-3">
-        <p className="text-[14px] text-sub">2026년 12월 택배</p>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center">
-            {[
-              ["3", "건"],
-              ["4", "kg"],
-            ].map(([value, unit], index) => (
-              <p
-                key={unit}
-                className={index ? `${SHORT_DIVIDER} pl-4` : "pr-4"}
-              >
-                <strong className="text-[26px] font-extrabold leading-8">
-                  {value}
-                </strong>{" "}
-                {unit}
-              </p>
-            ))}
+        <b>총 3건을 보냈어요</b>
+      </div>
+      <div
+        className="bm-page"
+        data-transition="screen"
+        data-cue="6250"
+        data-rest=""
+      >
+        <Top history />
+        <div className="bm-card bm-row bm-month">
+          <div>
+            2026년 6월 택배
+            <div>
+              <b>3</b>건<i />
+              <b>5</b>kg
+            </div>
           </div>
-          <img
-            src="/blueberry/parcel-peek.svg"
-            alt=""
-            width={132}
-            height={112}
-            className="-mb-2 -mt-6 h-auto w-[5.25rem]"
-          />
+          <Pic file="parcel-peek" w={84} h={73} />
         </div>
-      </div>
-      <p className="py-1 text-center text-[17px] font-bold">12월 21일 (월)</p>
-      {ORDERS.map(({ name, area, weight }, index) => (
-        <Row
-          key={name}
-          name={name}
-          area={area}
-          weight={weight}
-          className={`${A} ${[s.bRow1, s.bRow2, s.bRow3][index]}`}
-        />
-      ))}
-    </Screen>
-  );
-}
-
-/* ② 3건 보내기 → 보냈어요 → 택배 출발 → 주문 기록에 정리 */
-export function SendScene() {
-  return (
-    <Canvas>
-      <Screen className={`${A} ${s.bList}`}>
-        <Header />
-        <AddMore />
-        <ListHead title="12/21 택배 총 3건 · 4kg" />
-        {ORDERS.map(({ name, area, weight }) => (
-          <Row key={name} name={name} area={area} weight={weight} />
-        ))}
-        <div data-tap="b1" className={`${A} ${s.bSend} ${primary}`}>
-          3건 보내기
-        </div>
-      </Screen>
-
-      <History />
-      <Tabs />
-      <div
-        className={`${A} ${s.bDim} absolute inset-0 bg-[rgb(0_17_20/0.4)]`}
-      />
-      <div
-        className={`${A} ${s.bBox} absolute inset-x-5 top-[250px] flex flex-col gap-3 rounded-xl bg-background p-4`}
-      >
-        <div>
-          <p className="text-[17px] font-bold">기사님께 문자를 보내셨나요?</p>
-          <p className="text-[14px] text-sub">3건 · 김하나 외 2명</p>
-        </div>
-        <div className="flex gap-2.5">
-          <span
-            className={`${sendBase} flex-1 border border-line-strong bg-background`}
-          >
-            아직이요
+        <DateLine />
+        <div className="bm-row bm-meta">
+          <span>
+            <i className="bm-tick" />
+            전체 선택
           </span>
-          <span
-            data-tap="b2"
-            className={`${sendBase} flex-1 bg-primary text-on-primary`}
-          >
-            보냈어요
-          </span>
+          선택 복사
         </div>
-      </div>
-
-      {/* 보내기 완료 화면 */}
-      <div
-        className={`${A} ${s.bDone} absolute inset-0 flex flex-col items-center gap-4 bg-background px-5 pt-[150px]`}
-      >
-        <img
-          src="/blueberry/parcel-peek.svg"
-          alt=""
-          width={132}
-          height={112}
-          className={`${A} ${s.bParcel} h-auto w-[170px]`}
-        />
-        <p className="text-[22px] font-bold">총 3건을 보냈어요</p>
-        <div className="mt-6 flex w-full flex-col gap-2">
-          <span data-tap="b3" className={primary}>
-            주문 기록으로 가기
-          </span>
-          <span className={`${SOFT} flex items-center justify-center`}>
-            추가 택배 보내기
-          </span>
-        </div>
-      </div>
-      <Cursor name={s.bCursor} />
-    </Canvas>
-  );
-}
-
-// 같은 자리에 겹쳐 두고, 누른 뒤에 새 값으로 바뀌어요.
-function Swap({ before, after }: { before: string; after: string }) {
-  return (
-    <span className="relative inline-block whitespace-nowrap">
-      <span className={`${A} ${s.cOld} absolute inset-0`}>{before}</span>
-      <span className={`${A} ${s.cNew}`}>{after}</span>
-    </span>
-  );
-}
-
-const STEP = `${STEP_BUTTON} !cursor-default`;
-
-function PackRow({
-  pack,
-  price,
-  count,
-  tap,
-  plus = "",
-}: {
-  pack: string;
-  price: string;
-  count: ReactNode;
-  tap?: string;
-  plus?: string;
-}) {
-  return (
-    <div className="flex items-center justify-between border-t border-line pt-2">
-      <div>
-        <p className="text-[17px]">{pack}</p>
-        <p className="text-[14px] text-sub">× {price}</p>
-      </div>
-      <div className="flex items-center gap-2">
-        <span className={STEP}>
-          <Icon name="minus" />
-        </span>
-        <span className="w-12 text-center text-[26px] font-semibold">
-          {count}
-        </span>
-        <span data-tap={tap} className={`${STEP} ${plus}`}>
-          <Icon name="plus" />
-        </span>
-      </div>
-    </div>
-  );
-}
-
-/* ③ 팩 + → 남은 양이 줄어듦 → 회수·할인 → 회수 기록하기 */
-export function StoreScene() {
-  return (
-    <Canvas>
-      <Screen>
-        <div className="relative flex h-11 items-center">
-          <Brand className="absolute -top-6 left-0" />
-          <b className="text-[22px] font-bold">로컬 매장</b>
-        </div>
-        <div className="rounded-xl border border-line bg-background px-4 py-3">
-          <p className="text-[14px] text-sub">
-            수확 <b className="text-foreground">30kg</b> 중
-          </p>
-          <p className="text-[18px] font-semibold">
-            <strong className="text-[30px] font-extrabold text-primary">
-              <Swap before="11" after="10.5" />
-            </strong>
-            kg 남음
-          </p>
-        </div>
-        <div className={`${CARD} flex flex-col gap-2`}>
-          <p className="flex items-center gap-[8px] text-[17px] font-semibold">
-            <StoreMark />
-            행복마트
-          </p>
-          <PackRow pack="300g" price="9,000원" count="2" />
-          <PackRow
-            pack="500g"
-            price="15,000원"
-            count={<Swap before="3" after="4" />}
-            tap="c1"
-            plus={`${A} ${s.cPlus}`}
-          />
-          <p className="flex items-center justify-between border-t border-line pt-2">
-            <span className="text-[14px] text-sub">
-              납품 <Swap before="2.1kg" after="2.6kg" />
+        {orders.map((o) => (
+          <div className="bm-row bm-card bm-record" key={o.name}>
+            <span>
+              <i className="bm-tick" />
+              <b>{o.name}</b>
+              {o.area}
             </span>
-            <b className="text-[17px] font-semibold">
-              <Swap before="63,000원" after="78,000원" />
-            </b>
-          </p>
-        </div>
-        <div
-          data-tap="c2"
-          className={`${CARD} flex items-center gap-2 !py-3 text-[17px] font-semibold`}
-        >
-          <Icon name="returns" />
-          회수·할인
-          <Icon name="right" className="ml-auto size-5 text-sub" />
-        </div>
-      </Screen>
-      <Tabs current={1} />
+            <span>
+              {o.kg}kg <i>⌄</i>
+            </span>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
 
+function Delivery() {
+  return (
+    <>
+      <Top local />
+      <DateLine />
+      <div className="bm-card bm-harvest">
+        <div className="bm-row">
+          <div>
+            수확 <b>17.5kg</b> 중 <small>수정</small>
+            <div className="bm-left">
+              <span data-cue="0,1300">
+                <b>11</b>kg 남음
+              </span>
+              <span data-cue="1300" data-rest="">
+                <b>10.5</b>kg 남음
+              </span>
+            </div>
+          </div>
+          <Pic file="stage-3" w={104} h={72} />
+        </div>
+        <div className="bm-meter">
+          <i data-cue="1300" data-rest="" />
+        </div>
+        <div className="bm-columns">
+          <span>
+            택배 <b>5kg</b>
+          </span>
+          <span>
+            로컬 <b data-cue="0,1300">1.5kg</b>
+            <b data-cue="1300" data-rest="">
+              2kg
+            </b>
+          </span>
+          <span>
+            기타 <b>0kg</b>
+          </span>
+        </div>
+      </div>
+      <div className="bm-card bm-store">
+        <div className="bm-row">
+          <span>
+            <Pic file="store-door" w={30} />
+            <b>구름 매장</b>
+          </span>
+          <span>
+            <span data-cue="0,1300">45,000원</span>
+            <span data-cue="1300" data-rest="">
+              60,000원
+            </span>
+          </span>
+        </div>
+        <div className="bm-row">
+          500g{" "}
+          <div className="bm-counter">
+            <i>−</i>
+            <span>
+              <b data-cue="0,1300">3팩</b>
+              <b data-cue="1300" data-rest="">
+                4팩
+              </b>
+            </span>
+            <i>
+              ＋<Tap at={1000} />
+            </i>
+          </div>
+        </div>
+      </div>
+      <div className="bm-row bm-card bm-return">
+        <span>
+          <Pic file="return" w={24} />
+          회수·할인
+        </span>
+        <Pic file="chevron-right" w={20} />
+        <Tap at={3300} />
+      </div>
       <div
-        className={`${A} ${s.cDim} absolute inset-0 bg-[rgb(0_17_20/0.4)]`}
+        className="bm-overlay"
+        data-transition="screen"
+        data-cue="3600"
+        data-effect="fade"
+        data-rest=""
       />
       <div
-        className={`${A} ${s.cSheet} absolute inset-x-0 bottom-0 flex flex-col gap-3 rounded-t-2xl bg-background p-5`}
+        className="bm-card bm-dialog"
+        data-transition="screen"
+        data-cue="3600"
+        data-rest=""
       >
-        <div className="flex items-center justify-between">
-          <b className="text-[17px] font-bold">‹ 행복마트</b>
-          <Icon name="close" className="size-5" />
+        <div className="bm-row">
+          <b>구름 매장</b>
+          <span>×</span>
         </div>
-        <div className="flex rounded-xl bg-line p-1">
-          <span className="flex h-10 flex-1 items-center justify-center rounded-lg bg-background font-bold">
-            회수
-          </span>
-          <span className="flex h-10 flex-1 items-center justify-center text-sub">
-            할인
+        <div className="bm-tabs">
+          <strong>회수</strong>
+          <span>할인</span>
+        </div>
+        <div className="bm-tabs bm-pack">
+          <span>300g</span>
+          <strong>500g</strong>
+        </div>
+        <div className="bm-row">
+          한 팩 가격
+          <span>
+            15,000원 <small>수정</small>
           </span>
         </div>
-        <span className="flex h-12 items-center justify-center rounded-lg border border-primary bg-primary-soft font-semibold text-on-primary-soft">
-          500g
-        </span>
-        <p className="flex items-center justify-between">
-          <span>팩 수</span>
-          <span className="text-[26px] font-semibold">1</span>
-        </p>
-        <span data-tap="c3" className={`${A} ${s.cSave} ${primary}`}>
+        <div className="bm-row">
+          팩 수
+          <div className="bm-counter">
+            <i>−</i>
+            <b>1팩</b>
+            <i>＋</i>
+          </div>
+        </div>
+        <div className="bm-button">
           회수 기록하기
-        </span>
-        <p className={`${A} ${s.cSaved} h-5 text-center text-[14px] text-sub`}>
-          회수 1팩을 기록했어요
-        </p>
+          <Tap at={5250} />
+        </div>
+        <div className="bm-toast" data-cue="5550" data-rest="">
+          회수 1팩을 기록했어요.
+        </div>
       </div>
-      <Cursor name={s.cCursor} />
-    </Canvas>
+    </>
+  );
+}
+
+export function Demo({ index }: { index: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (
+      ref.current &&
+      "IntersectionObserver" in window &&
+      "animate" in Element.prototype
+    )
+      return playDemos(ref.current);
+  }, []);
+  return (
+    <div className="bm-illustration" ref={ref} aria-hidden="true">
+      <div className="bm-frame" data-demo-ms={[8050, 9250, 8600][index]}>
+        <div className="bm-device">
+          <Bar />
+          <div className="bm-screen">
+            {
+              [<Paste key="p" />, <Shipping key="s" />, <Delivery key="d" />][
+                index
+              ]
+            }
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }

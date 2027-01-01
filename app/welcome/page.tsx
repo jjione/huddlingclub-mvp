@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Landing } from "./landing";
+import { Welcome } from "./index";
 
 const TITLE = "바스켓 · 농장 기록 앱";
 const DESCRIPTION =
@@ -32,10 +32,10 @@ export const metadata: Metadata = {
 };
 
 export default function WelcomePage() {
-  // 바탕은 공유 그림과 같은 옅은 연보라 하나예요. 목업이 놓이는 판만 흰색이에요.
+  // 화면 모양과 폭은 index.tsx와 welcome.css가 정해요.
   return (
-    <div className="flex-1 bg-[var(--page)]">
-      <Landing />
+    <div className="flex-1 bg-background">
+      <Welcome />
     </div>
   );
 }
