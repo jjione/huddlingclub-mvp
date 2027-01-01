@@ -842,7 +842,8 @@ html:has(.basket-welcome) {
 }
 
 /* 휴대폰: 한 번 넘기면 한 칸씩 맨 위에서 멈춰요 (2027-01-02 사용자 요청).
-   칸 높이는 dvh라서, 주소창이 접혀 화면이 길어지면 같이 늘어나요(다음 칸이 비치지 않게).
+   01~03 칸 높이는 dvh라서, 주소창이 접혀 화면이 길어지면 같이 늘어나요(다음 칸이 비치지 않게).
+   첫 칸과 마지막 칸은 lvh로 고정해요. 늘어나면 바닥의 그림과 가운데 글이 끌려 움직여요.
    높이가 낮은 화면(눕힌 휴대폰 등)은 글이 잘릴 수 있어 자유롭게 넘겨요. */
 @media (max-width: 799px) and (min-height: 560px) {
   html:has(.basket-welcome) {
@@ -863,7 +864,7 @@ html:has(.basket-welcome) {
     flex-direction: column;
   }
   .bw-intro {
-    min-height: 100dvh;
+    min-height: 100lvh;
   }
   .bw-intro .bw-wrap {
     flex: 1;
@@ -898,7 +899,7 @@ html:has(.basket-welcome) {
     width: min(100cqw, 330px, max(240px, 100cqh * 390 / 562));
   }
   .basket-welcome footer {
-    min-height: 100dvh;
+    min-height: 100lvh;
     justify-content: center;
   }
 }
