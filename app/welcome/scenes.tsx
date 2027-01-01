@@ -1,9 +1,8 @@
+/* eslint-disable @next/next/no-img-element */
 import type { ReactNode } from "react";
 import s from "./mockup.module.css";
-import { Brand } from "@/app/brand";
-import { StoreMark } from "@/app/brand";
+import { Brand, StoreMark } from "@/app/brand";
 import { Icon } from "@/app/icons";
-import { Berry } from "@/app/toast";
 import {
   CARD,
   CARD_CHECK,
@@ -13,10 +12,11 @@ import {
   STEP_BUTTON,
 } from "@/app/ui";
 
-// 아이폰 안에 들어가는 화면 그림이에요. 실제 화면(주문 붙여넣기·보낸 기록)과 같은 모양을
-// 작게 흉내 낸 것이라 누를 수 있는 것은 없고, 화면 읽기 프로그램도 읽지 않아요.
+// 아이폰 안에 들어가는 화면 그림이에요. 실제 화면과 같은 모양을 작게 흉내 낸 것이라
+// 누를 수 있는 것은 없고, 화면 읽기 프로그램도 읽지 않아요.
 // 글자 크기는 docs/design.md의 기본 값(제목 22, 본문 16, 도움말 14, 배지 13)을 써요.
-// 이름·전화번호·주소는 모두 지어낸 예시예요.
+// 이름·매장·전화번호·주소는 모두 지어낸 예시예요.
+// data-tap은 커서가 누르는 곳이에요. 옮기면 mockup.module.css의 커서 좌표도 맞춰요.
 
 const A = `${s.anim}`;
 const sendBase = "flex h-14 items-center justify-center rounded-lg font-bold";
@@ -26,7 +26,7 @@ const PLACEHOLDER =
 
 function Canvas({ children }: { children: ReactNode }) {
   return (
-    <div className="relative h-[610px] w-[390px] overflow-hidden bg-background text-[16px] leading-normal text-foreground">
+    <div className="relative h-[610px] w-[390px] overflow-hidden bg-[var(--page)] text-[16px] leading-normal text-foreground">
       {children}
     </div>
   );
@@ -42,7 +42,7 @@ function Screen({
 }) {
   return (
     <div
-      className={`absolute inset-0 flex flex-col gap-2 bg-background px-5 pt-[75px] ${className}`}
+      className={`absolute inset-0 flex flex-col gap-2 bg-[var(--page)] px-5 pt-[75px] ${className}`}
     >
       {children}
     </div>
@@ -101,39 +101,11 @@ function Cursor({ name }: { name: string }) {
   );
 }
 
-// 카드 안 글자 버튼 (실제 화면과 같이 카드 맨 아래 오른쪽 줄에 둬요)
-const ACTION = "relative flex min-h-10 items-center px-2 text-sub";
-const ACTIONS = "flex justify-end gap-2 text-[14px]";
-
 // 접힌 입력창 자리의 "주문 추가하기"
 function AddMore() {
   return (
     <div className={`${SOFT} flex shrink-0 items-center justify-center`}>
       + 주문 추가하기
-    </div>
-  );
-}
-
-// 정리된 주문 한 건: 평소에는 한 줄, 가장 최근 것은 펼쳐 둬요.
-function Card({
-  name,
-  weight,
-  lines,
-}: Record<"name" | "weight" | "lines", string>) {
-  return (
-    <div className={`${CARD} flex flex-col gap-2 !py-2`}>
-      <div className="flex min-h-11 items-center gap-3">
-        <Checkbox />
-        <b className="text-[17px] font-bold">{name}</b>
-        <span className="ml-auto">{weight}</span>
-        <Icon name="copy" className="size-5 text-sub" />
-      </div>
-      <p className="whitespace-pre-line leading-relaxed">{lines}</p>
-      <div className={ACTIONS}>
-        <span className={ACTION}>원문</span>
-        <span className={ACTION}>수정</span>
-        <span className={ACTION}>삭제</span>
-      </div>
     </div>
   );
 }
@@ -181,8 +153,6 @@ function Tabs({ current = 0 }: { current?: number }) {
   );
 }
 
-const ORDER1 = "010-0000-1234\n(04524) 서울 중구 세종대로 110";
-
 function Textarea({
   height,
   children,
@@ -200,34 +170,103 @@ function Textarea({
   );
 }
 
-/* ① 붙여넣기 → 주문 추가 → 입력창이 접히고 주문 1건 */
+// 전체 주문 예시 (모두 지어낸 것)
+const ORDERS = [
+  {
+    name: "김하나",
+    weight: "2kg",
+    area: "서울 중구",
+    lines: "010-0000-1234\n(04524) 서울 중구 세종대로 110",
+  },
+  {
+    name: "박두리",
+    weight: "1kg",
+    area: "부산 해운대구",
+    lines: "010-0000-5678\n(48058) 부산 해운대구 센텀중앙로 79",
+  },
+  {
+    name: "이세나",
+    weight: "1kg",
+    area: "서울 성동구",
+    lines: "010-0000-9012\n서울 성동구 왕십리로 222 101동",
+  },
+];
+
+// 받은 그대로의 문자: 순서도 쓰는 법도 제각각이에요.
+const MESSY = `2키로 김하나 010 0000 1234 서울 중구 세종대로 110
+
+박두리 / 부산 해운대구 센텀중앙로 79 / 1kg / 01000005678
+
+01000009012 성동구 왕십리로 222 101동 이세나 1키로요`;
+
+function OrderPreview({
+  name,
+  weight,
+  lines,
+  check = false,
+  className = "",
+}: {
+  name: string;
+  weight: string;
+  lines: string;
+  check?: boolean;
+  className?: string;
+}) {
+  return (
+    <div
+      className={`${check ? CARD_CHECK : CARD} flex flex-col gap-1 !py-2.5 ${className}`}
+    >
+      <div className="flex min-h-8 items-center gap-3">
+        <Checkbox />
+        <b className="text-[17px] font-bold">{name}</b>
+        {check && (
+          <span className="rounded-full border border-error/40 bg-background px-2.5 py-0.5 text-[13px] font-semibold text-error">
+            확인 필요
+          </span>
+        )}
+        <span className="ml-auto">{weight}</span>
+      </div>
+      {check && (
+        <p className="text-[14px] text-error">주소에 “호”를 입력해 주세요.</p>
+      )}
+      <p className="whitespace-pre-line text-[14px] leading-5">{lines}</p>
+    </div>
+  );
+}
+
+/* ① 뒤죽박죽 문자 붙여넣기 → 주문 추가 → 정리된 카드가 하나씩 */
 export function PasteScene() {
   return (
     <Canvas>
       <Screen>
         <Header />
-        <div className="relative flex flex-col gap-2">
-          <Textarea height="96px">
-            <span className={`${A} ${s.aPlaceholder}`}>{PLACEHOLDER}</span>
-            <span
-              className={`${A} ${s.aPasted} absolute inset-x-3 top-3 text-foreground`}
+        <div className="relative h-[420px] shrink-0">
+          <div
+            className={`${A} ${s.aInput} absolute inset-0 flex flex-col gap-2`}
+          >
+            <Textarea height="210px">
+              <span className={`${A} ${s.aPlaceholder}`}>{PLACEHOLDER}</span>
+              <span
+                data-tap="a1"
+                className={`${A} ${s.aPasted} absolute inset-x-3 top-3 text-foreground`}
+              >
+                {MESSY}
+              </span>
+            </Textarea>
+            <div
+              data-tap="a2"
+              className={`${A} ${s.aAdd} ${sendBase} bg-primary-soft text-on-primary-soft`}
             >
-              {"서울 중구 세종대로 110 김하나 2키로 010 0000 1234"}
-            </span>
-          </Textarea>
-          <div
-            className={`${A} ${s.aAdd} ${sendBase} bg-primary-soft text-on-primary-soft`}
-          >
-            주문 추가
+              주문 추가
+            </div>
           </div>
-          {/* 추가하면 입력창 자리를 덮고 정리된 주문이 보여요. */}
-          <div
-            className={`${A} ${s.aList} absolute inset-x-0 top-0 flex flex-col gap-2 bg-background pb-2`}
-          >
-            <AddMore />
-            <ListHead title="12/21 택배 총 1건 · 2kg" />
-            <Card name="김하나" weight="2kg" lines={ORDER1} />
-            <div className={primary}>1건 보내기</div>
+          <div className="absolute inset-x-0 top-0 flex flex-col gap-2">
+            <p className={`${A} ${s.aHead} text-[17px] font-bold`}>
+              주문 3건 · 확인 필요 1건
+            </p>
+            <OrderPreview {...ORDERS[0]} className={`${A} ${s.aCard1}`} />
+            <OrderPreview {...ORDERS[1]} className={`${A} ${s.aCard2}`} />
+            <OrderPreview {...ORDERS[2]} check className={`${A} ${s.aCard3}`} />
           </div>
         </div>
       </Screen>
@@ -237,126 +276,42 @@ export function PasteScene() {
   );
 }
 
-/* ② 애매한 주문만 확인: 수정 → 주소 고치기 → 수정 완료 */
-export function ConfirmScene() {
-  return (
-    <Canvas>
-      <Screen>
-        <Header />
-        <AddMore />
-        <div className="relative h-[330px] shrink-0">
-          {/* 확인이 필요한 주문 */}
-          <div
-            className={`${A} ${s.bS1} ${CARD_CHECK} absolute inset-x-0 top-0 flex flex-col gap-2`}
-          >
-            <div className="flex items-start justify-between gap-2">
-              <p className="text-[14px] text-error">
-                주소에 “호”를 입력해 주세요.
-              </p>
-              <span className="shrink-0 rounded-full border border-error/40 bg-background px-3 py-0.5 text-[13px] font-semibold text-error">
-                확인 필요
-              </span>
-            </div>
-            <p className="whitespace-pre-line leading-snug">
-              <b className="text-[17px] font-bold">김하나</b>
-              {"\n010-0000-9012\n서울 성동구 왕십리로 222 101동\n1kg"}
-            </p>
-            <div className={ACTIONS}>
-              <span className={ACTION}>이대로 넣기</span>
-              <span className={ACTION}>수정</span>
-              <span className={ACTION}>삭제</span>
-            </div>
-          </div>
-
-          {/* 수정하는 중 */}
-          <div
-            className={`${A} ${s.bS2} ${CARD_CHECK} absolute inset-x-0 top-0 flex flex-col gap-2`}
-          >
-            <div className="relative h-[148px] whitespace-pre-line rounded-lg border border-line-strong bg-background p-3 leading-6">
-              <span className={`${A} ${s.bTextOld} absolute inset-x-3 top-3`}>
-                {"김하나\n010-0000-9012\n서울 성동구 왕십리로 222 101동\n1kg"}
-              </span>
-              <span className={`${A} ${s.bTextNew} absolute inset-x-3 top-3`}>
-                {
-                  "김하나\n010-0000-9012\n서울 성동구 왕십리로 222 101동 502호\n1kg"
-                }
-              </span>
-            </div>
-            <div className={ACTIONS}>
-              <span className={ACTION}>취소</span>
-              <span className={`${ACTION} font-bold text-primary`}>
-                수정 완료
-              </span>
-            </div>
-          </div>
-
-          {/* 고친 뒤: 전달할 주문이 되고 "보내기"가 생겨요. */}
-          <div
-            className={`${A} ${s.bS3} absolute inset-x-0 top-0 flex flex-col gap-2`}
-          >
-            <ListHead title="12/21 택배 총 1건 · 1kg" />
-            <Card
-              name="김하나"
-              weight="1kg"
-              lines={
-                "010-0000-9012\n(04769) 서울 성동구 왕십리로 222 101동 502호"
-              }
-            />
-            <div className={primary}>1건 보내기</div>
-          </div>
-        </div>
-      </Screen>
-      <Tabs />
-      <Cursor name={s.bCursor} />
-    </Canvas>
-  );
-}
-
 function Row({
   name,
   area,
   weight,
-  children,
-  areaClass = "",
   className = "",
 }: {
   name: string;
   area: string;
   weight: string;
-  children?: ReactNode;
-  areaClass?: string;
   className?: string;
 }) {
   return (
     <div
-      className={`relative flex flex-col rounded-xl border border-line px-4 py-1 ${className}`}
+      className={`flex min-h-12 items-center gap-3 rounded-xl border border-line bg-background px-4 ${className}`}
     >
-      <div className="flex min-h-11 items-center gap-3">
-        <Checkbox />
-        <b className="text-[17px] font-semibold">{name}</b>
-        <span
-          className={`${areaClass} min-w-0 flex-1 truncate text-[14px] text-sub`}
-        >
-          {area}
-        </span>
-        <span className="ml-auto">{weight}</span>
-      </div>
-      {children}
+      <Checkbox />
+      <b className="text-[17px] font-semibold">{name}</b>
+      <span className="min-w-0 flex-1 truncate text-[14px] text-sub">
+        {area}
+      </span>
+      <span>{weight}</span>
     </div>
   );
 }
 
 function History() {
   return (
-    <Screen className={`${A} ${s.cHist}`}>
+    <Screen className={`${A} ${s.bHist}`}>
       <Header history />
       <div className="rounded-xl border border-line bg-background px-4 py-3">
         <p className="text-[14px] text-sub">2026년 12월 택배</p>
         <div className="flex items-center justify-between">
           <div className="flex items-center">
             {[
-              ["1", "건"],
-              ["2", "kg"],
+              ["3", "건"],
+              ["4", "kg"],
             ].map(([value, unit], index) => (
               <p
                 key={unit}
@@ -369,7 +324,6 @@ function History() {
               </p>
             ))}
           </div>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/blueberry/parcel-peek.svg"
             alt=""
@@ -379,78 +333,47 @@ function History() {
           />
         </div>
       </div>
-      <div className="flex h-10 items-center justify-between text-[24px]">
-        <span className="w-10 text-center">‹</span>
-        <span className="flex items-center gap-2 text-[17px] font-bold">
-          12월 21일 (월)
-          <Icon name="calendar" className="size-5" />
-        </span>
-        <span className="w-10 text-center text-disabled-text">›</span>
-      </div>
-      <p className="flex items-center gap-1.5 text-[17px] font-bold">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/blueberry/berry-count.svg" alt="" width={28} height={28} />
-        택배 1건 · 2kg
-      </p>
-      <Row
-        name="김하나"
-        area="서울 중구"
-        weight="2kg"
-        areaClass={`${A} ${s.cArea}`}
-      >
-        <div className={`${A} ${s.cDetail} overflow-hidden`}>
-          <p className="whitespace-pre-line pb-1 text-[14px] leading-5">
-            {"010-0000-1234\n(04524) 서울특별시 중구 세종대로 110"}
-          </p>
-          <p className="flex justify-end gap-3 pb-1 text-[14px] text-sub">
-            <span>수정</span>
-            <span>삭제</span>
-          </p>
-        </div>
-      </Row>
+      <p className="py-1 text-center text-[17px] font-bold">12월 21일 (월)</p>
+      {ORDERS.map(({ name, area, weight }, index) => (
+        <Row
+          key={name}
+          name={name}
+          area={area}
+          weight={weight}
+          className={`${A} ${[s.bRow1, s.bRow2, s.bRow3][index]}`}
+        />
+      ))}
     </Screen>
   );
 }
 
-/* ③ 보내기 → 보냈어요 → 보낸 기록 → 주문을 누르면 주소 전체 */
+/* ② 3건 보내기 → 보냈어요 → 택배 출발 → 주문 기록에 정리 */
 export function SendScene() {
   return (
     <Canvas>
-      <Screen className={`${A} ${s.cList}`}>
+      <Screen className={`${A} ${s.bList}`}>
         <Header />
         <AddMore />
-        <ListHead title="12/21 택배 총 1건 · 2kg" />
-        <Card name="김하나" weight="2kg" lines={ORDER1} />
-        <div className={`${A} ${s.cSend} ${primary}`}>1건 보내기</div>
+        <ListHead title="12/21 택배 총 3건 · 4kg" />
+        {ORDERS.map(({ name, area, weight }) => (
+          <Row key={name} name={name} area={area} weight={weight} />
+        ))}
+        <div data-tap="b1" className={`${A} ${s.bSend} ${primary}`}>
+          3건 보내기
+        </div>
       </Screen>
 
       <History />
       <Tabs />
       <div
-        className={`${A} ${s.cDim} absolute inset-0 bg-[rgb(0_17_20/0.4)]`}
+        className={`${A} ${s.bDim} absolute inset-0 bg-[rgb(0_17_20/0.4)]`}
       />
-      <div className="absolute inset-x-0 top-[240px] flex justify-center">
-        <p
-          className={`${A} ${s.cToast} flex w-[350px] items-center gap-3 rounded-xl bg-foreground/80 px-5 py-4 text-[16px] font-bold text-background backdrop-blur-sm`}
-        >
-          <Berry />
-          주소를 복사했어요.
-        </p>
-      </div>
       <div
-        className={`${A} ${s.cBox} absolute inset-x-5 top-[312px] flex flex-col gap-2 rounded-xl bg-background p-4`}
+        className={`${A} ${s.bBox} absolute inset-x-5 top-[250px] flex flex-col gap-3 rounded-xl bg-background p-4`}
       >
         <div>
           <p className="text-[17px] font-bold">기사님께 문자를 보내셨나요?</p>
-          <p className="text-[14px] text-sub">1건 · 김하나</p>
-        </div>
-        <div className="flex flex-col gap-1">
-          <p className="text-[14px] text-sub">
-            블루베리 1kg 가격 (택배비 제외)
-          </p>
-          <p className="flex h-12 items-center justify-end rounded-lg border border-line-strong px-3 text-sub">
-            원
-          </p>
+          <p className="text-[14px] text-sub">3건 · 김하나 외 2명</p>
         </div>
         <div className="flex gap-2.5">
           <span
@@ -458,14 +381,37 @@ export function SendScene() {
           >
             아직이요
           </span>
-          <span className="relative flex-1">
-            <span className={`${sendBase} bg-primary text-on-primary`}>
-              보냈어요
-            </span>
+          <span
+            data-tap="b2"
+            className={`${sendBase} flex-1 bg-primary text-on-primary`}
+          >
+            보냈어요
           </span>
         </div>
       </div>
-      <Cursor name={s.cCursor} />
+
+      {/* 보내기 완료 화면 */}
+      <div
+        className={`${A} ${s.bDone} absolute inset-0 flex flex-col items-center gap-4 bg-background px-5 pt-[150px]`}
+      >
+        <img
+          src="/blueberry/parcel-peek.svg"
+          alt=""
+          width={132}
+          height={112}
+          className={`${A} ${s.bParcel} h-auto w-[170px]`}
+        />
+        <p className="text-[22px] font-bold">총 3건을 보냈어요</p>
+        <div className="mt-6 flex w-full flex-col gap-2">
+          <span data-tap="b3" className={primary}>
+            주문 기록으로 가기
+          </span>
+          <span className={`${SOFT} flex items-center justify-center`}>
+            추가 택배 보내기
+          </span>
+        </div>
+      </div>
+      <Cursor name={s.bCursor} />
     </Canvas>
   );
 }
@@ -474,18 +420,9 @@ export function SendScene() {
 function Swap({ before, after }: { before: string; after: string }) {
   return (
     <span className="relative inline-block whitespace-nowrap">
-      <span className={`${A} ${s.dOld} absolute inset-0`}>{before}</span>
-      <span className={`${A} ${s.dNew}`}>{after}</span>
+      <span className={`${A} ${s.cOld} absolute inset-0`}>{before}</span>
+      <span className={`${A} ${s.cNew}`}>{after}</span>
     </span>
-  );
-}
-
-function PageTitle({ name }: { name: string }) {
-  return (
-    <div className="relative flex h-11 items-center">
-      <Brand className="absolute -top-6 left-0" />
-      <b className="text-[22px] font-bold">{name}</b>
-    </div>
   );
 }
 
@@ -495,11 +432,13 @@ function PackRow({
   pack,
   price,
   count,
+  tap,
   plus = "",
 }: {
   pack: string;
   price: string;
   count: ReactNode;
+  tap?: string;
   plus?: string;
 }) {
   return (
@@ -515,7 +454,7 @@ function PackRow({
         <span className="w-12 text-center text-[26px] font-semibold">
           {count}
         </span>
-        <span className={`${STEP} ${plus}`}>
+        <span data-tap={tap} className={`${STEP} ${plus}`}>
           <Icon name="plus" />
         </span>
       </div>
@@ -523,126 +462,92 @@ function PackRow({
   );
 }
 
-// 통계의 한 줄: 그림 + 이름은 왼쪽, 숫자는 오른쪽
-function StatRow({
-  icon,
-  name,
-  value,
-}: {
-  icon: "box" | "store";
-  name: string;
-  value: string;
-}) {
-  return (
-    <div className="flex min-h-11 items-center justify-between border-t border-line">
-      <span className="flex items-center gap-2">
-        <Icon name={icon} className="size-6 text-[#716F80]" />
-        {name}
-      </span>
-      <span>{value}</span>
-    </div>
-  );
-}
-
-/* ④ 매장에 놓은 팩 수를 + 로 적고 → 통계에서 매출과 출고량 */
+/* ③ 팩 + → 남은 양이 줄어듦 → 회수·할인 → 회수 기록하기 */
 export function StoreScene() {
-  const layer = `${A} absolute inset-0 bg-background`;
   return (
     <Canvas>
-      <div className={`${layer} ${s.dStore}`}>
-        <Screen>
-          <PageTitle name="로컬 매장" />
-          <div className="flex h-10 items-center justify-between text-[24px]">
-            <span className="w-10 text-center">‹</span>
-            <span className="flex items-center gap-2 text-[17px] font-bold">
-              12월 21일 (월)
-              <Icon name="calendar" className="size-5" />
+      <Screen>
+        <div className="relative flex h-11 items-center">
+          <Brand className="absolute -top-6 left-0" />
+          <b className="text-[22px] font-bold">로컬 매장</b>
+        </div>
+        <div className="rounded-xl border border-line bg-background px-4 py-3">
+          <p className="text-[14px] text-sub">
+            수확 <b className="text-foreground">30kg</b> 중
+          </p>
+          <p className="text-[18px] font-semibold">
+            <strong className="text-[30px] font-extrabold text-primary">
+              <Swap before="11" after="10.5" />
+            </strong>
+            kg 남음
+          </p>
+        </div>
+        <div className={`${CARD} flex flex-col gap-2`}>
+          <p className="flex items-center gap-[8px] text-[17px] font-semibold">
+            <StoreMark />
+            행복마트
+          </p>
+          <PackRow pack="300g" price="9,000원" count="2" />
+          <PackRow
+            pack="500g"
+            price="15,000원"
+            count={<Swap before="3" after="4" />}
+            tap="c1"
+            plus={`${A} ${s.cPlus}`}
+          />
+          <p className="flex items-center justify-between border-t border-line pt-2">
+            <span className="text-[14px] text-sub">
+              납품 <Swap before="2.1kg" after="2.6kg" />
             </span>
-            <span className="w-10 text-center text-disabled-text">›</span>
-          </div>
-          <div className="flex gap-1.5">
-            <span className="flex h-12 items-center rounded-full border border-line-strong bg-background px-3.5">
-              전체
-            </span>
-            <span className="flex h-12 items-center rounded-full border border-primary bg-primary-soft px-3.5 font-semibold text-on-primary-soft">
-              행복마트
-            </span>
-            <span className="flex h-12 items-center rounded-full border border-dashed border-line-strong px-3 text-sub">
-              + 매장
-            </span>
-          </div>
-          <div className={`${CARD} flex flex-col gap-2`}>
-            <p className="flex items-center gap-[8px] text-[17px] font-semibold">
-              <StoreMark />
-              행복마트
-            </p>
-            <PackRow pack="300g" price="9,000원" count="2" />
-            <PackRow
-              pack="500g"
-              price="15,000원"
-              count={<Swap before="3" after="4" />}
-              plus={`${A} ${s.dPlus}`}
-            />
-            <p className="flex items-center justify-between border-t border-line pt-2">
-              <span className="text-[14px] text-sub">
-                납품 <Swap before="2.1kg" after="2.6kg" />
-              </span>
-              <b className="text-[17px] font-semibold">
-                <Swap before="63,000원" after="78,000원" />
-              </b>
-            </p>
-          </div>
-        </Screen>
-        <Tabs current={1} />
-      </div>
+            <b className="text-[17px] font-semibold">
+              <Swap before="63,000원" after="78,000원" />
+            </b>
+          </p>
+        </div>
+        <div
+          data-tap="c2"
+          className={`${CARD} flex items-center gap-2 !py-3 text-[17px] font-semibold`}
+        >
+          <Icon name="returns" />
+          회수·할인
+          <Icon name="right" className="ml-auto size-5 text-sub" />
+        </div>
+      </Screen>
+      <Tabs current={1} />
 
-      <div className={`${layer} ${s.dStats}`}>
-        <Screen>
-          <PageTitle name="통계" />
-          <div className="flex rounded-xl bg-line p-1">
-            {["일간", "주간", "월간"].map((name) => (
-              <span
-                key={name}
-                className={`flex h-10 flex-1 items-center justify-center rounded-lg ${name === "월간" ? "bg-background font-bold" : "text-sub"}`}
-              >
-                {name}
-              </span>
-            ))}
-          </div>
-          <div className="rounded-xl border border-line bg-background px-4 py-3">
-            <p className="text-[14px] text-sub">예상 정산 금액</p>
-            <p>
-              <strong className="text-[26px] font-extrabold leading-8">
-                104,640
-              </strong>{" "}
-              원
-            </p>
-            <p className="mt-1 flex items-center justify-between border-t border-line pt-2 text-[14px] text-sub">
-              수수료·택배비 보기
-              <Icon name="down" className="size-4" />
-            </p>
-          </div>
-          <div className="rounded-xl border border-line bg-background px-4 py-1">
-            <p className="flex min-h-11 items-center justify-between text-[17px] font-bold">
-              <span>출고량</span>
-              <span>4.6kg</span>
-            </p>
-            <div className="flex h-[76px] items-end justify-between border-t border-line px-2 pt-2">
-              {[10, 24, 18, 44, 64].map((height, index) => (
-                <span
-                  key={index}
-                  className="w-8 rounded-t-md bg-primary opacity-40"
-                  style={{ height }}
-                />
-              ))}
-            </div>
-            <StatRow icon="box" name="택배" value="2kg" />
-            <StatRow icon="store" name="로컬 매장" value="2.6kg" />
-          </div>
-        </Screen>
-        <Tabs current={2} />
+      <div
+        className={`${A} ${s.cDim} absolute inset-0 bg-[rgb(0_17_20/0.4)]`}
+      />
+      <div
+        className={`${A} ${s.cSheet} absolute inset-x-0 bottom-0 flex flex-col gap-3 rounded-t-2xl bg-background p-5`}
+      >
+        <div className="flex items-center justify-between">
+          <b className="text-[17px] font-bold">‹ 행복마트</b>
+          <Icon name="close" className="size-5" />
+        </div>
+        <div className="flex rounded-xl bg-line p-1">
+          <span className="flex h-10 flex-1 items-center justify-center rounded-lg bg-background font-bold">
+            회수
+          </span>
+          <span className="flex h-10 flex-1 items-center justify-center text-sub">
+            할인
+          </span>
+        </div>
+        <span className="flex h-12 items-center justify-center rounded-lg border border-primary bg-primary-soft font-semibold text-on-primary-soft">
+          500g
+        </span>
+        <p className="flex items-center justify-between">
+          <span>팩 수</span>
+          <span className="text-[26px] font-semibold">1</span>
+        </p>
+        <span data-tap="c3" className={`${A} ${s.cSave} ${primary}`}>
+          회수 기록하기
+        </span>
+        <p className={`${A} ${s.cSaved} h-5 text-center text-[14px] text-sub`}>
+          회수 1팩을 기록했어요
+        </p>
       </div>
-      <Cursor name={s.dCursor} />
+      <Cursor name={s.cCursor} />
     </Canvas>
   );
 }
