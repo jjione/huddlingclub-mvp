@@ -101,7 +101,7 @@ export function PracticeBoard({
             aria-hidden="true"
             className="flex min-h-12 items-center justify-between gap-2 rounded-lg border border-line-strong bg-background px-3 text-sub"
           >
-            지난 주문 검색 (이름, 주소)
+            지난 주문 검색 (이름, 주소, 번호)
             <Icon name="search" className="size-5" />
           </div>
 
