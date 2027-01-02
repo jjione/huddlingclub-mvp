@@ -25,8 +25,9 @@ export function StorePills({
       }
     >
       {pills.length > 1 && (
-        // "전체"는 왼쪽에 붙여 두고, 매장 알약은 그 아래로 지나가요.
-        <div className="sticky left-0 z-10 flex shrink-0 rounded-full bg-(--page) before:absolute before:inset-y-0 before:right-full before:w-5 before:bg-(--page)">
+        // "전체"는 왼쪽에 붙여 두고, 매장 알약은 4px 옆의 보이지 않는 선에서
+        // 아래로 들어가요 (pr-1만큼 바탕색이 더 덮어요).
+        <div className="sticky left-0 z-10 flex shrink-0 bg-(--page) pr-1 before:absolute before:inset-y-0 before:right-full before:w-5 before:bg-(--page)">
           <Pill selected={active === null} onClick={() => onPick(null)}>
             전체
           </Pill>
