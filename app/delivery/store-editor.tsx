@@ -248,7 +248,6 @@ export function CardEditor({
       <input
         type="text"
         autoComplete="off"
-        autoFocus={priceGrams === null}
         aria-label="매장 이름"
         value={name}
         onChange={(event) => {

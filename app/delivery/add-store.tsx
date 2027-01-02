@@ -173,7 +173,6 @@ export function AddStoreCard({
               id="new-store-name"
               type="text"
               autoComplete="off"
-              autoFocus
               aria-label="매장 이름"
               value={name}
               onChange={(event) => {

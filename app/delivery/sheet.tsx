@@ -1,7 +1,7 @@
 "use client";
 
 // 아래에서 올라오는 창의 틀: 제목은 위에, 버튼은 아래에 고정하고 가운데만 스크롤해요.
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useKeyboardFit, useScrollLock } from "@/app/delivery/popup-hooks";
 import { Icon } from "@/app/icons";
 
@@ -23,24 +23,39 @@ export function Sheet({
   footer: React.ReactNode;
   children: React.ReactNode;
 }) {
-  const box = useRef<HTMLFormElement>(null);
+  const box = useRef<HTMLDialogElement>(null);
   useKeyboardFit(box);
   useScrollLock(true);
 
+  // 회수·할인 창처럼, 글자판 없이 먼저 띄워요. 적는 칸을 누르면 글자판이 올라와요.
+  useEffect(() => {
+    const dialog = box.current;
+    if (!dialog || dialog.open) return;
+    dialog.showModal();
+    dialog.focus();
+  }, []);
+
   return (
-    <div
-      className="fixed inset-0 z-30 flex items-end justify-center bg-foreground/40"
-      onClick={() => {
+    <dialog
+      ref={box}
+      tabIndex={-1}
+      aria-label={label}
+      // Esc나 뒤로 가기도 닫기와 같아요.
+      onCancel={(event) => {
+        event.preventDefault();
         if (!busy) onClose();
       }}
+      // 바깥(어두운 곳)을 누르면 닫아요.
+      onClick={(event) => {
+        const top = event.currentTarget.getBoundingClientRect().top;
+        const outside =
+          event.target === event.currentTarget && event.clientY < top;
+        if (outside && !busy) onClose();
+      }}
+      className="sheet-up mx-auto mb-0 mt-auto max-h-[90dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl bg-background p-0 text-foreground outline-none backdrop:bg-foreground/40 open:flex"
     >
       <form
-        ref={box}
-        role="dialog"
-        aria-modal="true"
-        aria-label={label}
-        className="sheet-up flex max-h-[90dvh] w-full max-w-xl flex-col rounded-t-2xl bg-background"
-        onClick={(event) => event.stopPropagation()}
+        className="flex min-h-0 flex-1 flex-col"
         onSubmit={(event) => {
           event.preventDefault();
           onSubmit?.();
@@ -65,6 +80,6 @@ export function Sheet({
           {footer}
         </div>
       </form>
-    </div>
+    </dialog>
   );
 }
