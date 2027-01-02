@@ -82,6 +82,20 @@
   }
 }
 
+/* 휴대폰에서 창의 칸에 적는 동안: 창을 화면 전체로 (app/delivery/popup-hooks.ts) */
+dialog[data-typing] {
+  top: 0;
+  bottom: auto;
+  margin-block: 0;
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0;
+}
+/* 버튼이 화면 맨 아래가 아니라 입력칸 바로 밑에 오게 해요. */
+dialog[data-typing] .sheet-body {
+  flex: 0 1 auto;
+}
+
 /* "더 크게"에서만 쓰는 모양: larger:invisible 처럼 적어요. */
 @custom-variant larger (&:where([data-larger] *));
 
