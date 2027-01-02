@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import { CopyOrders } from "@/app/copy-orders";
 import { LargeText } from "@/app/large-toggle";
@@ -11,6 +11,10 @@ export const metadata: Metadata = {
   title: "basket",
   description: "받은 주문 문자를 정리해 택배기사에게 보내요.",
 };
+
+// 글자판이 올라오면 브라우저가 화면 높이를 직접 줄여요(갤럭시 크롬). 아래에 붙은 창이
+// 글자판 바로 위에 와요. 높이를 계산해서 맞추면 크롬 아래 도구 막대만큼 뜨는 일이 있었어요.
+export const viewport: Viewport = { interactiveWidget: "resizes-content" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

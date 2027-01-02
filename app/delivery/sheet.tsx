@@ -52,7 +52,7 @@ export function Sheet({
           event.target === event.currentTarget && event.clientY < top;
         if (outside && !busy) onClose();
       }}
-      className="sheet-up mx-auto mb-0 mt-auto max-h-[90dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl bg-background p-0 text-foreground outline-none backdrop:bg-foreground/40 open:flex"
+      className="sheet-up mx-auto mb-0 mt-auto max-h-[90dvh] [@media(max-height:520px)]:max-h-[calc(100dvh-8px)] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl bg-background p-0 text-foreground outline-none backdrop:bg-foreground/40 open:flex"
     >
       <form
         className="flex min-h-0 flex-1 flex-col"

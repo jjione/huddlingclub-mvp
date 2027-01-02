@@ -275,7 +275,7 @@ export function ReturnsCard({
           }
         }}
         // "매장 수정"과 같은, 아래에 붙어 올라오는 창이에요.
-        className="sheet-up mx-auto mb-0 mt-auto max-h-[90dvh] w-full max-w-xl flex-col gap-4 overflow-y-auto rounded-t-2xl bg-background p-5 pb-8 text-foreground outline-none backdrop:bg-foreground/40 open:flex"
+        className="sheet-up mx-auto mb-0 mt-auto max-h-[90dvh] [@media(max-height:520px)]:max-h-[calc(100dvh-8px)] w-full max-w-xl flex-col gap-4 overflow-y-auto rounded-t-2xl bg-background p-5 pb-8 text-foreground outline-none backdrop:bg-foreground/40 open:flex"
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-1">

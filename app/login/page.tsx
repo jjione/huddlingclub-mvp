@@ -1,4 +1,8 @@
+import type { Viewport } from "next";
 import { LoginScreen } from "./login-screen";
+
+// 시작 화면은 높이와 가로세로에 맞춰 그려서, 글자판이 올라와도 화면 높이를 그대로 둬요.
+export const viewport: Viewport = { interactiveWidget: "resizes-visual" };
 
 export default function LoginPage() {
   return (
