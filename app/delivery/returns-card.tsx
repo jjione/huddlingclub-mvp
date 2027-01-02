@@ -133,9 +133,12 @@ export function ReturnsCard({
     function fit() {
       const sheet = dialog.current;
       if (!sheet) return;
-      const hidden = window.innerHeight - view!.height - view!.offsetTop;
-      const keyboard = hidden > 80;
-      sheet.style.marginBottom = keyboard ? `${hidden}px` : "";
+      // "매장 수정" 창처럼, 지금 보이는 화면의 아래 끝에 붙여요.
+      const keyboard = window.innerHeight - view!.height > 80;
+      sheet.style.top = keyboard ? `${view!.offsetTop + view!.height}px` : "";
+      sheet.style.bottom = keyboard ? "auto" : "";
+      sheet.style.marginTop = keyboard ? "0" : "";
+      sheet.style.translate = keyboard ? "0 -100%" : "";
       sheet.style.maxHeight = keyboard ? `${view!.height - 8}px` : "";
       if (keyboard && sheet.contains(document.activeElement)) {
         document.activeElement?.scrollIntoView({ block: "nearest" });

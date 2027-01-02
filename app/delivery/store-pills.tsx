@@ -25,9 +25,12 @@ export function StorePills({
       }
     >
       {pills.length > 1 && (
-        <Pill selected={active === null} onClick={() => onPick(null)}>
-          전체
-        </Pill>
+        // "전체"는 왼쪽에 붙여 두고, 매장 알약은 그 아래로 지나가요.
+        <div className="sticky left-0 z-10 flex shrink-0 rounded-full bg-(--page) before:absolute before:inset-y-0 before:right-full before:w-5 before:bg-(--page)">
+          <Pill selected={active === null} onClick={() => onPick(null)}>
+            전체
+          </Pill>
+        </div>
       )}
       {pills.map(({ name }) => (
         <Pill

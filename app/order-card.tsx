@@ -86,6 +86,17 @@ export function OrderCard({
   return (
     <div
       id={`order-${item.id}`}
+      // 긁어서 복사할 때 담는 글 (app/copy-orders.tsx). 고치는 중에는 빼요.
+      data-copy={
+        item.editing !== undefined
+          ? undefined
+          : row
+            ? orderLines({
+                ...result.order,
+                postcode: result.order.postcode || postcode,
+              }).join("\n")
+            : shown
+      }
       // 고치는 중인 카드는 어느 것인지 알 수 있게 바탕을 깔아요.
       className={`${doubtful || item.editing !== undefined ? CARD_CHECK : CARD} flex flex-col gap-2 ${row ? "!py-2" : ""}`}
     >

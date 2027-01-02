@@ -123,6 +123,7 @@ export function HistoryCard({
   return (
     <li
       ref={card}
+      data-copy={editing === null ? orderLines(order).join("\n") : undefined}
       // 고치는 중인 카드는 택배 화면처럼 연보라빛 바탕이에요.
       className={`flex flex-col gap-2 rounded-xl border px-4 py-2 ${editing === null ? "bg-background" : "bg-surface"} ${needsAmount ? "fix-blink border-error" : editing === null ? "border-line" : "border-line-strong"}`}
     >

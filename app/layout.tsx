@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Script from "next/script";
+import { CopyOrders } from "@/app/copy-orders";
 import { LargeText } from "@/app/large-toggle";
 import { OfflineNotice } from "@/app/offline-notice";
 import "./globals.css";
@@ -36,6 +37,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {children}
         <OfflineNotice />
         <LargeText />
+        <CopyOrders />
       </body>
     </html>
   );

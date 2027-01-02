@@ -8,10 +8,14 @@ export function useKeyboardFit(box: RefObject<HTMLElement | null>) {
     if (!view) return;
     function fit() {
       const sheet = box.current;
-      if (!sheet) return;
-      const hidden = window.innerHeight - view!.height - view!.offsetTop;
-      const keyboard = hidden > 80;
-      sheet.style.marginBottom = keyboard ? `${hidden}px` : "";
+      const shade = sheet?.parentElement;
+      if (!sheet || !shade) return;
+      // 여백을 계산해 밀어 올리면 휴대폰에 따라 글자판 위가 뜨거나 창이 밀려나요.
+      // 어두운 바탕을 "지금 보이는 화면"에 그대로 맞추면 창이 글자판 바로 위에 붙어요.
+      const keyboard = window.innerHeight - view!.height > 80;
+      shade.style.top = keyboard ? `${view!.offsetTop}px` : "";
+      shade.style.bottom = keyboard ? "auto" : "";
+      shade.style.height = keyboard ? `${view!.height}px` : "";
       sheet.style.maxHeight = keyboard ? `${view!.height - 8}px` : "";
       if (keyboard && sheet.contains(document.activeElement)) {
         document.activeElement?.scrollIntoView({ block: "nearest" });

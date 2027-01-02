@@ -66,6 +66,8 @@ export function periodOf(query: PeriodQuery, today: string): Period {
   if (first < limit) first = limit;
   // 하루·한 주·한 달과 딱 맞으면 그 탭으로 보여 줘요.
   for (const tab of ["day", "week", "month"] as const) {
+    // 이번 달 초의 짧은 기간은 "월간"으로 바꾸지 않아요. 바꾸면 "일별로 보기"가 제자리예요.
+    if (tab === "month" && daysBetween(first, last) <= 7) continue;
     const unit = unitPeriod(tab, first, today);
     if (unit.first === first && unit.end === last) return unit;
   }
