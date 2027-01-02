@@ -73,9 +73,6 @@ export function HistoryList({
             needsAmount={fix && amount === null}
             startOpen={id === firstMissing}
             label={`${index + 1}번째 주문 ${order.name}`}
-            sameName={orders.some(
-              (other) => other.id !== id && other.order.name === order.name,
-            )}
             checked={selection.has(id)}
             onToggle={() => selection.toggle(id)}
             onDone={setNotice}

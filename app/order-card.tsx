@@ -13,7 +13,12 @@ import {
   FIELD,
 } from "@/app/ui";
 import { type Item } from "@/lib/draft-store";
-import { orderLines, problemNote, type Judged } from "@/lib/parse-orders";
+import {
+  cityOf,
+  orderLines,
+  problemNote,
+  type Judged,
+} from "@/lib/parse-orders";
 import { lookUp, type Lookup } from "@/lib/postcode-store";
 
 // 주문 한 건 = 글 묶음 하나. 누르면 원문이 보여요.
@@ -28,7 +33,6 @@ export function OrderCard({
   onRemove,
   first = false,
   newest,
-  sameName = false,
 }: {
   item: Item;
   result: Judged;
@@ -43,8 +47,6 @@ export function OrderCard({
   first?: boolean;
   // 가장 최근에 담은 주문. 이것이 바뀌면 직접 펼친 카드도 처음 상태로 접어요.
   newest?: string;
-  // 목록에 같은 이름이 또 있으면 "더 크게"에서도 주소를 보여 줘요.
-  sameName?: boolean;
 }) {
   // 펼친 카드인지, 원문을 보는 중인지
   // 누르기 전(null)이나 그 뒤에 새 주문이 담기면, 첫 카드만 펼쳐 둬요.
@@ -73,8 +75,8 @@ export function OrderCard({
   // 정리된 주문은 주문 기록처럼 평소에 한 줄이고, 누르면 펼쳐져요.
   const row = numbered && !result.asIs && item.editing === undefined;
   const expanded = !row || open;
-  // 접었을 때는 시·구까지만 보여서 누구인지 알아보게 해요.
-  const area = result.order.address.split(" ").slice(0, 2).join(" ");
+  // 접었을 때는 시 이름만 한 줄에 보여서 누구인지 알아보게 해요.
+  const area = cityOf(result.order.address);
   // 펼쳤을 때는 이름과 무게 줄을 빼고 보여 줘요 (둘 다 윗줄에 있어요).
   const details = orderLines({
     ...result.order,
@@ -136,15 +138,9 @@ export function OrderCard({
               <span className="shrink-0 text-strong font-bold">
                 {result.order.name}
               </span>
-              {/* "더 크게"에서는 잘리는 주소를 숨기고, 이름이 겹칠 때만 아랫줄에 둬요. */}
-              <span
-                className={`min-w-0 flex-1 truncate text-small text-sub ${sameName && !open ? "larger:order-last larger:basis-full" : "larger:invisible"}`}
-              >
+              <span className="min-w-0 flex-1 truncate text-small text-sub">
                 {open ? "" : area}
               </span>
-              {sameName && !open && (
-                <span className="hidden flex-1 larger:block" />
-              )}
               <span className="shrink-0">{result.order.weight}</span>
             </button>
             {onCopy && (

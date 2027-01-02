@@ -10,7 +10,7 @@ import {
 } from "@/app/history/actions";
 import { SessionHint } from "@/app/session-hint";
 import { CARD_ACTIONS, CARD_BUTTON, FIELD, CARD_LINK } from "@/app/ui";
-import { analyze, orderLines, type Order } from "@/lib/parse-orders";
+import { analyze, cityOf, orderLines, type Order } from "@/lib/parse-orders";
 import { parseKgPrice, formatDigits } from "@/lib/sale-price";
 import { wonLabel } from "@/lib/delivery-setup";
 
@@ -41,7 +41,6 @@ export function HistoryCard({
   checked,
   onToggle,
   onDone,
-  sameName,
 }: {
   id: string;
   order: Order;
@@ -56,8 +55,6 @@ export function HistoryCard({
   onToggle: () => void;
   // 수정·삭제가 끝나면 알릴 말
   onDone: (message: string) => void;
-  // 같은 이름이 또 있으면 "더 크게"에서도 주소를 보여 줘요.
-  sameName: boolean;
 }) {
   const [open, setOpen] = useState(startOpen);
   // 수정 중이면 그 글, 아니면 null
@@ -78,8 +75,8 @@ export function HistoryCard({
   }, [startOpen]);
   // 펼쳤을 때는 이름과 무게 줄을 빼고 보여 줘요 (둘 다 윗줄에 있어요).
   const details = orderLines({ ...order, name: "", weight: "" });
-  // 접었을 때는 시·구까지만 보여서 누구인지 알아보게 해요.
-  const area = order.address.split(" ").slice(0, 2).join(" ");
+  // 접었을 때는 시 이름만 한 줄에 보여서 누구인지 알아보게 해요.
+  const area = cityOf(order.address);
   const read = editing === null ? null : analyze(editing);
 
   function run(
@@ -151,15 +148,9 @@ export function HistoryCard({
               <span className="shrink-0 text-strong font-semibold">
                 {order.name || "(이름 없음)"}
               </span>
-              {/* "더 크게"에서는 잘리는 주소를 숨기고, 이름이 겹칠 때만 아랫줄에 둬요. */}
-              <span
-                className={`min-w-0 flex-1 truncate text-small text-sub ${sameName && !open ? "larger:order-last larger:basis-full" : "larger:invisible"}`}
-              >
+              <span className="min-w-0 flex-1 truncate text-small text-sub">
                 {open ? "" : area}
               </span>
-              {sameName && !open && (
-                <span className="hidden flex-1 larger:block" />
-              )}
               {needsAmount && (
                 <span className="shrink-0 text-small text-error underline">
                   금액 없음

@@ -584,3 +584,12 @@ export function formatHeader(count: number, now: Date) {
   }).format(now);
   return `${date} 택배 총 ${count}건`;
 }
+
+// 접은 카드에 붙이는 짧은 지역 이름. 특별시·광역시는 "대전"처럼, 그 밖은 시·군만 보여요.
+export function cityOf(address: string) {
+  const words = address.split(" ");
+  // "광주시"는 경기도의 시일 수도 있지만, 앞에 "경기" 없이 적으면 광역시로 봐요.
+  const metro = /^(서울|부산|대구|인천|광주|대전|울산|세종)(특별|광역|시$|$)/;
+  if (metro.test(words[0])) return words[0].slice(0, 2);
+  return words.find((word) => /[시군]$/.test(word)) ?? words[0];
+}
