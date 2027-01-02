@@ -1,0 +1,15 @@
+{
+  "name": "바스켓 · 농장 기록 앱",
+  "short_name": "바스켓",
+  "lang": "ko",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F6F4FC",
+  "icons": [
+    {"src":"/basket-icons-v2/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"/basket-icons-v2/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},
+    {"src":"/basket-icons-v2/maskable-192.png","sizes":"192x192","type":"image/png","purpose":"maskable"},
+    {"src":"/basket-icons-v2/maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+  ]
+}
